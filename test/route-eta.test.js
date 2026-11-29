@@ -12,15 +12,21 @@ const PLACES = {
   'q=Nowhereville': [],
 };
 const OSRM_OK = { code: 'Ok', routes: [{ duration: 7012.4, distance: 128400.2 }] };
-const trip = (time, withAdmins = false) => ({ trip: {
-  summary: { time, length: 128.4, has_ferry: false }, legs: [{ shape: 'encoded_shape' }],
+const trip = (time, shape = 'encoded_shape') => ({ trip: {
+  summary: { time, length: 128.4, has_ferry: false }, legs: [{ shape }],
 } });
 let countries = [['NG', 'Nigeria']];
 let valhallaDown = false;
+let autoShape = 'encoded_shape';
+let traceCalls = [];
+let traceAnswers = null;
+const enc = (pts, f = 1e6) => { let pl = 0, po = 0, o = ''; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; let t = ''; while (v >= 32) { t += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return t + String.fromCharCode(v + 63); }; for (const q of pts) { const la = Math.round(q.lat * f), lo = Math.round(q.lon * f); o += e(la - pl) + e(lo - po); pl = la; po = lo; } return o; };
+const line = (a, b, n) => Array.from({ length: n }, (_, i) => ({ lat: a.lat + (b.lat - a.lat) * i / (n - 1), lon: a.lon + (b.lon - a.lon) * i / (n - 1) }));
+const hav = (a, b) => { const r = x => x * Math.PI / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 let osrm = OSRM_OK;
 
 test.beforeEach(() => {
-  cache.clear(); config.geocodeGapMs = 0; countries = [['NG', 'Nigeria']]; valhallaDown = false; osrm = OSRM_OK;
+  cache.clear(); config.geocodeGapMs = 0; countries = [['NG', 'Nigeria']]; valhallaDown = false; osrm = OSRM_OK; autoShape = 'encoded_shape'; traceCalls = []; traceAnswers = null;
   globalThis.fetch = async (url, init = {}) => {
     const reply = (status, body) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });
     if (url.includes('nominatim')) {
@@ -32,12 +38,22 @@ test.beforeEach(() => {
       if (valhallaDown) return reply(503, { error: 'down' });
       const body = JSON.parse(init.body);
       // Shape seen live: admins repeat, each edge points at one through end_node.admin_index
+      if (url.endsWith('/trace_attributes')) {
+        traceCalls.push(body);
+        if (traceAnswers) {
+          const pts = body.shape || [];
+          let m = 0; for (let i = 1; i < pts.length; i++) m += hav(pts[i - 1], pts[i]);
+          if (!body.shape || m > 1000000) return reply(400, { error_code: 154, error: 'Path distance exceeds the max distance limit: 1000000 meters', status_code: 400, status: 'Bad Request' });
+          const cs = traceAnswers[traceCalls.length - 1];
+          return reply(200, { admins: cs.map(([c, n]) => ({ country_code: c, country_text: n })), edges: cs.map((_, i) => ({ end_node: { admin_index: i } })) });
+        }
+      }
       if (url.endsWith('/trace_attributes')) return reply(200, {
         units: 'kilometers',
         admins: countries.flatMap(([c, n]) => [{ country_code: c, country_text: n }, { country_code: c, country_text: n }]),
         edges: countries.flatMap((_, i) => [{ end_node: { admin_index: 2 * i } }, { end_node: { admin_index: 2 * i + 1 } }]),
       });
-      return reply(200, body.costing === 'truck' ? trip(9100.6) : trip(7200));
+      return reply(200, body.costing === 'truck' ? trip(9100.6) : trip(7200, autoShape));
     }
     return reply(404, {});
   };
@@ -126,4 +142,32 @@ test('handler returns 422 JSON with the options for an ambiguous place', async (
   assert.equal(body.verdict, 'ambiguous');
   assert.equal(body.ambiguous, 'origin');
   assert.equal(body.options[1].country, 'Portugal');
+});
+
+test('a route over 900 km is split, because Valhalla refuses to trace a path over 1,000 km; countries join in order', async () => {
+  const paris = { lat: 48.8588897, lon: 2.320041 }, barcelona = { lat: 41.3825802, lon: 2.177073 };
+  autoShape = enc(line(paris, { lat: 40.4, lon: 1.0 }, 3000)); // about 950 km: over our 900 km safety margin below Valhalla's 1,000 km limit
+  traceAnswers = [[['FR', 'France']], [['FR', 'France']], [['FR', 'France'], ['ES', 'Spain']], [['ES', 'Spain']]];
+  PLACES['q=Paris'] = [place('Paris, France', paris.lat, paris.lon, 'fr', 'France', 0.9, 11)];
+  PLACES['q=Barcelona'] = [place('Barcelona, Catalonia, Spain', barcelona.lat, barcelona.lon, 'es', 'Spain', 0.8, 12)];
+  const a = await answer({ origin: 'Paris', destination: 'Barcelona' });
+  assert.ok(traceCalls.length >= 3 && traceCalls.every(c => Array.isArray(c.shape)), 'cut into pieces, each sent as points');
+  assert.deepEqual(a.countries_on_route, ['France', 'Spain']);
+  assert.deepEqual(a.border_crossings, [{ from: 'France', to: 'Spain' }]);
+  assert.match(a.reason, /crosses 1 border/);
+});
+
+test('a short route is still traced in a single call', async () => {
+  const a = await answer({ origin: 'Lagos', destination: 'Ibadan' });
+  assert.equal(traceCalls.length, 1);
+  assert.equal(typeof traceCalls[0].encoded_polyline, 'string');
+  assert.ok(a.countries_on_route);
+});
+
+test('a route far beyond the limit says so instead of failing silently', async () => {
+  autoShape = enc(line({ lat: 60, lon: 0 }, { lat: 20, lon: 5 }, 3000));
+  traceAnswers = [[['FR', 'France']]];
+  const a = await answer({ origin: 'Lagos', destination: 'Ibadan' });
+  assert.equal(a.border_crossings, null);
+  assert.match(a.reason, /longer than the border check handles/);
 });

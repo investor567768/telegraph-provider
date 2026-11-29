@@ -29,7 +29,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot](miner-6129-earnings.png), $0.1197 USDC across 10 periods). The claim transaction is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (37 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (40 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 
@@ -85,7 +85,7 @@ Registration **#6224**, YAML id `7319206`, Intent `ROUTE_ETA_GENERAL`, LIVE sinc
 
 It never guesses a place. If a name could mean two different countries (a bare "Lagos" matches both Nigeria and Portugal) and nothing in the request settles it, it returns a 422 with the options instead of picking one. Add the country, for example "Lagos, Nigeria".
 
-**What we do not claim.** No live traffic: times are typical driving times. The truck time is an extra, not the scored field, and is estimated by a public routing server; it looks conservative. Anjoman shows 20 miners on this Intent and 42 requests in the last 30 days, which includes free-trial and test traffic, so we claim no paid usage, no mission app and no ranked routing for it yet.
+**What we do not claim.** The border list works on routes up to about 3,600 km. Valhalla's public server refuses to trace a path over 1,000 km, so longer routes are cut into pieces of about 450 km and joined in order (found on Paris to Barcelona, 1,036 km, on 29 Nov and fixed the same day); beyond 3,600 km the list is reported as not available. No live traffic: times are typical driving times. The truck time is an extra, not the scored field, and is estimated by a different public routing server than the car time, so the two can disagree (on Paris to Barcelona the truck time is shorter); it looks conservative. Anjoman shows 20 miners on this Intent and 42 requests in the last 30 days, which includes free-trial and test traffic, so we claim no paid usage, no mission app and no ranked routing for it yet.
 
 | Try it | Link |
 |---|---|
@@ -96,7 +96,7 @@ It never guesses a place. If a name could mean two different countries (a bare "
 | In the browser | [Try-it box on the site](https://telegraph-provider.vercel.app/#route) |
 | Watch it | [Public post on X with a 38-second demo video](https://x.com/kingChrys494/status/2126728335262691482) (28 Nov 2026): Lagos to Accra with borders in order, a route typed by hand, and a refused ambiguous place |
 | Showcase | [Post in the Telegraph Discord showcase](https://discord.com/channels/1438396125609463881/1573045614634209341/1576288514222456866) (28 Nov 2026), with the same try-it link and the two limits stated openly |
-| Reproduce it | `npm test` runs 11 route tests with mocked services, no network needed. |
+| Reproduce it | `npm test` runs 14 route tests with mocked services, no network needed. |
 
 ## Paid usage on Telegraph
 
@@ -180,7 +180,7 @@ Errors are explicit, never a guessed price: unknown location (404), operator not
 | Daily accuracy runs (public logs and Summary tables) | [Actions → Grid price accuracy](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) |
 | First run, 24 of 24 | [run 44534807922](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) |
 | Accuracy script (independent of the miner's code) | [test/accuracy.ps1](test/accuracy.ps1) |
-| Unit tests (37: 26 grid and 11 route, including the real CAISO file of 13 Sep 2026 and a real zip holding the clock-change hour) | [test/](test/) · run `npm test` |
+| Unit tests (40: 26 grid and 14 route, including the real CAISO file of 13 Sep 2026 and a real zip holding the clock-change hour) | [test/](test/) · run `npm test` |
 | Independent test, 26 Nov 2026 | Jennycruzy (Discord, builder of [MONEY OWED](https://github.com/Jennycruzy/moneyowed)) checked 12 live answers against files she downloaded from the operators herself: 10 matched, 2 failed. Both fixed in [e9b7551](https://github.com/investor567768/telegraph-provider/commit/e9b7551). Her rerun the same day, again against her own operator files: **15 of 15 match**, including both edges of the repeated clock-change hour (04:55Z, 05:55Z, 06:55Z) and a day from the October monthly archive. This was a reciprocal test between two entrants: we also tested her project and filed [issues #2](https://github.com/Jennycruzy/moneyowed/issues/2) and [#3](https://github.com/Jennycruzy/moneyowed/issues/3) on it. Her report was written on her own and is public. [Her report](https://github.com/investor567768/telegraph-provider/issues/1) |
 | Public showcase post, Telegraph Discord (26 Nov 2026) | [Showcase post](https://discord.com/channels/1438396125609463881/1573045614634209341/1575573243824177152) |
 | Registered YAML | [miner.yaml](miner.yaml) |

@@ -170,11 +170,45 @@ const regionName = (() => {
   try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch {}
   return (code, fallback) => { try { return (dn && dn.of(code)) || fallback || code; } catch { return fallback || code; } };
 })();
-async function borders(shape) {
+// Valhalla's public server refuses to trace a path longer than 1,000 km ("Path distance exceeds the max
+// distance limit", seen live 29 Nov on Paris to Barcelona, 1,036 km). Short routes are traced in one call as
+// before; longer ones are cut into pieces that share their end points, traced separately and joined in order.
+const TRACE_LIMIT_M = 900000, CHUNK_M = 450000, MAX_CHUNKS = 8;
+
+function decodeShape(s, precision = 6) {
+  const f = 10 ** precision; let i = 0, lat = 0, lon = 0; const out = [];
+  while (i < s.length) {
+    for (const k of [0, 1]) {
+      let r = 0, sh = 0, b;
+      do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      const d = (r & 1) ? ~(r >> 1) : (r >> 1);
+      if (k === 0) lat += d; else lon += d;
+    }
+    out.push({ lat: lat / f, lon: lon / f });
+  }
+  return out;
+}
+function metres(a, b) {
+  const R = 6371000, rad = x => x * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function splitShape(points) {
+  const parts = []; let cur = [points[0]], run = 0;
+  for (let i = 1; i < points.length; i++) {
+    cur.push(points[i]); run += metres(points[i - 1], points[i]);
+    if (run >= CHUNK_M && i < points.length - 1) { parts.push(cur); cur = [points[i]]; run = 0; }
+  }
+  if (cur.length > 1) parts.push(cur);
+  return parts;
+}
+
+async function traceOrder(input) {
   const j = await valhalla('trace_attributes', JSON.stringify({
-    shape_match: 'edge_walk', encoded_polyline: shape, costing: 'auto',
+    shape_match: 'edge_walk', ...input, costing: 'auto',
     filters: { attributes: ['admin.country_code', 'admin.country_text', 'node.admin_index'], action: 'include' },
   }));
+  if (j && j.error) throw new AnswerError(502, `Valhalla said: ${j.error}`);
   if (!Array.isArray(j.admins) || !Array.isArray(j.edges) || !j.edges.length) throw new AnswerError(502, 'Valhalla returned no country data for the route.');
   const order = [];
   for (const e of j.edges) {
@@ -184,6 +218,19 @@ async function borders(shape) {
     if (order[order.length - 1]?.code !== a.country_code) order.push({ code: a.country_code, name: regionName(a.country_code, a.country_text) });
   }
   if (!order.length) throw new AnswerError(502, 'Valhalla returned no country names for the route.');
+  return order;
+}
+
+async function borders(shape) {
+  const pts = decodeShape(shape);
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += metres(pts[i - 1], pts[i]);
+  if (!(pts.length > 1) || !Number.isFinite(total) || total <= TRACE_LIMIT_M) return traceOrder({ encoded_polyline: shape });
+  const parts = splitShape(pts);
+  if (parts.length > MAX_CHUNKS) throw new AnswerError(502, `The route is longer than the border check handles (about ${Math.round(MAX_CHUNKS * CHUNK_M / 1000)} km).`);
+  const results = await Promise.all(parts.map(part => traceOrder({ shape: part })));
+  const order = [];
+  for (const r of results) for (const c of r) if (order[order.length - 1]?.code !== c.code) order.push(c);
   return order;
 }
 
