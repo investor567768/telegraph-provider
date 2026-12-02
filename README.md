@@ -57,7 +57,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 
 ## Missions this miner enables
 
-`GRID_POWER_PRICE_GENERAL` is listed on the mission pages as shared by three missions. We checked every mission page; two list it in their example builds, and the third is not yet confirmed, so it is not claimed here.
+`GRID_POWER_PRICE_GENERAL` is mapped to missions 06, 11 and 12 in `docs/MISSIONS.md` of the organisers' bounties repo (https://github.com/telegraphprotocol/bounties), as read on 2 Dec 2026. Missions 11 and 12 also list it on their mission pages, and the table below says where. A mapping says the Intent can be used there; it does not mean a mission app has used this miner.
 
 | Mission | Where the Intent appears | What a builder can do with this miner | Repeatable test |
 |---|---|---|---|
@@ -68,11 +68,12 @@ Of the 41 miners on this Intent, this is the only one serving NYISO and MISO; th
 
 These rows say what the miner can serve. They are not a claim that a mission app has already been accepted on it.
 
-The second miner, `ROUTE_ETA_GENERAL`, is listed on Mission 06 as a shared network-wide Intent:
+The second miner, `ROUTE_ETA_GENERAL`, is listed on Mission 06 as a shared network-wide Intent, and the same `docs/MISSIONS.md` maps it to Mission 11 (Autonomous Systems) as well. As with the grid miner, a mapping is not a claim that a mission app has used it:
 
 | Mission | Where the Intent appears | What a builder can do with this miner | Repeatable test |
 |---|---|---|---|
 | 06 Resources & Agriculture | Listed as a shared Intent on the mission page | Plan a freight or produce haul with the driving time, every border crossed in order, a truck time and a ferry flag, instead of one bare number | [Lagos to Accra](https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=Accra): four countries, three borders. Compare the order of countries with a map. |
+| 11 Autonomous Systems | Mapped to this Intent in `docs/MISSIONS.md`; not seen on the mission page we read | An autonomous agent planning a delivery leg can buy the driving time and the borders on the route, instead of one bare number | [Nairobi to Mombasa](https://telegraph-provider.vercel.app/api/route-eta?origin=Nairobi&destination=Mombasa) |
 
 ## Second miner: Border-Aware Freight Route ETA
 
@@ -108,6 +109,19 @@ Earlier snapshot, 26 Nov 2026 (10 periods, $0.1197): [miner-6129-earnings.png](m
 
 Second miner, registration #6224 (`chrysolite-border-aware-route-eta`): Anjoman's Activity page shows **$0.024 USDC earned** in 1 period (#93), not yet claimed as of 2 Dec 2026 (top of the same screenshot).
 
+## Reciprocal test with another entrant (2 Dec 2026)
+
+Another entrant, PYTHON (Touchstone), sent one paid ask to each of our two miners, and we sent one paid ask to his validator miner in return. This was an exchange between two entrants. It is not demand from outside buyers.
+
+| What | Where |
+|---|---|
+| His record of it | [Who has used it](https://github.com/miracle352/touchstone#who-has-used-it) in his README. It lists `chrysolite-border-aware-route-eta` (Paris to Berlin, 38,825 s, about 10.8 hours, checked only as "plausible for road freight") and `chrysolite-telegraph-provider` (NYC, 07:00 UTC on 2 Dec 2026, $41.59 per MWh, NYISO day-ahead). It records no source comparison for the grid answer. |
+| His note on a first try | His first grid try, without `interval_start`, was rejected and not billed. This is why the examples above now include `interval_start`. |
+| His statement | [His Discord message](https://discord.com/channels/1438396125609463881/1577400480609599488/1577616902673404005): both miners "came back clean on my side". This is his statement. |
+| Our ask to his miner | His README records it as the return leg of the reciprocal test, checked by him on beaconcha.in. |
+
+What this does not show: it is one ask per miner, between two entrants, and we have not yet compared the $41.59 with NYISO's own file.
+
 ## Ask it yourself through Telegraph
 
 1. Sign in at [anjoman.ai](https://anjoman.ai) and click **New job**.
@@ -115,6 +129,16 @@ Second miner, registration #6224 (`chrysolite-border-aware-route-eta`): Anjoman'
 3. Telegraph routes it to `GRID_POWER_PRICE_GENERAL`, which several miners serve, so your job may or may not land on this one. An answer from this miner names the operator, the interval and the source file. Compare it with the [live endpoint](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=CAISO&interval_start=2026-09-13T14:00:00Z).
 
 Testnet only (Ethereum Sepolia). Each call costs about $0.01 in testnet USDC.
+
+### Ask this miner directly (needs an Anjoman API key)
+
+Telegraph's Intent needs both inputs, so send both. Per Telegraph's [Ask docs](https://anjoman.ai/docs/using/engine-ask), a direct ask goes to the miner by its registration number, here `6129`:
+
+```json
+{"intent": "GRID_POWER_PRICE_GENERAL", "params": {"node_or_zone": "CAISO", "interval_start": "2026-09-13T14:00:00Z"}}
+```
+
+Expected `38.09459` USD/MWh, the value in CAISO's OASIS file. A request with only `node_or_zone` is refused by Telegraph, because `interval_start` is required there.
 
 ## Why it matters
 
@@ -166,7 +190,7 @@ Compared with the other miners serving `GRID_POWER_PRICE_GENERAL` (37 on 19 Nov 
 | Parameter | Required | Meaning |
 |---|---|---|
 | `node_or_zone` | Yes | Operator name (`N.Y.C.`, `INDIANA.HUB`, `TH_SP15_GEN-APND`) or a common name (`NYC`, `NYISO zone J`, `MISO Indiana hub`, `SP15`, `CAISO`) |
-| `interval_start` | No | RFC 3339 time in UTC. Any time inside an interval selects that interval. Omit for the latest. |
+| `interval_start` | No on this endpoint. Required through Telegraph. | RFC 3339 time in UTC. Any time inside an interval selects that interval. On this endpoint you may omit it for the latest. Through Telegraph, always send it: the `GRID_POWER_PRICE_GENERAL` Intent lists both `node_or_zone` and `interval_start` as required, and a request without it is refused. |
 | `market` | No | `real_time` or `day_ahead`. Defaults: CAISO day-ahead; NYISO and MISO real-time. |
 
 Errors are explicit, never a guessed price: unknown location (404), operator not covered (404), no data for that time (404), operator unreachable (502), CAISO rate limit (503).
