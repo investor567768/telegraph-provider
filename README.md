@@ -16,7 +16,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Independently evaluated intelligence quality (minimum 24) | 35 | 24 of 24 answers match the operators' own files, rechecked every day on GitHub's servers ([public run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922)). An independent builder, Jennycruzy, checked 15 answers against files she pulled from the operators herself: 15 of 15 match, after fixes her first test prompted ([Evidence](#evidence)). What it cannot answer is refused with a reason, never guessed. **No live network ranking is claimed.** |
 | Reliability, availability, and capacity | 15 | Daily public accuracy workflow; answers are cached; a throttled CAISO request is retried twice before any error; uncovered operators get a clear 404. |
 | Verified Intent coverage and application enablement | 10 | `GRID_POWER_PRICE_GENERAL` for three US operators: CAISO (day-ahead), NYISO (real-time and day-ahead, including archived days and the clock-change hour) and MISO (current operating day). Built for Mission 12, Mining & Power. |
-| Verified H2 mission application consumption | 10 | Paid usage on Telegraph: **$0.1197 USDC earned across 10 periods** (#18 to #55), shown in Anjoman → Activity. **We do not claim** use by a named mission app, independent app groups or ranked routing beyond what those records show. |
+| Verified H2 mission application consumption | 10 | Earnings on Telegraph: **$0.1557 USDC earned across 15 periods** (#18 to #88, as of 2 Dec 2026), shown in Anjoman → Activity. **We do not claim** use by a named mission app, independent app groups or ranked routing beyond what those records show. |
 | Cost, latency, and serving economics | 5 | No paid data source and no API key: every answer comes from the operator's own public file. Median response about 0.8 s over 5 live requests from Lagos on 26 Nov 2026 (0.65 to 0.90 s; the first request after idle took 3.2 s because it had to fetch the operator's file). |
 | Integration and documentation | 5 | Registered YAML pinned to one commit (#6129), run-it-yourself steps, 26 tests, sample requests and error cases below. |
 | Organic growth, education, and developer activation | 20 | An outside developer tested the miner, filed a [public issue](https://github.com/investor567768/telegraph-provider/issues/1), and confirmed the fixes in a rerun. Steps for another developer to try it are in this README. A [2-minute demo video and public post on X](https://x.com/kingChrys494/status/2126013019054633373) (26 Nov 2026) explain the problem and show the miner working, and a [showcase post in the Telegraph Discord](https://discord.com/channels/1438396125609463881/1573045614634209341/1575573243824177152) (26 Nov 2026) shares it with other builders. |
@@ -27,7 +27,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 |---|---|
 | Run it | Ask the live miner something new: [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC), [MISO Indiana hub now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=MISO%20Indiana%20hub) or [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15). Or sign in at anjoman.ai and follow [Ask it yourself through Telegraph](#ask-it-yourself-through-telegraph). No key needed for the endpoint. |
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) (24 of 24 match). |
-| Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot](miner-6129-earnings.png), $0.1197 USDC across 10 periods). The claim transaction is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
+| Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
 | Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (40 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
@@ -39,7 +39,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Ask it the Intent's own scored question (CAISO day-ahead, 2026-09-13 14:00 UTC) | [live answer](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=CAISO&interval_start=2026-09-13T14:00:00Z), expected `38.09459`, the value in CAISO's OASIS file | 30 s |
 | See 24 of 24 answers match the operators' files, checked on GitHub's servers | [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) (Summary table) | 1 min |
 | See that the check repeats every day | [Actions → Grid price accuracy](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) | 30 s |
-| See that buyers paid for its answers: **$0.1197 USDC earned across 10 periods** (#18 to #55) | [earnings screenshot, 26 Nov 2026](miner-6129-earnings.png) (Anjoman → Activity → Contributions and rewards) | 30 s |
+| See the rewards it earned: **$0.1557 USDC across 15 periods** (#18 to #88) | [earnings screenshot, 2 Dec 2026](miners-earnings-2dec.png) (Anjoman → Activity → Contributions and rewards) | 30 s |
 | See that another builder tested it independently: **15 of 15** answers matched the operators' own files, after three fixes | [Evidence table](#evidence): Jennycruzy's report, the fixes and the rerun (26 Nov 2026) | 1 min |
 | Read the registered YAML (registration #6129), pinned to one commit | [miner.yaml at e18a1ec](https://raw.githubusercontent.com/investor567768/telegraph-provider/e18a1ec5cf2a70cf8dbbc983b902830549f66418/miner.yaml), SHA-256 `0x678c732b…1b8c7b` | 1 min |
 | Try any location yourself | [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC) · [MISO Indiana hub now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=MISO%20Indiana%20hub) · [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15) · [ERCOT, refused honestly](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) | 2 min |
@@ -53,7 +53,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 
 **What it enables.** An app that decides when to draw or curtail power (a data-centre scheduler, an EV fleet, a bitcoin miner) can buy an operator-published price for an exact interval, with the source file, instead of a guessed or smoothed number. Mission 12 builders can test an app against it today: [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC), [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15).
 
-**What we do not claim.** No named H2 mission app and no independent app group has used this miner yet, and we do not claim ranked routing. The paid usage is the $0.1197 USDC shown under [Paid usage on Telegraph](#paid-usage-on-telegraph).
+**What we do not claim.** No named H2 mission app and no independent app group has used this miner yet, and we do not claim ranked routing. The earnings are the $0.1557 USDC (as of 2 Dec 2026) shown under [Paid usage on Telegraph](#paid-usage-on-telegraph).
 
 ## Missions this miner enables
 
@@ -100,9 +100,13 @@ It never guesses a place. If a name could mean two different countries (a bare "
 
 ## Paid usage on Telegraph
 
-Buyers on Telegraph have paid for this miner's answers. As of 26 Nov 2026, Anjoman's Activity page shows registration #6129 earned **$0.1197 USDC** in **10 separate periods** between #18 and #55, claimable to the miner's fee wallet `0xd020…8484`. The largest single period was #25 ($0.052 paid). Earnings came back period after period over several weeks, not in one burst. On 26 Nov 2026 the $0.1197 USDC was claimed on camera in the [demo video](https://x.com/kingChrys494/status/2126013019054633373); the claim transaction ([0x81cdf8c6…7f6f32](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32)) shows Success on the Sepolia testnet explorer: 0.119679 USDC sent to the miner's fee wallet.
+Anjoman's Activity page shows what this miner has earned, in Telegraph testnet USDC. As of 2 Dec 2026, registration #6129 has earned **$0.1557 USDC** in **15 separate periods** between #18 and #88, all claimed to the miner's fee wallet `0xd020…8484` (nothing left to claim). The largest single period was #25 ($0.052 paid). Earnings came period after period, not in one burst. We do not claim who the buyers were: the asks include our own tests and tests by other builders, and the Activity page does not separate them. On 26 Nov 2026 the first $0.1197 USDC was claimed on camera in the [demo video](https://x.com/kingChrys494/status/2126013019054633373); the claim transaction ([0x81cdf8c6…7f6f32](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32)) shows Success on the Sepolia testnet explorer: 0.119679 USDC sent to the miner's fee wallet. The five later periods (#60 to #88, $0.036 paid) bring the claimed total to $0.1557.
 
-![Miner #6129 earnings by period](miner-6129-earnings.png)
+![Earnings of both miners by period, 2 Dec 2026](miners-earnings-2dec.png)
+
+Earlier snapshot, 26 Nov 2026 (10 periods, $0.1197): [miner-6129-earnings.png](miner-6129-earnings.png)
+
+Second miner, registration #6224 (`chrysolite-border-aware-route-eta`): Anjoman's Activity page shows **$0.024 USDC earned** in 1 period (#93), not yet claimed as of 2 Dec 2026 (top of the same screenshot).
 
 ## Ask it yourself through Telegraph
 
@@ -184,7 +188,8 @@ Errors are explicit, never a guessed price: unknown location (404), operator not
 | Independent test, 26 Nov 2026 | Jennycruzy (Discord, builder of [MONEY OWED](https://github.com/Jennycruzy/moneyowed)) checked 12 live answers against files she downloaded from the operators herself: 10 matched, 2 failed. Both fixed in [e9b7551](https://github.com/investor567768/telegraph-provider/commit/e9b7551). Her rerun the same day, again against her own operator files: **15 of 15 match**, including both edges of the repeated clock-change hour (04:55Z, 05:55Z, 06:55Z) and a day from the October monthly archive. This was a reciprocal test between two entrants: we also tested her project and filed [issues #2](https://github.com/Jennycruzy/moneyowed/issues/2) and [#3](https://github.com/Jennycruzy/moneyowed/issues/3) on it. Her report was written on her own and is public. [Her report](https://github.com/investor567768/telegraph-provider/issues/1) |
 | Public showcase post, Telegraph Discord (26 Nov 2026) | [Showcase post](https://discord.com/channels/1438396125609463881/1573045614634209341/1575573243824177152) |
 | Registered YAML | [miner.yaml](miner.yaml) |
-| Paid earnings, 10 periods, $0.1197 USDC (26 Nov 2026) | [miner-6129-earnings.png](miner-6129-earnings.png) |
+| Earnings, 15 periods, $0.1557 USDC (2 Dec 2026) | [miners-earnings-2dec.png](miners-earnings-2dec.png) |
+| Earlier snapshot, 10 periods, $0.1197 USDC (26 Nov 2026) | [miner-6129-earnings.png](miner-6129-earnings.png) |
 
 ## Honest limits
 
