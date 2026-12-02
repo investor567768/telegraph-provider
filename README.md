@@ -17,7 +17,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Reliability, availability, and capacity | 15 | Daily public accuracy workflow; answers are cached; a throttled CAISO request is retried twice before any error; uncovered operators get a clear 404. |
 | Verified Intent coverage and application enablement | 10 | `GRID_POWER_PRICE_GENERAL` for three US operators: CAISO (day-ahead), NYISO (real-time and day-ahead, including archived days and the clock-change hour) and MISO (current operating day). Built for Mission 12, Mining & Power. |
 | Verified H2 mission application consumption | 10 | Earnings on Telegraph: **$0.1557 USDC earned across 15 periods** (#18 to #88, as of 2 Dec 2026), shown in Anjoman → Activity. **We do not claim** use by a named mission app, independent app groups or ranked routing beyond what those records show. |
-| Cost, latency, and serving economics | 5 | No paid data source and no API key: every answer comes from the operator's own public file. Median response about 0.8 s over 5 live requests from Lagos on 26 Nov 2026 (0.65 to 0.90 s; the first request after idle took 3.2 s because it had to fetch the operator's file). |
+| Cost, latency, and serving economics | 5 | No paid data source and no API key: every answer comes from the operator's own public file. Median response about 0.8 s over 5 live requests on 26 Nov 2026 (0.65 to 0.90 s; the first request after idle took 3.2 s because it had to fetch the operator's file). |
 | Integration and documentation | 5 | Registered YAML pinned to one commit (#6129), run-it-yourself steps, 26 tests, sample requests and error cases below. |
 | Organic growth, education, and developer activation | 20 | An outside developer tested the miner, filed a [public issue](https://github.com/investor567768/telegraph-provider/issues/1), and confirmed the fixes in a rerun. Steps for another developer to try it are in this README. A [2-minute demo video and public post on X](https://x.com/kingChrys494/status/2126013019054633373) (26 Nov 2026) explain the problem and show the miner working, and a [showcase post in the Telegraph Discord](https://discord.com/channels/1438396125609463881/1573045614634209341/1575573243824177152) (26 Nov 2026) shares it with other builders. |
 
@@ -72,7 +72,7 @@ The second miner, `ROUTE_ETA_GENERAL`, is listed on Mission 06 as a shared netwo
 
 | Mission | Where the Intent appears | What a builder can do with this miner | Repeatable test |
 |---|---|---|---|
-| 06 Resources & Agriculture | Listed as a shared Intent on the mission page | Plan a freight or produce haul with the driving time, every border crossed in order, a truck time and a ferry flag, instead of one bare number | [Lagos to Accra](https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=Accra): four countries, three borders. Compare the order of countries with a map. |
+| 06 Resources & Agriculture | Listed as a shared Intent on the mission page | Plan a freight or produce haul with the driving time, every border crossed in order, a truck time and a ferry flag, instead of one bare number | [Paris to Berlin](https://telegraph-provider.vercel.app/api/route-eta?origin=Paris&destination=Berlin): the countries it crosses, in order. Compare the order of countries with a map. |
 | 11 Autonomous Systems | Mapped to this Intent in `docs/MISSIONS.md`; not seen on the mission page we read | An autonomous agent planning a delivery leg can buy the driving time and the borders on the route, instead of one bare number | [Nairobi to Mombasa](https://telegraph-provider.vercel.app/api/route-eta?origin=Nairobi&destination=Mombasa) |
 
 ## Second miner: Border-Aware Freight Route ETA
@@ -84,18 +84,17 @@ Registration **#6224**, YAML id `7319206`, Intent `ROUTE_ETA_GENERAL`, LIVE sinc
 - a truck time and a ferry flag (public Valhalla server),
 - the place names it resolved (Nominatim), so you can see what it understood.
 
-It never guesses a place. If a name could mean two different countries (a bare "Lagos" matches both Nigeria and Portugal) and nothing in the request settles it, it returns a 422 with the options instead of picking one. Add the country, for example "Lagos, Nigeria".
+It never guesses a place. If a name could mean two different countries and nothing in the request settles it, it returns a 422 with the options instead of picking one. Add the country to the name.
 
 **What we do not claim.** The border list works on routes up to about 3,600 km. Valhalla's public server refuses to trace a path over 1,000 km, so longer routes are cut into pieces of about 450 km and joined in order (found on Paris to Barcelona, 1,036 km, on 29 Nov and fixed the same day); beyond 3,600 km the list is reported as not available. No live traffic: times are typical driving times. The truck time is an extra, not the scored field, and is estimated by a different public routing server than the car time, so the two can disagree (on Paris to Barcelona the truck time is shorter); it looks conservative. Anjoman shows 20 miners on this Intent and 42 requests in the last 30 days, which includes free-trial and test traffic, so we claim no paid usage, no mission app and no ranked routing for it yet.
 
 | Try it | Link |
 |---|---|
-| Borders in order | [Lagos to Accra](https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=Accra) |
-| A short trip | [Lagos to Ibadan](https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=Ibadan) |
+| Borders in order | [Paris to Berlin](https://telegraph-provider.vercel.app/api/route-eta?origin=Paris&destination=Berlin) |
 | Another region | [Nairobi to Mombasa](https://telegraph-provider.vercel.app/api/route-eta?origin=Nairobi&destination=Mombasa) |
-| Break it (refused with options, not guessed) | [Lagos to a point in the Sahara](https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=21.8,-2.8) |
+| Break it (refused with options, not guessed) | [Paris to a point in the Sahara](https://telegraph-provider.vercel.app/api/route-eta?origin=Paris&destination=21.8,-2.8) |
 | In the browser | [Try-it box on the site](https://telegraph-provider.vercel.app/#route) |
-| Watch it | [Public post on X with a 38-second demo video](https://x.com/kingChrys494/status/2126728335262691482) (28 Nov 2026): Lagos to Accra with borders in order, a route typed by hand, and a refused ambiguous place |
+| Watch it | [Public post on X with a 38-second demo video](https://x.com/kingChrys494/status/2126728335262691482) (28 Nov 2026): a route with borders in order, a route typed by hand, and a refused ambiguous place |
 | Showcase | [Post in the Telegraph Discord showcase](https://discord.com/channels/1438396125609463881/1573045614634209341/1576288514222456866) (28 Nov 2026), with the same try-it link and the two limits stated openly |
 | Reproduce it | `npm test` runs 14 route tests with mocked services, no network needed. |
 
@@ -120,7 +119,7 @@ Another entrant, PYTHON (Touchstone), sent one paid ask to each of our two miner
 | His statement | [His Discord message](https://discord.com/channels/1438396125609463881/1577400480609599488/1577616902673404005): both miners "came back clean on my side". This is his statement. |
 | Our ask to his miner | His README records it as the return leg of the reciprocal test, checked by him on beaconcha.in. |
 
-What this does not show: it is one ask per miner, between two entrants, and we have not yet compared the $41.59 with NYISO's own file.
+We compared the $41.59 with NYISO's own day-ahead file for 2 Dec 2026: the N.Y.C. row for 02:00 Eastern time (07:00 UTC) shows 41.59, the same value (the 07:00 row of that file shows 72.49, so the miner picked the right hour). What this does not show: it is one ask per miner, between two entrants, and it says nothing about other zones or hours.
 
 ## Ask it yourself through Telegraph
 
