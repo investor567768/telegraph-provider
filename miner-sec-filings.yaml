@@ -1,0 +1,108 @@
+version: "1"
+kind: miner
+id: 7319207
+slug: chrysolite-sec-filing-monitor
+protocol: generic
+name: SEC Filing Monitor (10-K, 10-Q, 8-K from EDGAR)
+description: >-
+  Answers whether a company has filed a statutory report with the US SEC, when it was filed
+  and accepted, and where to read it, straight from SEC EDGAR. Forms 10-K, 10-Q, 8-K, 20-F,
+  6-K and others, for any SEC-listed company by name, ticker or CIK, for a year, quarter,
+  month, date range or the latest one. Every filing carries its sec.gov link. A period with
+  no filing is answered as zero, not guessed. Companies outside the SEC company list are
+  refused with a reason. Read-only, no key, no estimates.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /sec-filings
+    external_path: /api/sec-filings
+    method: GET
+    description: >-
+      Filings a company has made on SEC EDGAR, newest first: form, filing date, the time EDGAR
+      accepted it, the period it covers, accession number and sec.gov link, plus the count.
+      With a form and no period it returns the latest one. A quarter, month or year is matched
+      by the period a 10-K, 10-Q, 20-F or 40-F covers, and by filing date for every other form.
+      A name that fits two registrants returns HTTP 422 with the options; an unknown company
+      returns HTTP 404.
+    intents: [REGULATORY_FILING_MONITOR_GENERAL]
+    params:
+      query:
+        required:
+          - name: entity
+            type: string
+            intents: ["*"]
+            description: >-
+              The company: its name, stock ticker or SEC CIK number, optionally with the form
+              type, for example "Tesla", "TSLA", "Tesla 10-Q" or "CIK 1318605".
+        optional:
+          - name: period
+            type: string
+            intents: ["*"]
+            description: >-
+              When: a year ("2026"), a quarter ("2026Q3"), a month ("2026-09"), a date range
+              ("2026-01-01/2026-06-30"), "last 90 days" or "latest". May include the form
+              ("2026Q3 10-Q"). Omitted with a form means the latest filing of that form.
+          - name: form
+            type: string
+            intents: ["*"]
+            description: >-
+              The SEC form code, for example 10-K, 10-Q, 8-K, 20-F, 6-K or S-1. Omitted means all forms.
+
+intent_mapping:
+  REGULATORY_FILING_MONITOR_GENERAL:
+    endpoint: /sec-filings
+    input:
+      entity:
+        from: entity
+        how: >-
+          The company the question names, as written: a name, a ticker or a CIK number. Keep the
+          form type with it if the question names one, for example "Tesla 10-Q".
+      period:
+        from: period
+        how: >-
+          The time the question asks about: a year, a quarter such as 2026Q3, a month, a date
+          range or "latest". Leave it empty when the question asks for the latest filing.
+    output:
+      entity: { path: entity }
+      filing_count: { path: filing_count }
+      filings: { path: filings }
+      urls: { path: urls }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: reason
+  supported_intents:
+    - REGULATORY_FILING_MONITOR_GENERAL
+
+output_schema:
+  type: object
+  properties:
+    entity: { type: string }
+    cik: { type: string }
+    tickers: { type: array }
+    filing_count: { type: number }
+    filings: { type: array }
+    urls: { type: array }
+    form: { type: string }
+    period: { type: object }
+    truncated: { type: boolean }
+    source_url: { type: string }
+    sources: { type: array }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    checked_at: { type: string }

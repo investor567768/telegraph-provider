@@ -29,7 +29,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (40 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (54 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 
@@ -97,6 +97,27 @@ It never guesses a place. If a name could mean two different countries and nothi
 | Watch it | [Public post on X with a 38-second demo video](https://x.com/kingChrys494/status/2126728335262691482) (28 Nov 2026): a route with borders in order, a route typed by hand, and a refused ambiguous place |
 | Showcase | [Post in the Telegraph Discord showcase](https://discord.com/channels/1438396125609463881/1573045614634209341/1576288514222456866) (28 Nov 2026), with the same try-it link and the two limits stated openly |
 | Reproduce it | `npm test` runs 14 route tests with mocked services, no network needed. |
+
+## Third miner: SEC Filing Monitor
+
+Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: to be registered on Anjoman before the 8 Dec 2026 deadline; no registration number or earnings are claimed here.** Endpoint: `https://telegraph-provider.vercel.app/api/sec-filings`.
+
+It answers "has this company filed a 10-K, 10-Q, 8-K or similar, when was it accepted, and where is it?" straight from SEC EDGAR, the regulator's own index. The scored fields are `entity`, `filing_count`, `filings` and `urls`. Every filing carries its form, filing date, the time EDGAR accepted it, the period it covers, its accession number and its sec.gov link, so any answer can be checked against sec.gov.
+
+- **Who:** a company name, a stock ticker or a CIK number. A name that fits two registrants returns HTTP 422 with the options. A company that is not on the SEC's company list returns HTTP 404 and says so.
+- **When:** a year, a quarter (`2026Q3`), a month, a date range, `last 90 days`, or nothing. With a form and no period it returns the latest filing of that form. A quarter, month or year is matched by the period a 10-K, 10-Q, 20-F or 40-F covers (so "the Q3 10-Q" finds the report filed in October), and by filing date for every other form. Explicit dates always mean filing dates. The answer says which one it used.
+- **Which form:** 10-K, 10-Q, 8-K, 20-F, 6-K, S-1 and others, also in plain words ("annual report"). An amendment (10-K/A) is only counted when the question says amended.
+- **No filing is an answer:** a period with no matching filing returns `filing_count: 0` and says that EDGAR lists none, instead of an error or a guess.
+
+**What we do not claim.** It covers companies on the SEC's own company list (US-listed registrants), not every company that files. It lists the newest 25 filings and reports the true count. It does not read what a filing says (margins, risk factors); it answers whether and when it was filed and gives the link. Archive pages for filings older than the recent list are read only when the period needs them. SEC rate-limits clients, so a refusal is passed on as HTTP 503, never as an empty answer. Set `SEC_USER_AGENT` to a name and contact address, as SEC asks. Tested with mocked SEC answers; live answers are checked by hand against sec.gov (see Evidence once recorded).
+
+| Try it | Link |
+|---|---|
+| Latest 10-Q | [Tesla 10-Q](https://telegraph-provider.vercel.app/api/sec-filings?entity=Tesla&form=10-Q) |
+| A quarter, by the period the report covers | [Apple 10-Q, 2026Q2](https://telegraph-provider.vercel.app/api/sec-filings?entity=AAPL&period=2026Q2&form=10-Q) |
+| Everything in a date range | [Microsoft, last 90 days](https://telegraph-provider.vercel.app/api/sec-filings?entity=MSFT&period=last%2090%20days) |
+| Refused honestly | [A company that is not on the list](https://telegraph-provider.vercel.app/api/sec-filings?entity=Nowhere%20Holdings) |
+| Reproduce it | `npm test` runs 14 SEC tests with mocked SEC answers, no network needed. |
 
 ## Paid usage on Telegraph
 
