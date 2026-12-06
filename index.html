@@ -96,18 +96,18 @@
 <body>
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
-  <nav class="navlinks" aria-label="Sections"><a href="#grid">Grid prices</a><a href="#route">Freight routes</a><a href="#sec">SEC filings</a></nav>
+  <nav class="navlinks" aria-label="Sections"><a href="#grid">Grid prices</a><a href="#route">Freight routes</a><a href="#sec">SEC filings</a><a href="#hash">Hashprice</a></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
 <main class="wrap">
   <header class="hero">
     <h1>Answers straight from the source, not from a guess.</h1>
-    <p class="muted">Three Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. One gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name. The third answers whether a company has filed a 10-K, 10-Q or 8-K with the US SEC, straight from EDGAR, with the sec.gov link.</p>
+    <p class="muted">Four Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. One gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name. The third answers whether a company has filed a 10-K, 10-Q or 8-K with the US SEC, straight from EDGAR, with the sec.gov link. The fourth works out what one PH/s of Bitcoin hashing power earns a day, from the chain itself, with the formula shown.</p>
     <div class="stats">
-      <div class="stat"><b>3 miners</b><span class="muted"><a href="#grid">grid prices</a> and <a href="#route">freight routes</a> are registered and live; <a href="#sec">SEC filings</a> is online and being registered</span></div>
+      <div class="stat"><b>4 miners</b><span class="muted"><a href="#grid">grid prices</a> (#6129) and <a href="#route">freight routes</a> (#6224) are registered and live; <a href="#sec">SEC filings</a> is registered as #6353 and being evaluated by the network; <a href="#hash">Bitcoin hashprice</a> is online and not registered yet</span></div>
       <div class="stat"><b>#6129 and #6224</b><span class="muted">on GRID_POWER_PRICE_GENERAL and ROUTE_ETA_GENERAL. SEC filings runs on REGULATORY_FILING_MONITOR_GENERAL; no registration number is claimed for it yet</span></div>
-      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. SEC filings: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/sec-filings.test.js">14 tests</a> and every answer links to sec.gov</span></div>
+      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. SEC filings: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/sec-filings.test.js">14 tests</a> and every answer links to sec.gov. Hashprice: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/hashprice.test.js">10 tests</a> and a second-source difficulty check</span></div>
     </div>
   </header>
 
@@ -200,6 +200,24 @@
     </div>
   </section>
 
+  <section class="block" id="hash">
+    <h2>Bitcoin hashprice: try it</h2>
+    <p class="muted">What does 1 PH/s of Bitcoin hashing power earn per day? For the <code>MINING_HASHPRICE_VERIFY_GENERAL</code> Intent. Computed from the chain: difficulty sets the expected blocks a day, the block height sets the subsidy, and fees are averaged over recent blocks. Difficulty is checked against a second source, and the confidence drops if they disagree. Bitcoin only; other networks are refused.</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-h="latest">Newest block</button>
+        <button class="chip" data-h="840000">Block 840,000 (the 2024 halving)</button>
+        <button class="chip" data-h="700000">Block 700,000</button>
+        <button class="chip" data-h="Litecoin">Litecoin (refused)</button>
+      </div>
+      <form id="hf" class="form-route form-sec">
+        <input id="hb" value="latest" aria-label="Block number or latest">
+        <button class="go" id="hgo">Work it out</button>
+      </form>
+      <div class="out" id="hout" aria-live="polite"><span class="muted">Pick an example above or type a block number. Leave it as latest for the newest block.</span></div>
+    </div>
+  </section>
+
   <footer>
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
@@ -209,6 +227,7 @@
     <div class="ep"><code id="ep">https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=…&amp;market=…&amp;interval_start=…</code><button class="copy" type="button" id="copyEp">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&amp;destination=Accra</code><button class="copy" type="button" id="copyEp2">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/sec-filings?entity=Tesla&amp;form=10-Q</code><button class="copy" type="button" id="copyEp3">Copy</button></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/hashprice?block_height=latest</code><button class="copy" type="button" id="copyEp4">Copy</button></div>
     <p>Built by Chrysolite for Telegraph Hackathon Season II, Miners track.</p>
   </footer>
 </main>
@@ -339,6 +358,40 @@
     document.getElementById('sfm').value = b.dataset.f;
     document.getElementById('sp').value = b.dataset.p;
     runSec();
+  }));
+
+  document.getElementById('copyEp4').addEventListener('click', async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText('https://telegraph-provider.vercel.app/api/hashprice?block_height=latest'); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Select and copy'; }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  });
+
+  /* Bitcoin hashprice */
+  const HP = 'https://telegraph-provider.vercel.app/api/hashprice';
+  const hout = document.getElementById('hout'), hgo = document.getElementById('hgo');
+  const fmt = n => Number(n).toLocaleString('en-US');
+  async function runHash() {
+    const p = new URLSearchParams({ block_height: document.getElementById('hb').value.trim() || 'latest' });
+    hgo.disabled = true; hout.innerHTML = '<span class="muted">Reading the chain…</span>';
+    try {
+      const r = await fetch(HP + '?' + p);
+      const j = await r.json();
+      if (r.ok) {
+        hout.innerHTML = `<div class="big">${esc(fmt(j.hashprice_sats_per_ph_day))} sats per PH/s per day</div>`
+          + `<div class="muted">${j.hashprice_usd_per_ph_day != null ? '$' + esc(Number(j.hashprice_usd_per_ph_day).toFixed(2)) + ' per PH/s per day · ' : ''}block ${esc(fmt(j.block_height))} · network ${esc(j.hashrate_eh_s)} EH/s · confidence ${esc(j.confidence)}</div>`
+          + `<div class="bd">${esc(j.reason)}</div>`
+          + `<div class="muted"><a href="${/^https:\/\/(mempool\.space|blockstream\.info)\//.test(j.source_url) ? esc(j.source_url) : '#'}" target="_blank" rel="noopener">See the block ↗</a></div>`;
+      } else {
+        hout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>`;
+      }
+      hout.innerHTML += `<details><summary>Raw answer</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
+    } catch (e) { hout.innerHTML = '<span class="err">Could not reach the miner. Try again.</span>'; }
+    hgo.disabled = false;
+  }
+  document.getElementById('hf').addEventListener('submit', e => { e.preventDefault(); runHash(); });
+  document.querySelectorAll('.chip[data-h]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('hb').value = b.dataset.h;
+    runHash();
   }));
 </script>
 </body>

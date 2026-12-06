@@ -4,7 +4,8 @@
 **Live endpoints:** https://telegraph-provider.vercel.app/api/grid-price · https://telegraph-provider.vercel.app/api/route-eta · https://telegraph-provider.vercel.app/api/sec-filings
 **Registered miner:** slug `chrysolite-telegraph-provider`, YAML id `7319205`, registration **#6129**, status **LIVE** (registered 19 Nov 2026, tx `0x20364b622e376235…451651e8`)
 **Second registered miner:** slug `chrysolite-border-aware-route-eta`, YAML id `7319206`, registration **#6224**, status **LIVE** (registered 28 Nov 2026). It is described under [Second miner: Border-Aware Freight Route ETA](#second-miner-border-aware-freight-route-eta); the rubric table below is about the grid miner.
-**Third miner:** slug `chrysolite-sec-filing-monitor`, YAML id `7319207`, Intent `REGULATORY_FILING_MONITOR_GENERAL`. Online and answering; **registration on Anjoman is pending, and no registration number or earnings are claimed for it.** See [Third miner: SEC Filing Monitor](#third-miner-sec-filing-monitor).
+**Third miner:** slug `chrysolite-sec-filing-monitor`, YAML id `7319207`, Intent `REGULATORY_FILING_MONITOR_GENERAL`. Registration **#6353** (registered 6 Dec 2026), status **pending evaluation**: the Telegraph node is testing it and will route to it once it passes. No earnings are claimed. See [Third miner: SEC Filing Monitor](#third-miner-sec-filing-monitor).
+**Fourth miner:** slug `chrysolite-bitcoin-hashprice`, YAML id `7319208`, Intent `MINING_HASHPRICE_VERIFY_GENERAL`. Online and answering; **not registered on Anjoman yet, and no registration number or earnings are claimed for it.** See [Fourth miner: Bitcoin Hashprice](#fourth-miner-bitcoin-hashprice).
 
 A Telegraph miner for `GRID_POWER_PRICE_GENERAL` that answers wholesale electricity prices for **three US grid operators (CAISO, NYISO and MISO)** straight from each operator's own public price file. It never estimates: when it cannot answer, it says why.
 
@@ -30,7 +31,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (54 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (64 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 
@@ -51,7 +52,8 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 |---|---|---|---|---|
 | `chrysolite-telegraph-provider` (YAML id `7319205`) | `GRID_POWER_PRICE_GENERAL` | #6129, LIVE | 12 Mining & Power | Telegraph testnet (Ethereum Sepolia) |
 | `chrysolite-border-aware-route-eta` (YAML id `7319206`) | `ROUTE_ETA_GENERAL` | #6224, LIVE | 06 Resources & Agriculture | Telegraph testnet (Ethereum Sepolia) |
-| `chrysolite-sec-filing-monitor` (YAML id `7319207`) | `REGULATORY_FILING_MONITOR_GENERAL` | Not registered yet; none claimed | Legal and Asset Management (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once registered |
+| `chrysolite-sec-filing-monitor` (YAML id `7319207`) | `REGULATORY_FILING_MONITOR_GENERAL` | **#6353**, pending evaluation (6 Dec 2026); none claimed | Legal and Asset Management (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once it passes evaluation |
+| `chrysolite-bitcoin-hashprice` (YAML id `7319208`) | `MINING_HASHPRICE_VERIFY_GENERAL` | Not registered yet; none claimed | Mining and Power (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once registered |
 
 **What it enables.** An app that decides when to draw or curtail power (a data-centre scheduler, an EV fleet, a bitcoin miner) can buy an operator-published price for an exact interval, with the source file, instead of a guessed or smoothed number. Mission 12 builders can test an app against it today: [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC), [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15).
 
@@ -102,7 +104,7 @@ It never guesses a place. If a name could mean two different countries and nothi
 
 ## Third miner: SEC Filing Monitor
 
-Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: to be registered on Anjoman before the 8 Dec 2026 deadline; no registration number or earnings are claimed here.** Endpoint: `https://telegraph-provider.vercel.app/api/sec-filings`.
+Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: registered on Anjoman as #6353 on 6 Dec 2026, now pending evaluation by the Telegraph node (it routes to the miner once every Intent passes). No earnings are claimed here.** Endpoint: `https://telegraph-provider.vercel.app/api/sec-filings`.
 
 It answers "has this company filed a 10-K, 10-Q, 8-K or similar, when was it accepted, and where is it?" straight from SEC EDGAR, the regulator's own index. The scored fields are `entity`, `filing_count`, `filings` and `urls`. Every filing carries its form, filing date, the time EDGAR accepted it, the period it covers, its accession number and its sec.gov link, so any answer can be checked against sec.gov.
 
@@ -121,6 +123,26 @@ It answers "has this company filed a 10-K, 10-Q, 8-K or similar, when was it acc
 | Everything in a date range | [Microsoft, last 90 days](https://telegraph-provider.vercel.app/api/sec-filings?entity=MSFT&period=last%2090%20days) |
 | Refused honestly | [A company that is not on the list](https://telegraph-provider.vercel.app/api/sec-filings?entity=Nowhere%20Holdings) |
 | Reproduce it | `npm test` runs 14 SEC tests with mocked SEC answers, no network needed. |
+
+## Fourth miner: Bitcoin Hashprice
+
+Intent `MINING_HASHPRICE_VERIFY_GENERAL`, YAML `miner-hashprice.yaml` (slug `chrysolite-bitcoin-hashprice`). **Registration status: not registered yet; no registration number or earnings are claimed here.** Endpoint: `https://telegraph-provider.vercel.app/api/hashprice`.
+
+It answers "what does one PH/s of Bitcoin hashing power earn per day?" at the newest block or any block number. The scored fields are `hashprice_sats_per_ph_day`, `block_height`, `hashrate_eh_s` and `hashprice_usd_per_ph_day`. The arithmetic is printed in every answer: `sats/PH/day = 1e15 x 86400 / (difficulty x 2^32) x (subsidy + average fees)`. The subsidy comes from the block height (50 BTC halved every 210,000 blocks), fees are averaged over the recent blocks read (up to 15), and the hashrate is the one implied by difficulty.
+
+- **Two sources:** mempool.space is the primary source; Blockstream Esplora independently reports the same block's difficulty. They agree: confidence 1. They differ: the answer is kept and confidence drops to 0.6. A second source that cannot be reached: confidence 0.85.
+- **If the primary fails:** the answer is rebuilt from Blockstream alone, reading fees from each block's coinbase transaction over 6 blocks, and the answer says so.
+- **No price is not an error:** if no BTC price is available, the sats figure stands and the USD field is left empty with the reason.
+
+**What we do not claim.** Bitcoin only: other networks (Litecoin, Dogecoin and so on) are refused with HTTP 422. A block that is not mined yet returns HTTP 404. The hashrate is implied by difficulty, not a measured figure. Fees are an average over recent blocks, not a forecast. It does not include a miner's power cost, pool fees or hardware efficiency.
+
+| Try it | Link |
+|---|---|
+| In the browser | [Try-it box on the site](https://telegraph-provider.vercel.app/#hash) |
+| Newest block | [Hashprice now](https://telegraph-provider.vercel.app/api/hashprice?block_height=latest) |
+| A past block | [Block 840,000](https://telegraph-provider.vercel.app/api/hashprice?block_height=840000) |
+| Refused honestly | [Litecoin](https://telegraph-provider.vercel.app/api/hashprice?block_height=Litecoin) |
+| Reproduce it | `npm test` runs 10 hashprice tests with mocked answers, no network needed. |
 
 ## Paid usage on Telegraph
 
@@ -250,7 +272,7 @@ Errors are explicit, never a guessed price: unknown location (404), operator not
 
 ## Tests
 
-- `npm test`: 54 unit tests: 26 for the grid miner (location matching, daylight saving, NYISO including the clock-change archive, MISO, CAISO zip parsing and error cases, and the CVE truth source), 14 for the route miner and 14 for the SEC filings miner (company and form matching, periods, archive pages, zero results, refusals and SEC errors). All use mocked answers, so no network is needed.
+- `npm test`: 64 unit tests: 26 for the grid miner (location matching, daylight saving, NYISO including the clock-change archive, MISO, CAISO zip parsing and error cases, and the CVE truth source), 14 for the route miner and 14 for the SEC filings miner (company and form matching, periods, archive pages, zero results, refusals and SEC errors) and 10 for the hashprice miner (subsidy halvings, the arithmetic, block input, the second-source fallback, disagreement, a missing price, future blocks and refusals). All use mocked answers, so no network is needed.
 - `test/accuracy.ps1`: the live accuracy check, run daily by GitHub Actions.
 
 Note (21 Nov 2026): `api/truth/cve.js` is part of my Evaluators entry, not this miner. It was first deployed here by mistake and now lives in [telegraph-evaluator](https://github.com/investor567768/telegraph-evaluator). This copy stays online only because an earlier truth-source submission still points to it.

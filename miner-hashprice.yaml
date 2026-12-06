@@ -1,0 +1,97 @@
+version: "1"
+kind: miner
+id: 7319208
+slug: chrysolite-bitcoin-hashprice
+protocol: generic
+name: Bitcoin Hashprice from the Chain
+description: >-
+  What one PH/s of Bitcoin hashing power earns per day, in sats and US dollars, at the newest
+  block or any block height you name. Computed from the chain itself, with the arithmetic shown:
+  difficulty sets the expected blocks per day, the height sets the block subsidy, and fees are
+  averaged over recent blocks. Difficulty is cross-checked on a second independent source
+  (Blockstream Esplora), and confidence drops if the two disagree. If the primary source fails,
+  the answer is rebuilt from Esplora alone by reading each block's coinbase transaction. Bitcoin
+  only; other networks are refused with a reason. Hashrate is the one implied by difficulty.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 1
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /hashprice
+    external_path: /api/hashprice
+    method: GET
+    description: >-
+      Bitcoin hashprice per PH/s per day in sats and USD at a block height (default: the newest
+      block), with the implied network hashrate in EH/s, difficulty, subsidy, average fees and
+      the fee window, the BTC price used, the formula, and a difficulty cross-check against a
+      second source. A block that is not mined yet returns HTTP 404; a non-Bitcoin network
+      returns HTTP 422.
+    intents: [MINING_HASHPRICE_VERIFY_GENERAL]
+    params:
+      query:
+        optional:
+          - name: block_height
+            type: string
+            intents: ["*"]
+            description: >-
+              A Bitcoin block number such as 870000, or "latest" (the default) for the newest
+              block.
+
+intent_mapping:
+  MINING_HASHPRICE_VERIFY_GENERAL:
+    endpoint: /hashprice
+    input:
+      block_height:
+        from: block_height
+        how: >-
+          The block number the question names, as digits only. If the question asks about now,
+          today or current difficulty, write latest.
+    output:
+      hashprice_sats_per_ph_day: { path: hashprice_sats_per_ph_day }
+      block_height: { path: block_height }
+      hashrate_eh_s: { path: hashrate_eh_s }
+      hashprice_usd_per_ph_day: { path: hashprice_usd_per_ph_day }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: reason
+  supported_intents:
+    - MINING_HASHPRICE_VERIFY_GENERAL
+
+output_schema:
+  type: object
+  properties:
+    network: { type: string }
+    block_height: { type: number }
+    block_hash: { type: string }
+    block_time: { type: string }
+    hashprice_sats_per_ph_day: { type: number }
+    hashprice_usd_per_ph_day: { type: number }
+    hashprice_sats_per_th_day: { type: number }
+    hashprice_usd_per_th_day: { type: number }
+    hashrate_eh_s: { type: number }
+    difficulty: { type: number }
+    subsidy_sats: { type: number }
+    avg_fees_sats: { type: number }
+    fee_window: { type: object }
+    btc_usd: { type: number }
+    formula: { type: string }
+    cross_check: { type: object }
+    source_url: { type: string }
+    sources: { type: array }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    checked_at: { type: string }
