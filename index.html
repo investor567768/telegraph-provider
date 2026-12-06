@@ -78,6 +78,10 @@
   .out .opts { margin:8px 0 0; padding-left:18px; }
   .out .bd { margin-top:8px; }
   .form-route input { min-width:180px; }
+  .form-sec input { min-width:170px; }
+  .fl { list-style:none; margin:12px 0 0; padding:0; }
+  .fl li { padding:10px 0; border-top:1px solid var(--line); font-size:.94rem; }
+  .fl a { word-break:break-all; }
   footer { margin-top:52px; padding:32px 0 56px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
   .foot-links { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
   .foot-links a { display:inline-flex; gap:8px; align-items:center; padding:10px 14px; border:1px solid var(--line-2); border-radius:12px; color:var(--text); text-decoration:none; font-weight:600; font-size:.95rem; background:var(--card); }
@@ -92,18 +96,18 @@
 <body>
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
-  <nav class="navlinks" aria-label="Sections"><a href="#grid">Grid prices</a><a href="#route">Freight routes</a></nav>
+  <nav class="navlinks" aria-label="Sections"><a href="#grid">Grid prices</a><a href="#route">Freight routes</a><a href="#sec">SEC filings</a></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
 <main class="wrap">
   <header class="hero">
     <h1>Answers straight from the source, not from a guess.</h1>
-    <p class="muted">Two Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. The other gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name.</p>
+    <p class="muted">Three Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. One gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name. The third answers whether a company has filed a 10-K, 10-Q or 8-K with the US SEC, straight from EDGAR, with the sec.gov link.</p>
     <div class="stats">
-      <div class="stat"><b>2 miners, both live</b><span class="muted"><a href="#grid">grid prices</a> and <a href="#route">freight routes</a></span></div>
-      <div class="stat"><b>#6129 and #6224</b><span class="muted">on GRID_POWER_PRICE_GENERAL and ROUTE_ETA_GENERAL</span></div>
-      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a></span></div>
+      <div class="stat"><b>3 miners</b><span class="muted"><a href="#grid">grid prices</a> and <a href="#route">freight routes</a> are registered and live; <a href="#sec">SEC filings</a> is online and being registered</span></div>
+      <div class="stat"><b>#6129 and #6224</b><span class="muted">on GRID_POWER_PRICE_GENERAL and ROUTE_ETA_GENERAL. SEC filings runs on REGULATORY_FILING_MONITOR_GENERAL; no registration number is claimed for it yet</span></div>
+      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. SEC filings: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/sec-filings.test.js">14 tests</a> and every answer links to sec.gov</span></div>
     </div>
   </header>
 
@@ -169,6 +173,33 @@
     </div>
   </section>
 
+  <section class="block" id="sec">
+    <h2>SEC filings: try it</h2>
+    <p class="muted">Has a company filed a 10-K, 10-Q, 8-K or another form with the US SEC, and when? For the <code>REGULATORY_FILING_MONITOR_GENERAL</code> Intent. Every answer is read from SEC EDGAR and every filing links to sec.gov, so you can check it there. A period with no filing is answered as zero. A name that fits two companies is refused with the options. It does not read what a filing says.</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-e="Tesla" data-f="10-Q" data-p="">Tesla, latest 10-Q</button>
+        <button class="chip" data-e="AAPL" data-f="10-Q" data-p="2026Q2">Apple, 10-Q for 2026 Q2</button>
+        <button class="chip" data-e="MSFT" data-f="" data-p="last 90 days">Microsoft, last 90 days</button>
+        <button class="chip" data-e="Nowhere Holdings" data-f="" data-p="">A company not on the SEC list (refused)</button>
+      </div>
+      <form id="sf" class="form-route form-sec">
+        <input id="se" value="Tesla" aria-label="Company name, ticker or CIK">
+        <select id="sfm" aria-label="Form">
+          <option value="">All forms</option>
+          <option value="10-K">10-K annual report</option>
+          <option value="10-Q" selected>10-Q quarterly report</option>
+          <option value="8-K">8-K current report</option>
+          <option value="20-F">20-F</option>
+          <option value="6-K">6-K</option>
+        </select>
+        <input id="sp" placeholder="latest, 2026, 2026Q3, 2026-09, last 90 days" aria-label="Period">
+        <button class="go" id="sgo">Check filings</button>
+      </form>
+      <div class="out" id="sout" aria-live="polite"><span class="muted">Pick an example above or type a company. Leave the period empty for the latest filing of that form.</span></div>
+    </div>
+  </section>
+
   <footer>
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
@@ -177,6 +208,7 @@
     <p style="margin-bottom:8px">Endpoint, free and keyless:</p>
     <div class="ep"><code id="ep">https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=…&amp;market=…&amp;interval_start=…</code><button class="copy" type="button" id="copyEp">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&amp;destination=Accra</code><button class="copy" type="button" id="copyEp2">Copy</button></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/sec-filings?entity=Tesla&amp;form=10-Q</code><button class="copy" type="button" id="copyEp3">Copy</button></div>
     <p>Built by Chrysolite for Telegraph Hackathon Season II, Miners track.</p>
   </footer>
 </main>
@@ -205,6 +237,12 @@
   document.getElementById('copyEp2').addEventListener('click', async e => {
     const b = e.currentTarget;
     try { await navigator.clipboard.writeText('https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&destination=Accra'); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Select and copy'; }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  });
+
+  document.getElementById('copyEp3').addEventListener('click', async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText('https://telegraph-provider.vercel.app/api/sec-filings?entity=Tesla&form=10-Q'); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Select and copy'; }
     setTimeout(() => b.textContent = 'Copy', 1600);
   });
 
@@ -267,6 +305,40 @@
     document.getElementById('ro').value = b.dataset.o;
     document.getElementById('rd').value = b.dataset.d;
     runRoute();
+  }));
+
+  /* SEC filings */
+  const SEC = 'https://telegraph-provider.vercel.app/api/sec-filings';
+  const sout = document.getElementById('sout'), sgo = document.getElementById('sgo');
+  const secUrl = u => /^https:\/\/www\.sec\.gov\//.test(u) ? u : '#';
+  async function runSec() {
+    const p = new URLSearchParams({ entity: document.getElementById('se').value.trim() });
+    const f = document.getElementById('sfm').value; if (f) p.set('form', f);
+    const per = document.getElementById('sp').value.trim(); if (per) p.set('period', per);
+    sgo.disabled = true; sout.innerHTML = '<span class="muted">Reading SEC EDGAR…</span>';
+    try {
+      const r = await fetch(SEC + '?' + p);
+      const j = await r.json();
+      if (r.ok) {
+        const n = j.filing_count;
+        sout.innerHTML = `<div class="big">${esc(n)} ${esc(j.form || 'filing')}${n === 1 ? '' : 's'}</div>`
+          + `<div class="muted">${esc(j.entity)}${(j.tickers || []).length ? ' (' + esc(j.tickers.join(', ')) + ')' : ''} · CIK ${esc(j.cik)}</div>`
+          + `<div class="bd">${esc(j.reason)}</div>`
+          + (j.filings && j.filings.length ? `<ul class="fl">${j.filings.map(x => `<li><b>${esc(x.form)}</b> filed ${esc(x.filing_date)}${x.accepted ? ', accepted ' + esc(x.accepted) : ''}${x.report_date ? ', period ending ' + esc(x.report_date) : ''}<br><a href="${esc(secUrl(x.url))}" target="_blank" rel="noopener">${esc(x.url)}</a></li>`).join('')}</ul>` : '');
+      } else {
+        sout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>`
+          + (Array.isArray(j.options) ? `<ul class="opts">${j.options.map(o => `<li>${esc(o.name)} (${esc(o.ticker)}, CIK ${esc(o.cik)})</li>`).join('')}</ul>` : '');
+      }
+      sout.innerHTML += `<details><summary>Raw answer</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
+    } catch (e) { sout.innerHTML = '<span class="err">Could not reach the miner. Try again.</span>'; }
+    sgo.disabled = false;
+  }
+  document.getElementById('sf').addEventListener('submit', e => { e.preventDefault(); runSec(); });
+  document.querySelectorAll('.chip[data-e]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('se').value = b.dataset.e;
+    document.getElementById('sfm').value = b.dataset.f;
+    document.getElementById('sp').value = b.dataset.p;
+    runSec();
   }));
 </script>
 </body>
