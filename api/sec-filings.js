@@ -304,6 +304,13 @@ async function answer(params) {
   if (per) {
     matched = matched.filter(r => { const t = Date.parse((byReport && r.report_date ? r.report_date : r.filed) + 'T00:00:00Z'); return t >= per.from && t <= per.to; });
     windowText = byReport ? `${per.label}, matched by the period each report covers` : per.kind === 'span' ? `${per.label}, matched by filing date` : per.label;
+    // No form named: a statutory-filing question means the major reports (10-K, 10-Q, 8-K and the
+    // like). Debt-pricing supplements, insider Form 4s and other routine notices would drown them
+    // (a bank files thousands of 424B2s a month), so they are left out when any major report exists.
+    if (!form) {
+      const major = matched.filter(r => MAJOR.has(r.form));
+      if (major.length) { matched = major; windowText += ' (major reports only; insider and routine notices left out)'; }
+    }
   } else if (form) {
     matched = matched.slice(0, 1); windowText = 'the latest one on record';
   } else {
