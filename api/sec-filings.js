@@ -359,10 +359,13 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
   try {
+    const out = await answer(params);
+    console.log('[sec-q] ' + JSON.stringify(params) + ' -> 200 count=' + out.filing_count + ' entity=' + out.entity + ' reason=' + String(out.reason || '').slice(0, 200));
     res.statusCode = 200;
-    res.end(JSON.stringify(await answer(params)));
+    res.end(JSON.stringify(out));
   } catch (e) {
     const status = e instanceof AnswerError ? e.status : 500;
+    console.log('[sec-q] ' + JSON.stringify(params) + ' -> ' + status + ' ' + e.message);
     res.statusCode = status;
     res.end(JSON.stringify({ verdict: status === 422 ? 'ambiguous' : 'not_found', confidence: 0, error: e.message, reason: e.message, ...(e.extra || {}), checked_at: iso(new Date()) }));
   }
