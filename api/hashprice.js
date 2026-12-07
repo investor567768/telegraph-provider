@@ -56,11 +56,34 @@ function parseHeight(raw) {
   if (/\b(litecoin|ltc|dogecoin|doge|kaspa|kas|monero|xmr|ethereum|eth|bitcoin cash|bch|zcash|zec)\b/.test(s)) {
     throw new AnswerError(422, 'This miner answers for Bitcoin only; that network is not covered.');
   }
-  if (!s || /^(latest|tip|now|current|today|newest|most recent|chain ?tip)$/.test(s.replace(/\b(bitcoin|btc|block)\b/g, '').trim())) return null;
+  const bare = s.replace(/\b(bitcoin|btc|block|network|hashprice|at|the|current|currently|right now|difficulty|fee levels?|and)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!bare || /^(latest|tip|now|today|newest|most recent|chain ?tip|live|present)$/.test(bare)) return null;
   const digits = s.replace(/\b(bitcoin|btc|block|height|at)\b/g, '').replace(/[#,_\s]/g, '');
-  if (!/^\d{1,8}$/.test(digits)) throw new AnswerError(400, `"${raw}" is not a block number. Give a whole number such as 870000, or "latest".`);
-  return Number(digits);
+  if (/^\d{1,7}$/.test(digits)) return Number(digits);
+  const t = parseWhen(s);
+  if (t != null) return { at: t };
+  // A whole question with no number or date in it ("hashprice at current difficulty?") means now.
+  if (!/\d/.test(s)) return null;
+  throw new AnswerError(400, `"${raw}" is not a block number or a date. Give a block number such as 870000, a date such as 2026-11-01, or "latest".`);
 }
+
+// A date or a relative time, as a Unix time in seconds (block mined at or before it).
+function parseWhen(s, now = Date.now()) {
+  let m;
+  if (/^yesterday\b/.test(s)) return Math.floor((now - DAY) / 1000);
+  if ((m = s.match(/^(\d{1,4}) (hour|day|week|month|year)s? ago$/))) return Math.floor((now - +m[1] * { hour: 3600000, day: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY }[m[2]]) / 1000);
+  if ((m = s.match(/^(?:a|one) (day|week|month|year) ago$|^last (week|month|year)$/))) return Math.floor((now - { day: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY }[m[1] || m[2]]) / 1000);
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[t ](\d{2}):(\d{2})(?::(\d{2}))?z?)?$/))) {
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 23, m[5] ? +m[5] : 59, m[6] ? +m[6] : 59);
+    return Math.floor(Math.min(t, now) / 1000);
+  }
+  if (/[a-z]/.test(s) && /\d{4}/.test(s)) {
+    const t = Date.parse(s + (/(utc|gmt|z)$/.test(s) ? '' : ' UTC'));
+    if (Number.isFinite(t)) return Math.floor(Math.min(t + (/:\d{2}/.test(s) ? 0 : DAY - 1000), now) / 1000);
+  }
+  return null;
+}
+const DAY = 86400000;
 
 const subsidySats = h => {
   const halvings = Math.floor(h / HALVING);
@@ -84,6 +107,27 @@ function compute({ height, difficulty, avgFeesSats, btcUsd }) {
 }
 
 // --- sources --------------------------------------------------------------------------------
+
+async function blockAtTime(ts) {
+  const b = await get(`${MEMPOOL}/v1/mining/blocks/timestamp/${ts}`, 86400000, 'mempool.space');
+  if (!Number.isFinite(b?.height)) throw new AnswerError(404, 'No block was found for that time.');
+  return b.height;
+}
+
+// Latest only: fees over the last 144 blocks (about one day) and the measured 3-day hashrate.
+async function dayStats() {
+  const out = {};
+  try {
+    const r = await get(`${MEMPOOL}/v1/mining/reward-stats/144`, 300000, 'mempool.space reward stats');
+    const fee = Number(r?.totalFee), a = Number(r?.startBlock), b = Number(r?.endBlock);
+    if (fee > 0 && a && b) out.fees = { avg: fee / (b - a + 1), from: a, to: b, blocks: b - a + 1 };
+  } catch { /* keep the 15-block window */ }
+  try {
+    const h = await get(`${MEMPOOL}/v1/mining/hashrate/3d`, 300000, 'mempool.space hashrate');
+    if (Number(h?.currentHashrate) > 0) out.hashrate = Number(h.currentHashrate);
+  } catch { /* keep the difficulty-implied figure */ }
+  return out;
+}
 
 async function fromMempool(height) {
   const url = height == null ? `${MEMPOOL}/v1/blocks` : `${MEMPOOL}/v1/blocks/${height}`;
@@ -152,7 +196,9 @@ async function priceAt(latest, timestamp) {
 // --- answer ---------------------------------------------------------------------------------
 
 async function answer(params = {}) {
-  const asked = parseHeight(params.block_height ?? params.block ?? params.height);
+  let asked = parseHeight(params.block_height ?? params.block ?? params.height ?? params.date);
+  let askedTime = null;
+  if (asked && typeof asked === 'object') { askedTime = asked.at; asked = await blockAtTime(askedTime); }
   let chain, fellBack = false, primaryError = null;
   try { chain = await fromMempool(asked); }
   catch (e) {
@@ -180,6 +226,13 @@ async function answer(params = {}) {
     check = { agreed: null, note: `Primary source failed (${primaryError}); computed from Blockstream Esplora alone.` };
   }
 
+  // For the newest block, average fees over a full day of blocks and report the measured hashrate.
+  let measured = null;
+  if (asked == null && !fellBack) {
+    const day = await dayStats();
+    if (day.fees && day.fees.to === chain.height) { chain.avgFeesSats = day.fees.avg; chain.feeBlocks = day.fees.blocks; chain.feeRange = [day.fees.from, day.fees.to]; }
+    if (day.hashrate) measured = day.hashrate;
+  }
   const price = await priceAt(asked == null, chain.timestamp);
   const r = compute({ height: chain.height, difficulty: chain.difficulty, avgFeesSats: chain.avgFeesSats, btcUsd: price?.usd });
   const confidence = check.agreed === true ? 1 : check.agreed === false ? 0.6 : 0.85;
@@ -195,8 +248,11 @@ async function answer(params = {}) {
     hashprice_usd_per_ph_day: r.hashprice_usd_per_ph_day,
     hashprice_sats_per_th_day: r.hashprice_sats_per_th_day,
     hashprice_usd_per_th_day: r.hashprice_usd_per_th_day,
-    hashrate_eh_s: r.hashrate_eh_s,
-    hashrate_basis: 'implied by difficulty (difficulty x 2^32 / 600 s)',
+    hashrate_eh_s: measured ? round(measured / 1e18, 2) : r.hashrate_eh_s,
+    hashrate_basis: measured ? 'measured over the last 3 days (mempool.space)' : 'implied by difficulty (difficulty x 2^32 / 600 s)',
+    hashrate_implied_eh_s: r.hashrate_eh_s,
+    hashprice_sats_per_ph_day_at_measured_hashrate: measured ? Math.round((86400 / 600) * (r.subsidy_sats + r.avg_fees_sats) * 1e15 / measured) : null,
+    asked_time: askedTime ? iso(askedTime * 1000) : null,
     difficulty: chain.difficulty,
     subsidy_sats: r.subsidy_sats,
     avg_fees_sats: r.avg_fees_sats,
@@ -209,7 +265,7 @@ async function answer(params = {}) {
     sources: [chain.source, ...(fellBack ? [] : ['Blockstream Esplora (cross-check)']), ...(price ? [price.source] : [])],
     verdict: 'computed',
     confidence,
-    reason: `At block ${chain.height.toLocaleString('en-US')} (difficulty ${chain.difficulty.toExponential(4)}), 1 PH/s earns about ${r.hashprice_sats_per_ph_day.toLocaleString('en-US')} sats a day${usdText}: a ${btc} BTC subsidy plus ${r.avg_fees_sats.toLocaleString('en-US')} sats average fees over the last ${chain.feeBlocks} blocks. Network hashrate implied by difficulty is ${r.hashrate_eh_s} EH/s. ${check.note}`,
+    reason: `At block ${chain.height.toLocaleString('en-US')} (difficulty ${chain.difficulty.toExponential(4)}), 1 PH/s earns about ${r.hashprice_sats_per_ph_day.toLocaleString('en-US')} sats a day${usdText}: a ${btc} BTC subsidy plus ${r.avg_fees_sats.toLocaleString('en-US')} sats average fees over the last ${chain.feeBlocks} blocks. ${measured ? `Network hashrate is ${round(measured / 1e18, 2)} EH/s measured over 3 days (${r.hashrate_eh_s} EH/s implied by difficulty).` : `Network hashrate implied by difficulty is ${r.hashrate_eh_s} EH/s.`}${askedTime ? ` Block ${chain.height} is the last one mined at or before ${iso(askedTime * 1000)}.` : ''} ${check.note}`,
     checked_at: iso(new Date()),
   };
 }
@@ -229,4 +285,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, parseHeight, subsidySats, compute, AnswerError, cache };
+export { answer, parseHeight, parseWhen, subsidySats, compute, AnswerError, cache };

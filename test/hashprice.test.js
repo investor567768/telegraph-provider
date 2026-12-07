@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { answer, parseHeight, subsidySats, compute, cache } from '../api/hashprice.js';
+import handler, { answer, parseHeight, parseWhen, subsidySats, compute, cache } from '../api/hashprice.js';
 
 // Shapes follow the public mempool.space, Blockstream Esplora and Coinbase answers. Values are illustrative.
 const D = 1.5e14;
@@ -57,7 +57,9 @@ test('arithmetic matches the published formula', () => {
 test('block height input: latest words, formatted numbers, refusals', () => {
   assert.equal(parseHeight(''), null); assert.equal(parseHeight('latest'), null); assert.equal(parseHeight('current Bitcoin block'), null);
   assert.equal(parseHeight('870,000'), 870000); assert.equal(parseHeight('block #870000'), 870000);
-  assert.throws(() => parseHeight('yesterday afternoon'), e => e.status === 400);
+  assert.equal(typeof parseHeight('yesterday afternoon').at, 'number');
+  assert.equal(parseHeight('What is Bitcoin hashprice per PH/s per day at current difficulty and fee levels?'), null);
+  assert.throws(() => parseHeight('block 12x9'), e => e.status === 400);
   assert.throws(() => parseHeight('Litecoin latest'), e => e.status === 422);
 });
 
@@ -119,4 +121,35 @@ test('handler returns JSON with CORS and a readable error', async () => {
   assert.equal(out.headers['access-control-allow-origin'], '*');
   await handler({ url: '/api/hashprice' }, res);
   assert.equal(out.status, 200); assert.equal(out.body.block_height, 927000);
+});
+
+test('dates and relative times resolve to the block mined at or before them', () => {
+  const now = Date.UTC(2026, 11, 7, 12);
+  assert.equal(parseWhen('2026-11-01', now), Math.floor(Date.UTC(2026, 10, 1, 23, 59, 59) / 1000));
+  assert.equal(parseWhen('3 days ago', now), Math.floor((now - 3 * 86400000) / 1000));
+  assert.equal(parseWhen('last week', now), Math.floor((now - 7 * 86400000) / 1000));
+  assert.ok(parseWhen('1 Nov 2026', now) > 0);
+  assert.equal(parseWhen('a date with no year', now), null);
+});
+
+test('a date question is answered at the block mined then', async () => {
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url) => url.includes('/v1/mining/blocks/timestamp/') ? { ok: true, status: 200, text: async () => JSON.stringify({ height: 840000, hash: 'hash840000', timestamp: 1713571767 }) } : base(url);
+  const r = await answer({ block_height: '2024-04-20' });
+  assert.equal(r.block_height, 840000); assert.ok(r.asked_time.startsWith('2024-04-20'));
+  assert.match(r.reason, /last one mined at or before/);
+});
+
+test('latest: fees over a full day of blocks and measured hashrate are used when available', async () => {
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('/v1/mining/reward-stats/144')) return { ok: true, status: 200, text: async () => JSON.stringify({ startBlock: 926857, endBlock: 927000, totalReward: '45288000000', totalFee: '288000000', totalTx: '500000' }) };
+    if (url.endsWith('/v1/mining/hashrate/3d')) return { ok: true, status: 200, text: async () => JSON.stringify({ currentHashrate: 1.05e21, currentDifficulty: 1.5e14 }) };
+    return base(url);
+  };
+  const r = await answer({});
+  assert.equal(r.fee_window.blocks, 144); assert.equal(r.avg_fees_sats, 2000000);
+  assert.equal(r.hashrate_eh_s, 1050); assert.match(r.hashrate_basis, /measured/);
+  assert.ok(r.hashrate_implied_eh_s > 0 && r.hashrate_implied_eh_s !== 1050);
+  assert.ok(r.hashprice_sats_per_ph_day_at_measured_hashrate > 0);
 });

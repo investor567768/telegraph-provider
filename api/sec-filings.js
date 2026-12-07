@@ -73,7 +73,25 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const utc = (y, m, d) => Date.UTC(y, m, d);
 function parsePeriod(raw, now = Date.now()) {
   const s = String(raw || '').trim().toLowerCase();
-  if (!s || /^(latest|current|now|most recent|recent)$/.test(s)) return null;
+  if (!s || /^(the )?(latest|current|now|most recent|recent|newest|last|this|latest available)( (one|filing|report|quarter|quarterly report|annual report|period|fiscal quarter))?$/.test(s)) return null;
+  const nowD = new Date(now), cy = nowD.getUTCFullYear();
+  if (/^(today)$/.test(s)) return { from: utc(cy, nowD.getUTCMonth(), nowD.getUTCDate()), to: now, kind: 'range', label: `filed today (${ymd(now)})` };
+  if (/^(yesterday)$/.test(s)) { const d = now - DAY; return { from: utc(new Date(d).getUTCFullYear(), new Date(d).getUTCMonth(), new Date(d).getUTCDate()), to: now, kind: 'range', label: `filed since ${ymd(d)}` }; }
+  if (/^(this|past|last) week$/.test(s)) return { from: now - 7 * DAY, to: now, kind: 'range', label: `the last 7 days (to ${ymd(now)})` };
+  if (/^(this|past|last) month$/.test(s)) return { from: now - 30 * DAY, to: now, kind: 'range', label: `the last 30 days (to ${ymd(now)})` };
+  if (/^(this year|year to date|ytd)$/.test(s)) return { from: utc(cy, 0, 1), to: now, kind: 'range', label: `filed in ${cy} so far` };
+  if (/^last year$/.test(s)) return { from: utc(cy - 1, 0, 1), to: utc(cy - 1, 11, 31), kind: 'span', label: `calendar year ${cy - 1}` };
+  let fy;
+  if ((fy = s.match(/\b(?:fy|fiscal(?: year)?)\s*'?(20\d{2}|\d{2})\b/))) {
+    const y = fy[1].length === 2 ? 2000 + +fy[1] : +fy[1];
+    return { from: utc(y, 0, 1), to: utc(y, 11, 31), kind: 'span', label: `fiscal ${y} (reports covering ${y})` };
+  }
+  let qo;
+  if ((qo = s.match(/^(?:the )?q([1-4])$|^(first|second|third|fourth) quarter$/))) {
+    const q = qo[1] ? +qo[1] : ['first', 'second', 'third', 'fourth'].indexOf(qo[2]) + 1;
+    let y = cy; if (utc(y, (q - 1) * 3, 1) > now) y -= 1;
+    return { from: utc(y, (q - 1) * 3, 1), to: utc(y, q * 3, 0), kind: 'span', label: `Q${q} ${y} (calendar quarter)` };
+  }
   const dates = [...s.matchAll(/(\d{4})-(\d{2})-(\d{2})/g)].map(m => utc(+m[1], +m[2] - 1, +m[3]));
   if (dates.length >= 2) {
     const [a, b] = [Math.min(dates[0], dates[1]), Math.max(dates[0], dates[1])];
@@ -105,6 +123,95 @@ function parsePeriod(raw, now = Date.now()) {
   throw new AnswerError(400, `The period "${raw}" could not be read. Use a year (2026), a quarter (2026Q3), a month (2026-09), a date range (2026-01-01/2026-06-30) or "last 90 days".`);
 }
 
+// --- what a filing says ------------------------------------------------------------------------
+
+const ITEMS = {
+  '1.01': 'entered a material definitive agreement', '1.02': 'terminated a material definitive agreement',
+  '1.03': 'bankruptcy or receivership', '1.04': 'mine safety: shutdowns and patterns of violations', '1.05': 'a material cybersecurity incident',
+  '2.01': 'completed an acquisition or disposition of assets', '2.02': 'results of operations and financial condition (earnings release)',
+  '2.03': 'created a direct financial obligation', '2.04': 'triggering events that accelerate a financial obligation',
+  '2.05': 'costs of exit or disposal activities', '2.06': 'material impairments',
+  '3.01': 'notice of delisting or failure to meet a listing rule', '3.02': 'unregistered sales of equity securities',
+  '3.03': 'material modification to the rights of security holders',
+  '4.01': 'change in the certifying accountant', '4.02': 'non-reliance on previously issued financial statements',
+  '5.01': 'change in control', '5.02': 'departure or appointment of directors or officers, or their compensation',
+  '5.03': 'amendments to articles or bylaws, or change in fiscal year', '5.04': 'temporary suspension of trading under employee benefit plans',
+  '5.05': 'amendments to or waivers of the code of ethics', '5.06': 'change in shell company status',
+  '5.07': 'results of a shareholder vote', '5.08': 'shareholder director nominations',
+  '7.01': 'Regulation FD disclosure', '8.01': 'other events', '9.01': 'financial statements and exhibits',
+};
+const itemMeanings = items => String(items || '').split(/[,\s]+/).filter(Boolean).map(i => ({ item: i, meaning: ITEMS[i] || 'item not in the standard 8-K list' }));
+const PERIODIC = ['10-K', '10-Q', '20-F', '40-F', '10-K/A', '10-Q/A', '20-F/A', '40-F/A'];
+const MAJOR = new Set(['10-K', '10-Q', '8-K', '20-F', '40-F', '6-K', '10-K/A', '10-Q/A', '8-K/A', '20-F/A', 'S-1', 'S-3', 'S-4', 'F-1', 'DEF 14A', '11-K', 'NT 10-K', 'NT 10-Q', '15-12G', '25-NSE']);
+
+const CONCEPTS = {
+  revenue: [['us-gaap', 'Revenues'], ['us-gaap', 'RevenueFromContractWithCustomerExcludingAssessedTax'], ['us-gaap', 'RevenueFromContractWithCustomerIncludingAssessedTax'], ['us-gaap', 'SalesRevenueNet'], ['ifrs-full', 'Revenue']],
+  cost_of_revenue: [['us-gaap', 'CostOfRevenue'], ['us-gaap', 'CostOfGoodsAndServicesSold'], ['ifrs-full', 'CostOfSales']],
+  gross_profit: [['us-gaap', 'GrossProfit'], ['ifrs-full', 'GrossProfit']],
+  operating_income: [['us-gaap', 'OperatingIncomeLoss'], ['ifrs-full', 'ProfitLossFromOperatingActivities']],
+  net_income: [['us-gaap', 'NetIncomeLoss'], ['us-gaap', 'ProfitLoss'], ['ifrs-full', 'ProfitLoss']],
+  eps_diluted: [['us-gaap', 'EarningsPerShareDiluted'], ['ifrs-full', 'DilutedEarningsLossPerShare']],
+  cash: [['us-gaap', 'CashAndCashEquivalentsAtCarryingValue'], ['ifrs-full', 'CashAndCashEquivalents']],
+};
+const days = (a, b) => (Date.parse(b) - Date.parse(a)) / DAY;
+
+// Picks the figure this filing reports for its own period: same accession number, same period end,
+// and for flows the duration that matches the report (about 3 months for a 10-Q, 12 for a 10-K).
+function pickFact(facts, list, accn, end, form) {
+  for (const [ns, name] of list) {
+    const units = facts?.[ns]?.[name]?.units;
+    if (!units) continue;
+    const rows = Object.entries(units).flatMap(([u, arr]) => arr.map(r => ({ ...r, unit: u }))).filter(r => r.accn === accn && r.end === end);
+    if (!rows.length) continue;
+    const instant = rows.filter(r => !r.start);
+    if (instant.length) return { value: instant[0].val, unit: instant[0].unit, concept: `${ns}:${name}`, period_end: end };
+    const want = /^10-Q/.test(form) ? 91 : 365;
+    rows.sort((a, b) => Math.abs(days(a.start, a.end) - want) - Math.abs(days(b.start, b.end) - want));
+    const r = rows[0];
+    return { value: r.val, unit: r.unit, concept: `${ns}:${name}`, period_start: r.start, period_end: end };
+  }
+  return null;
+}
+
+async function keyFigures(cik, f) {
+  if (!PERIODIC.includes(f.form) || !f.report_date) return null;
+  let facts;
+  try { facts = (await getJson(`https://data.sec.gov/api/xbrl/companyfacts/CIK${pad(cik)}.json`, 6 * 3600000, 'SEC XBRL company facts'))?.facts; }
+  catch { return { note: 'The structured figures (XBRL) could not be read just now; the filing link has them.' }; }
+  if (!facts) return { note: 'SEC XBRL data has no structured figures for this company; the filing link has the full text.' };
+  const out = {};
+  for (const k of Object.keys(CONCEPTS)) { const v = pickFact(facts, CONCEPTS[k], f.accession_number, f.report_date, f.form); if (v) out[k] = v; }
+  if (!out.gross_profit && out.revenue && out.cost_of_revenue && out.cost_of_revenue.unit === out.revenue.unit) {
+    out.gross_profit = { value: out.revenue.value - out.cost_of_revenue.value, unit: out.revenue.unit, concept: 'revenue minus cost of revenue', period_end: f.report_date };
+  }
+  if (out.revenue && out.gross_profit && out.revenue.value) out.gross_margin_pct = Math.round(out.gross_profit.value / out.revenue.value * 1000) / 10;
+  if (out.revenue && out.operating_income && out.revenue.value) out.operating_margin_pct = Math.round(out.operating_income.value / out.revenue.value * 1000) / 10;
+  return Object.keys(out).length ? out : { note: 'This filing has no matching structured figures in SEC XBRL data; the filing link has the full text.' };
+}
+
+const money = v => { const a = Math.abs(v); const s = a >= 1e9 ? (a / 1e9).toFixed(2) + ' billion' : a >= 1e6 ? (a / 1e6).toFixed(1) + ' million' : a.toLocaleString('en-US'); return (v < 0 ? '-' : '') + s; };
+function figuresText(k) {
+  if (!k || k.note) return k?.note || '';
+  const cur = (k.revenue || k.net_income || {}).unit || 'USD';
+  const parts = [];
+  if (k.revenue) parts.push(`revenue ${money(k.revenue.value)} ${cur}`);
+  if (k.gross_profit) parts.push(`gross profit ${money(k.gross_profit.value)} ${cur}`);
+  if (k.gross_margin_pct != null) parts.push(`gross margin ${k.gross_margin_pct}%`);
+  if (k.operating_income) parts.push(`operating income ${money(k.operating_income.value)} ${cur}`);
+  if (k.operating_margin_pct != null) parts.push(`operating margin ${k.operating_margin_pct}%`);
+  if (k.net_income) parts.push(`net income ${money(k.net_income.value)} ${cur}`);
+  if (k.eps_diluted) parts.push(`diluted EPS ${k.eps_diluted.value}`);
+  if (k.cash) parts.push(`cash and equivalents ${money(k.cash.value)} ${cur}`);
+  const span = (k.revenue || k.net_income || {}).period_start;
+  return parts.length ? `It reports ${parts.join(', ')}${span ? ` for ${span} to ${(k.revenue || k.net_income).period_end}` : ''} (from the filing's own XBRL data).` : '';
+}
+function filingSummary(f) {
+  const when = `filed ${f.filing_date}${f.accepted ? `, accepted by EDGAR ${f.accepted}` : ''}${f.report_date ? `, covering the period ending ${f.report_date}` : ''}`;
+  if (f.item_meanings && f.item_meanings.length) return `${f.form} ${when}. It reports: ${f.item_meanings.map(i => `Item ${i.item}, ${i.meaning}`).join('; ')}.`;
+  const fig = figuresText(f.key_figures);
+  return `${f.form} ${when}.${fig ? ' ' + fig : ''}`;
+}
+
 // --- who ------------------------------------------------------------------------------------
 
 const SUFFIX = /\b(incorporated|inc|corporation|corp|company|co|ltd|limited|plc|llc|lp|holdings?|group|the|n\.?v\.?|s\.?a\.?|ag|class [a-c])\b/g;
@@ -122,8 +229,17 @@ async function resolveEntity(text) {
   const up = t.toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
   const byTicker = list.filter(c => String(c.ticker).toUpperCase() === up);
   if (byTicker.length === 1 && /^[A-Za-z.\-]{1,6}$/.test(t)) return { cik: byTicker[0].cik_str, name: byTicker[0].title, via: `ticker ${byTicker[0].ticker}` };
-  const key = core(t);
+  let key = core(t);
   if (!key) throw new AnswerError(404, `No company matches "${t}".`);
+  if (!list.some(c => core(c.title) === key)) {
+    const trimmed = key.replace(/\b(has|have|did|does|do|is|was|what|when|which|whether|its|their|filed|file|filing|filings|check|on|sec|edgar|with|in|for|latest|recent|report|reports|disclose|disclosed|about)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (trimmed && trimmed !== key) {
+      const tk = trimmed.toUpperCase();
+      const tick = list.filter(c => String(c.ticker).toUpperCase() === tk);
+      if (tick.length === 1) return { cik: tick[0].cik_str, name: tick[0].title, via: `ticker ${tick[0].ticker}` };
+      key = trimmed;
+    }
+  }
   let hits = list.filter(c => core(c.title) === key);
   if (!hits.length) hits = list.filter(c => core(c.title).startsWith(key + ' ') || key.startsWith(core(c.title) + ' ') && core(c.title).length > 3);
   const byCik = new Map();
@@ -172,7 +288,9 @@ async function answer(params) {
   const fromEnt = pullForm(entRaw), fromPer = pullForm(perRaw);
   const form = String(params.form || '').trim().toUpperCase() || fromEnt.form || fromPer.form;
   const amended = fromEnt.amended || fromPer.amended;
-  const per = parsePeriod(fromPer.rest || '');
+  let per = null, periodNote = '';
+  try { per = parsePeriod(fromPer.rest || ''); }
+  catch { periodNote = ` The period "${perRaw}" could not be read as a date, so the latest filing is given.`; }
   const who = await resolveEntity(fromEnt.rest || entRaw);
   const data = await allFilings(who.cik, per ? per.from : null);
 
@@ -189,14 +307,27 @@ async function answer(params) {
   } else if (form) {
     matched = matched.slice(0, 1); windowText = 'the latest one on record';
   } else {
+    // No form and no period: the major reports of the last 90 days (insider Form 4s and similar
+    // routine notices left out), or the latest major report if there is none in that window.
     const to = Date.now(), from = to - DEFAULT_DAYS * DAY;
-    matched = matched.filter(r => Date.parse(r.filed + 'T00:00:00Z') >= from);
-    windowText = `the last ${DEFAULT_DAYS} days (no period was given)`;
+    const major = matched.filter(r => MAJOR.has(r.form));
+    const recent = major.filter(r => Date.parse(r.filed + 'T00:00:00Z') >= from);
+    matched = recent.length ? recent : major.slice(0, 1);
+    windowText = recent.length ? `the last ${DEFAULT_DAYS} days (major reports only; insider and routine notices left out)` : 'the latest major report on record';
   }
   const filings = matched.slice(0, MAX_LISTED).map(r => ({
     form: r.form, filing_date: r.filed, accepted: r.accepted ? iso(r.accepted) : null, report_date: r.report_date || null,
     accession_number: r.accession, description: r.desc || null, items: r.items || null, url: docUrl(data.cik, r),
+    index_url: `https://www.sec.gov/Archives/edgar/data/${data.cik}/${r.accession.replace(/-/g, '')}/`,
   }));
+  // What the filings say: 8-K items in plain words; for the newest two periodic reports, the key
+  // figures from the filing's own XBRL data (revenue, gross profit and margin, net income, EPS, cash).
+  let readFigures = 0;
+  for (const f of filings) {
+    if (/^8-K/.test(f.form) && f.items) f.item_meanings = itemMeanings(f.items);
+    if (PERIODIC.includes(f.form) && readFigures < 2) { f.key_figures = await keyFigures(data.cik, f); readFigures++; }
+    f.summary = filingSummary(f);
+  }
   const label = `${form ? form + (amended ? '/A' : '') + ' filings' : 'filings'}`;
   const count = matched.length;
   const newest = filings[0];
@@ -211,12 +342,13 @@ async function answer(params) {
     period: per ? { from: ymd(per.from), to: ymd(per.to), label: per.label, matched_by: byReport ? 'report_period' : 'filing_date' } : null,
     truncated: count > MAX_LISTED,
     source_url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${data.cik}&type=${encodeURIComponent(form || '')}&dateb=&owner=include&count=40`,
-    sources: ['SEC EDGAR submissions (data.sec.gov)', 'SEC company list (sec.gov/files/company_tickers.json)'],
+    summary: count ? filings.slice(0, 5).map(f => f.summary).join(' ') : null,
+    sources: ['SEC EDGAR submissions (data.sec.gov)', 'SEC XBRL company facts (data.sec.gov/api/xbrl)', 'SEC company list (sec.gov/files/company_tickers.json)'],
     verdict: count ? 'found' : 'none_in_period',
     confidence: 1,
     reason: count
-      ? `${data.name} has ${count} ${label} on EDGAR for ${windowText}. The newest is a ${newest.form} filed ${newest.filing_date}${newest.accepted ? ` and accepted ${newest.accepted}` : ''}${newest.report_date ? `, for the period ending ${newest.report_date}` : ''}.${count > MAX_LISTED ? ` Only the newest ${MAX_LISTED} are listed.` : ''}${data.truncated ? ' Some older archive pages were not read.' : ''}`
-      : `EDGAR lists no ${label} for ${data.name} in ${windowText}. That is the register's answer, not a failure to look.`,
+      ? `Yes. ${data.name} has ${count} ${label} on SEC EDGAR for ${windowText}. The newest: ${newest.summary} Link: ${newest.url}.${count > MAX_LISTED ? ` Only the newest ${MAX_LISTED} are listed.` : ''}${data.truncated ? ' Some older archive pages were not read.' : ''}${periodNote}`
+      : `No. SEC EDGAR lists no ${label} for ${data.name} in ${windowText}. That is the register's answer, not a failure to look.${periodNote}`,
     checked_at: iso(new Date()),
   };
 }
@@ -236,4 +368,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache };
+export { answer, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache, pickFact, itemMeanings };

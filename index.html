@@ -105,9 +105,9 @@
     <h1>Answers straight from the source, not from a guess.</h1>
     <p class="muted">Four Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. One gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name. The third answers whether a company has filed a 10-K, 10-Q or 8-K with the US SEC, straight from EDGAR, with the sec.gov link. The fourth works out what one PH/s of Bitcoin hashing power earns a day, from the chain itself, with the formula shown.</p>
     <div class="stats">
-      <div class="stat"><b>4 miners</b><span class="muted"><a href="#grid">grid prices</a> (#6129) and <a href="#route">freight routes</a> (#6224) are registered and live; <a href="#sec">SEC filings</a> is registered as #6353 and being evaluated by the network; <a href="#hash">Bitcoin hashprice</a> is online and not registered yet</span></div>
+      <div class="stat"><b>4 miners</b><span class="muted"><a href="#grid">grid prices</a> (#6129) and <a href="#route">freight routes</a> (#6224) are registered and live; <a href="#sec">SEC filings</a> (#6353) and <a href="#hash">Bitcoin hashprice</a> (#6354) failed their first evaluation, were fixed and are re-submitted; not live</span></div>
       <div class="stat"><b>#6129 and #6224</b><span class="muted">on GRID_POWER_PRICE_GENERAL and ROUTE_ETA_GENERAL. SEC filings runs on REGULATORY_FILING_MONITOR_GENERAL; no registration number is claimed for it yet</span></div>
-      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. SEC filings: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/sec-filings.test.js">14 tests</a> and every answer links to sec.gov. Hashprice: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/hashprice.test.js">10 tests</a> and a second-source difficulty check</span></div>
+      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. SEC filings: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/sec-filings.test.js">19 tests</a>, every answer links to sec.gov and reports give their key figures. Hashprice: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/hashprice.test.js">13 tests</a> and a second-source difficulty check</span></div>
     </div>
   </header>
 
@@ -175,7 +175,7 @@
 
   <section class="block" id="sec">
     <h2>SEC filings: try it</h2>
-    <p class="muted">Has a company filed a 10-K, 10-Q, 8-K or another form with the US SEC, and when? For the <code>REGULATORY_FILING_MONITOR_GENERAL</code> Intent. Every answer is read from SEC EDGAR and every filing links to sec.gov, so you can check it there. A period with no filing is answered as zero. A name that fits two companies is refused with the options. It does not read what a filing says.</p>
+    <p class="muted">Has a company filed a 10-K, 10-Q, 8-K or another form with the US SEC, and when? For the <code>REGULATORY_FILING_MONITOR_GENERAL</code> Intent. Every answer is read from SEC EDGAR and every filing links to sec.gov, so you can check it there. A period with no filing is answered as zero. A name that fits two companies is refused with the options. Quarterly and annual reports come with their key figures (revenue, gross margin, net income, EPS, cash) from the filing's own XBRL data, and 8-Ks with each item in plain words.</p>
     <div class="card">
       <div class="chips">
         <button class="chip" data-e="Tesla" data-f="10-Q" data-p="">Tesla, latest 10-Q</button>

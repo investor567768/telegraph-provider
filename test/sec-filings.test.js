@@ -93,9 +93,10 @@ test('unknown company: 404 that says what is covered; CIK number works', async (
   const r = await answer({ entity: 'CIK 1318605', period: '2025', form: '10-K' });
   assert.equal(r.entity, 'Tesla, Inc.');
 });
-test('missing entity and unreadable period are 400', async () => {
+test('missing entity is 400; an unreadable period falls back to the latest filing and says so', async () => {
   await assert.rejects(() => answer({ period: '2026' }), e => e.status === 400);
-  await assert.rejects(() => answer({ entity: 'Tesla', period: 'when the moon is full' }), e => e.status === 400 && /could not be read/.test(e.message));
+  const r = await answer({ entity: 'Tesla 10-Q', period: 'when the moon is full' });
+  assert.equal(r.filing_count, 1); assert.match(r.reason, /could not be read as a date/);
 });
 test('period forms', () => {
   const now = Date.UTC(2026, 11, 6);
@@ -121,4 +122,75 @@ test('handler: success is 200 JSON; ambiguous is 422 with options', async () => 
   const run = async (q) => { const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end(b) { this.body = JSON.parse(b); } }; await handler({ url: '/api/sec-filings?' + q }, res); return res; };
   const ok = await run('entity=Tesla&period=2025&form=10-K'); assert.equal(ok.statusCode, 200); assert.equal(ok.body.filing_count, 1);
   const amb = await run('entity=Smith%20Energy&period=2026'); assert.equal(amb.statusCode, 422); assert.equal(amb.body.options.length, 2);
+});
+
+// --- what a filing says -----------------------------------------------------------------------
+const FACTS = { facts: { 'us-gaap': {
+  Revenues: { units: { USD: [
+    { start: '2026-07-01', end: '2026-09-30', val: 28000000000, accn: '0001628280-26-050001', form: '10-Q' },
+    { start: '2026-01-01', end: '2026-09-30', val: 75000000000, accn: '0001628280-26-050001', form: '10-Q' },
+    { start: '2025-07-01', end: '2025-09-30', val: 25000000000, accn: '0001628280-26-050001', form: '10-Q' },
+  ] } },
+  CostOfRevenue: { units: { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 23000000000, accn: '0001628280-26-050001', form: '10-Q' }] } },
+  NetIncomeLoss: { units: { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 1500000000, accn: '0001628280-26-050001', form: '10-Q' }] } },
+  EarningsPerShareDiluted: { units: { 'USD/shares': [{ start: '2026-07-01', end: '2026-09-30', val: 0.44, accn: '0001628280-26-050001', form: '10-Q' }] } },
+  CashAndCashEquivalentsAtCarryingValue: { units: { USD: [{ end: '2026-09-30', val: 18000000000, accn: '0001628280-26-050001', form: '10-Q' }] } },
+} } };
+function withFacts() {
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url) => url.includes('/api/xbrl/companyfacts/CIK0001318605') ? { ok: true, status: 200, text: async () => JSON.stringify(FACTS) } : base(url);
+}
+
+test('a 10-Q answer says what it contains: quarter revenue, gross margin, net income, EPS, cash', async () => {
+  withFacts();
+  const r = await answer({ entity: 'Tesla', period: 'latest 10-Q' });
+  const k = r.filings[0].key_figures;
+  assert.equal(k.revenue.value, 28000000000); assert.equal(k.revenue.period_start, '2026-07-01');
+  assert.equal(k.gross_profit.value, 5000000000); assert.equal(k.gross_margin_pct, 17.9);
+  assert.equal(k.net_income.value, 1500000000); assert.equal(k.eps_diluted.value, 0.44); assert.equal(k.cash.value, 18000000000);
+  assert.match(r.filings[0].summary, /gross margin 17.9%/);
+  assert.match(r.reason, /^Yes\. Tesla, Inc\./); assert.match(r.reason, /revenue 28\.00 billion USD/);
+});
+
+test('figures that cannot be read do not break the answer', async () => {
+  const r = await answer({ entity: 'Tesla 10-Q' });
+  assert.equal(r.filing_count, 1); assert.ok(r.filings[0].key_figures.note);
+});
+
+test('8-K items are given in plain words', async () => {
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('CIK0001318605.json')) {
+      const t = JSON.parse(JSON.stringify(TESLA)); t.filings.recent.items[1] = '2.02,9.01'; return { ok: true, status: 200, text: async () => JSON.stringify(t) };
+    }
+    return base(url);
+  };
+  const r = await answer({ entity: 'TSLA', form: '8-K' });
+  assert.deepEqual(r.filings[0].item_meanings.map(i => i.item), ['2.02', '9.01']);
+  assert.match(r.filings[0].summary, /earnings release/);
+});
+
+test('no form and no period: major reports only, insider Form 4s left out', async () => {
+  const base = globalThis.fetch;
+  const d = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('CIK0001318605.json')) return { ok: true, status: 200, text: async () => JSON.stringify({ ...TESLA, filings: { files: [], recent: filings([
+      ['0001-26-000001', '4', d(2), d(2) + 'T10:00:00.000Z', '', 'f4.xml'],
+      ['0001-26-000002', '8-K', d(5), d(5) + 'T10:00:00.000Z', d(5), 'e.htm'],
+      ['0001-26-000003', '4', d(9), d(9) + 'T10:00:00.000Z', '', 'f4b.xml'],
+    ]) } }) };
+    return base(url);
+  };
+  const r = await answer({ entity: 'Tesla' });
+  assert.equal(r.filing_count, 1); assert.equal(r.filings[0].form, '8-K'); assert.match(r.reason, /major reports only/);
+});
+
+test('loose wording: question words around the name, fiscal years, a bare quarter', async () => {
+  const r = await answer({ entity: 'Has Tesla filed its', period: '10-Q' });
+  assert.equal(r.entity, 'Tesla, Inc.');
+  const now = Date.UTC(2026, 11, 7);
+  assert.equal(parsePeriod('FY2025', now).label, 'fiscal 2025 (reports covering 2025)');
+  assert.equal(parsePeriod('Q3', now).label, 'Q3 2026 (calendar quarter)');
+  assert.equal(parsePeriod('most recent quarter', now), null);
+  assert.equal(parsePeriod('the latest quarterly report', now), null);
 });

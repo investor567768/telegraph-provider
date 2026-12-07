@@ -5,12 +5,14 @@ slug: chrysolite-sec-filing-monitor
 protocol: generic
 name: SEC Filing Monitor (10-K, 10-Q, 8-K from EDGAR)
 description: >-
-  Answers whether a company has filed a statutory report with the US SEC, when it was filed
-  and accepted, and where to read it, straight from SEC EDGAR. Forms 10-K, 10-Q, 8-K, 20-F,
-  6-K and others, for any SEC-listed company by name, ticker or CIK, for a year, quarter,
-  month, date range or the latest one. Every filing carries its sec.gov link. A period with
-  no filing is answered as zero, not guessed. Companies outside the SEC company list are
-  refused with a reason. Read-only, no key, no estimates.
+  Answers whether a company has filed a statutory report with the US SEC, when EDGAR accepted
+  it, and what it says, straight from SEC EDGAR. For 10-K, 10-Q, 20-F and 40-F reports it gives
+  the key figures from the filing's own XBRL data: revenue, gross profit and gross margin,
+  operating income and margin, net income, diluted EPS and cash. For 8-Ks it names each item
+  in plain words (earnings release, officer change, material agreement and so on). Any
+  SEC-listed company by name, ticker or CIK, for a year, quarter, month, date range or the
+  latest one; every filing carries its sec.gov link. A period with no filing is answered as
+  zero, not guessed. Companies outside the SEC company list are refused with a reason.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 2
@@ -67,13 +69,15 @@ intent_mapping:
       entity:
         from: entity
         how: >-
-          The company the question names, as written: a name, a ticker or a CIK number. Keep the
-          form type with it if the question names one, for example "Tesla 10-Q".
+          The company or issuer the question names: its name, ticker or CIK number, with nothing
+          else from the question. Example: "Tesla" or "TSLA".
       period:
         from: period
         how: >-
-          The time the question asks about: a year, a quarter such as 2026Q3, a month, a date
-          range or "latest". Leave it empty when the question asks for the latest filing.
+          The form type the question names, if any (10-K, 10-Q, 8-K, 20-F, 6-K, S-1, proxy or
+          annual or quarterly report), followed by the time it asks about: a year, a quarter such
+          as 2026Q3, a month, a date range, or "latest". Examples: "latest 10-Q", "10-K 2025",
+          "8-K last 30 days", "2026Q3 10-Q", "latest". Use "latest" when no time is given.
     output:
       entity: { path: entity }
       filing_count: { path: filing_count }

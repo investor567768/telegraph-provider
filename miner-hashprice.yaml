@@ -11,7 +11,9 @@ description: >-
   averaged over recent blocks. Difficulty is cross-checked on a second independent source
   (Blockstream Esplora), and confidence drops if the two disagree. If the primary source fails,
   the answer is rebuilt from Esplora alone by reading each block's coinbase transaction. Bitcoin
-  only; other networks are refused with a reason. Hashrate is the one implied by difficulty.
+  only; other networks are refused with a reason. For the newest block, fees are averaged over
+  the last 144 blocks (one day) and the hashrate is the measured 3-day figure, with the
+  difficulty-implied figure alongside. A date or "3 days ago" is answered at the block mined then.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 1
@@ -44,8 +46,8 @@ endpoints:
             type: string
             intents: ["*"]
             description: >-
-              A Bitcoin block number such as 870000, or "latest" (the default) for the newest
-              block.
+              A Bitcoin block number such as 870000, a date such as 2026-11-01 or "3 days ago"
+              (answered at the last block mined at or before it), or "latest" (the default).
 
 intent_mapping:
   MINING_HASHPRICE_VERIFY_GENERAL:
@@ -54,8 +56,9 @@ intent_mapping:
       block_height:
         from: block_height
         how: >-
-          The block number the question names, as digits only. If the question asks about now,
-          today or current difficulty, write latest.
+          The block number the question names, as digits only (870000). If the question names a
+          date or time instead, write it as an ISO date (2026-11-01) or as written ("3 days ago",
+          "last week"). If the question asks about now, today or current difficulty, write latest.
     output:
       hashprice_sats_per_ph_day: { path: hashprice_sats_per_ph_day }
       block_height: { path: block_height }
