@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,17 +7,17 @@
 <meta name="description" content="Three live Telegraph miners that answer from public sources and show where each number came from: US grid power prices, border-aware freight route times and Bitcoin hashprice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root, [data-theme="light"] {
-    --bg:#edf0f4; --card:#ffffff; --card-2:#e5eaf1; --line:#d0d8e3; --line-2:#b9c4d3;
-    --text:#0f1d33; --muted:#4f5f79; --accent:#d4430f; --ink:#0f1d33; --ink-text:#ffffff; --bad:#b3261e; --live:#118a4f;
-    --grid-line:rgba(15,29,51,.055);
+  :root, [data-theme="dark"] {
+    --bg:#0e1116; --card:#161b22; --card-2:#1d242d; --line:#2a313c; --line-2:#3a4350;
+    --text:#e6edf3; --muted:#9aa4b2; --accent:#f0a830; --ink:#f0a830; --ink-text:#1a1200; --bad:#f05d5e; --live:#4ade80;
+    --grid-line:rgba(230,237,243,.045);
   }
-  [data-theme="dark"] {
-    --bg:#0a1120; --card:#111b2f; --card-2:#18253d; --line:#24334f; --line-2:#364866;
-    --text:#e8edf6; --muted:#97a5c0; --accent:#ff8a57; --ink:#e8edf6; --ink-text:#0a1120; --bad:#ff8b84; --live:#4ade80;
-    --grid-line:rgba(232,237,246,.05);
+  [data-theme="light"] {
+    --bg:#faf7f2; --card:#ffffff; --card-2:#f3eee6; --line:#e5ddd0; --line-2:#d3c8b6;
+    --text:#1b1710; --muted:#645c4e; --accent:#a8620a; --ink:#a8620a; --ink-text:#ffffff; --bad:#c93434; --live:#118a4f;
+    --grid-line:rgba(27,23,16,.055);
   }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; scroll-padding-top:84px; }
@@ -26,7 +26,7 @@
   a:hover { color:var(--accent); }
   :focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:8px; }
   .wrap { max-width:1080px; margin:0 auto; padding:0 22px; }
-  h1, h2, .rv { font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif; }
+  h1, h2, .rv { font-family:'Geist',system-ui,sans-serif; }
   h1 { font-size:clamp(2.2rem,6.4vw,3.9rem); line-height:1.02; letter-spacing:-.035em; margin:0 0 18px; font-weight:800; max-width:15ch; }
   h2 { font-size:clamp(1.5rem,3.2vw,1.95rem); letter-spacing:-.025em; margin:0 0 10px; font-weight:800; line-height:1.15; }
   p { margin:0 0 12px; max-width:66ch; }
@@ -37,9 +37,13 @@
   .bar .in { display:flex; align-items:center; justify-content:space-between; gap:12px; height:60px; }
   .brand { color:inherit; text-decoration:none; font-weight:700; letter-spacing:-.02em; display:flex; gap:10px; align-items:center; white-space:nowrap; }
   .brand:hover { color:inherit; }
-  .logo { width:28px; height:28px; border-radius:7px; background:var(--ink); color:var(--ink-text); display:grid; place-items:center; font:800 .95rem 'Bricolage Grotesque',sans-serif; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--ink-text); display:grid; place-items:center; font:800 .95rem 'Geist',sans-serif; }
   .theme { appearance:none; border:1px solid var(--line-2); background:var(--card); color:var(--text); border-radius:10px; padding:8px 12px; font:500 .9rem 'Geist',sans-serif; cursor:pointer; display:flex; gap:8px; align-items:center; white-space:nowrap; }
   .theme:hover { border-color:var(--accent); }
+  .navlinks button { appearance:none; border:0; background:transparent; color:var(--muted); font:500 .93rem 'Geist',sans-serif; padding:8px 12px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+  .navlinks button:hover { color:var(--text); background:var(--card-2); }
+  .navlinks button[aria-current="true"] { color:var(--ink-text); background:var(--accent); }
+  [hidden] { display:none !important; }
   .navlinks { display:flex; gap:4px; align-items:center; }
   .navlinks a { color:var(--muted); text-decoration:none; font-weight:500; font-size:.93rem; padding:8px 11px; border-radius:8px; }
   .navlinks a:hover { color:var(--text); background:var(--card-2); }
@@ -81,7 +85,7 @@
   .chip { background:transparent; color:var(--muted); border:1px solid var(--line-2); border-radius:999px; padding:6px 12px; font:500 .88rem 'Geist',sans-serif; cursor:pointer; }
   .chip:hover { color:var(--text); border-color:var(--accent); }
   .out { background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:16px; min-height:64px; font-size:.95rem; margin-top:10px; overflow-wrap:anywhere; }
-  .out .big { font:800 1.9rem/1.1 'Bricolage Grotesque',sans-serif; letter-spacing:-.025em; margin-bottom:4px; }
+  .out .big { font:800 1.9rem/1.1 'Geist',sans-serif; letter-spacing:-.025em; margin-bottom:4px; }
   .out .err { color:var(--bad); }
   .out details { margin-top:10px; }
   .out summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
@@ -132,17 +136,31 @@
     .copy { padding:10px 14px; }
   }
   @media (prefers-reduced-motion:reduce){ html { scroll-behavior:auto; } .read, .read:hover { transition:none; transform:none; } .read.ok .dot { animation:none; } }
+
+  .bar .in { position:relative; }
+  .menu { order:-1; appearance:none; border:1px solid var(--line-2); background:var(--card); border-radius:10px; width:44px; height:40px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px; cursor:pointer; flex:none; }
+  .menu i { display:block; width:18px; height:2px; background:var(--text); border-radius:2px; transition:transform .2s,opacity .2s; }
+  .menu:hover { border-color:var(--accent); }
+  .menu[aria-expanded="true"] i:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+  .menu[aria-expanded="true"] i:nth-child(2) { opacity:0; }
+  .menu[aria-expanded="true"] i:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+  .bar .brand { margin-right:auto; }
+  nav.navlinks { position:absolute; top:calc(100% + 8px); left:22px; width:min(300px,calc(100vw - 32px)); flex-direction:column; align-items:stretch; gap:2px; background:var(--card); border:1px solid var(--line-2); border-radius:14px; padding:8px; box-shadow:0 18px 40px rgba(0,0,0,.35); overflow:visible; margin:0; }
+  nav.navlinks button { text-align:left; padding:13px 14px; font-size:1rem; display:flex; justify-content:space-between; gap:12px; }
+  nav.navlinks button small { color:inherit; opacity:.7; font:500 .78rem 'Geist Mono',monospace; }
+  @media (max-width:640px){ nav.navlinks { left:16px; flex:none; order:0; } .bar .in { flex-wrap:nowrap; height:60px; padding-top:0; padding-bottom:0; } }
 </style>
 </head>
 <body>
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
-  <nav class="navlinks" aria-label="Sections"><a href="#grid">Grid prices</a><a href="#route">Freight routes</a><a href="#hash">Hashprice</a></nav>
+  <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
 <main class="wrap">
-  <header class="hero">
+  <header class="hero" data-view="home">
     <h1>Answers straight from the source, not from a guess.</h1>
     <p class="lede">Three Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The three numbers below are being read from them as you open this page.</p>
     <div class="board" aria-label="Live answers from the three miners">
@@ -168,10 +186,10 @@
         <div class="rm mono" data-m>MINING_HASHPRICE_VERIFY_GENERAL · registration #6354</div>
       </a>
     </div>
-    <p class="regline">All three are registered and live on the Telegraph testnet. Every answer carries its source, so it can be checked by hand. Each box below lets you ask your own question.</p>
+    <p class="regline">All three are registered and live on the Telegraph testnet. Every answer carries its source, so it can be checked by hand. Open a page in the menu to ask your own question.</p>
   </header>
 
-  <section class="block" id="grid">
+  <section class="block" data-view="grid" id="grid">
     <h2>Grid power prices: try it</h2>
     <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>registration #6129</span><span class="live">live</span></div>
     <div class="card">
@@ -199,7 +217,7 @@
     </div>
   </section>
 
-  <section class="block">
+  <section class="block" data-view="grid">
     <h2>What it covers</h2>
     <table>
       <thead><tr><th>Operator</th><th>Locations</th><th>Markets</th><th>Operator's data</th></tr></thead>
@@ -211,12 +229,12 @@
     </table>
   </section>
 
-  <section class="block">
+  <section class="block" data-view="grid">
     <h2>How it stays honest</h2>
     <p class="muted">Every answer names the operator, the exact interval it covers and the operator's own file, so it can be checked by hand. Operators stamp their times differently (NYISO marks the end of each interval, MISO uses EST all year, CAISO uses GMT), and the miner converts each one to an exact UTC interval. Places it doesn't cover, such as ERCOT in Texas, are refused rather than matched to a similar-sounding name. A scheduled job compares its answers against the operators' published files every day and posts the results publicly.</p>
   </section>
 
-  <section class="block" id="route">
+  <section class="block" data-view="route" id="route">
     <h2>Border-aware freight route ETA</h2>
     <div class="tag"><b>ROUTE_ETA_GENERAL</b><span>registration #6224</span><span class="live">live</span></div>
     <p class="muted">Driving time between two places, from OpenStreetMap routing, for the <code>ROUTE_ETA_GENERAL</code> Intent. The scored answer is the car time in seconds. Next to it: every border the route crosses, in order, a truck time and a ferry flag. A name that matches places in different countries, such as Lagos in Nigeria and Lagos in Portugal, is settled by the other end of the route or refused with the options. No live traffic.</p>
@@ -237,7 +255,7 @@
     </div>
   </section>
 
-  <section class="block" id="hash">
+  <section class="block" data-view="hash" id="hash">
     <h2>Bitcoin hashprice: try it</h2>
     <div class="tag"><b>MINING_HASHPRICE_VERIFY_GENERAL</b><span>registration #6354</span><span class="live">live</span></div>
     <p class="muted">What does 1 PH/s of Bitcoin hashing power earn per day? For the <code>MINING_HASHPRICE_VERIFY_GENERAL</code> Intent. Computed from the chain: difficulty sets the expected blocks a day, the block height sets the subsidy, and fees are averaged over recent blocks. Difficulty is checked against a second source, and the confidence drops if they disagree. Bitcoin only; other networks are refused.</p>
@@ -257,7 +275,7 @@
     </div>
   </section>
 
-  <footer>
+  <footer data-view="home grid route hash">
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
       <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">Accuracy runs <span>↗</span></a>
@@ -278,7 +296,7 @@
     document.getElementById('themeText').textContent = t === 'dark' ? 'Light' : 'Dark';
     if (save) { try { localStorage.setItem('tp-theme', t); } catch (e) {} }
   }
-  let start = 'light';
+  let start = 'dark';
   try { const s = localStorage.getItem('tp-theme'); if (s === 'light' || s === 'dark') start = s; } catch (e) {}
   const qp = new URLSearchParams(location.search).get('theme'); if (qp === 'light' || qp === 'dark') start = qp;
   setTheme(start, false);
@@ -420,6 +438,31 @@
     get('hashprice?block_height=latest').then(j => {
       fill('rh', true, num(j.hashprice_sats_per_ph_day), 'sats per PH/s per day', (j.hashprice_usd_per_ph_day != null ? '$' + Number(j.hashprice_usd_per_ph_day).toFixed(2) + ', ' : '') + 'block ' + num(j.block_height) + ', ' + Math.round(j.hashrate_eh_s) + ' EH/s');
     }).catch(() => fail('rh'));
+  })();
+  /* pages: one view at a time */
+  (function () {
+    const names = ['home', 'grid', 'route', 'hash'];
+    const btns = document.querySelectorAll('[data-go]');
+    function show(v) {
+      if (!names.includes(v)) v = 'home';
+      document.querySelectorAll('[data-view]').forEach(el => { el.hidden = !el.dataset.view.split(' ').includes(v); });
+      btns.forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
+      window.scrollTo(0, 0);
+    }
+    function fromHash() { show(location.hash.replace('#', '')); }
+    btns.forEach(b => b.addEventListener('click', () => { const v = b.dataset.go; history.pushState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); show(v); }));
+    document.querySelectorAll('a.read').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const v = a.getAttribute('href').slice(1); history.pushState(null, '', '#' + v); show(v); }));
+    window.addEventListener('popstate', fromHash);
+    fromHash();
+  })();
+  (function () {
+    const m = document.getElementById('menu'), n = document.getElementById('nav');
+    function set(o) { n.hidden = !o; m.setAttribute('aria-expanded', o ? 'true' : 'false'); m.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); }
+    m.addEventListener('click', e => { e.stopPropagation(); set(n.hidden); });
+    n.addEventListener('click', e => { if (e.target.closest('[data-go]')) set(false); });
+    document.addEventListener('click', e => { if (!n.hidden && !n.contains(e.target)) set(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+    document.querySelectorAll('a.read').forEach(a => a.addEventListener('click', () => set(false)));
   })();
 </script>
 </body>
