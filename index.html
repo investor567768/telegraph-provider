@@ -149,6 +149,12 @@
   nav.navlinks button { text-align:left; padding:13px 14px; font-size:1rem; display:flex; justify-content:space-between; gap:12px; }
   nav.navlinks button small { color:inherit; opacity:.7; font:500 .78rem 'Geist Mono',monospace; }
   @media (max-width:640px){ nav.navlinks { left:16px; flex:none; order:0; } .bar .in { flex-wrap:nowrap; height:60px; padding-top:0; padding-bottom:0; } }
+
+  /* scroll reveal */
+  .js .rev { opacity:0; transform:translateY(22px); transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d,0ms); }
+  .js .rev.in { opacity:1; transform:none; }
+  .read.rev.in:hover { transform:translateY(-2px); transition-delay:0ms; }
+  @media (prefers-reduced-motion:reduce){ .js .rev { opacity:1; transform:none; transition:none; } }
 </style>
 </head>
 <body>
@@ -463,6 +469,24 @@
     document.addEventListener('click', e => { if (!n.hidden && !n.contains(e.target)) set(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
     document.querySelectorAll('a.read').forEach(a => a.addEventListener('click', () => set(false)));
+  })();
+  /* scroll reveal: elements fade up as they enter the screen */
+  (function () {
+    document.documentElement.classList.add('js');
+    const sel = 'h1, .lede, .regline, .read, h2, .tag, .card, table tr, .note, footer .foot-links, footer .ep, footer p';
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .05 }) : null;
+    function arm() {
+      let i = 0;
+      document.querySelectorAll(sel).forEach(el => {
+        if (el.closest('[hidden]')) return;
+        if (!el.classList.contains('rev')) { el.classList.add('rev'); el.style.setProperty('--d', (Math.min(i % 4, 3) * 80) + 'ms'); }
+        if (!el.classList.contains('in')) { if (io) io.observe(el); else el.classList.add('in'); }
+        i++;
+      });
+    }
+    window.__armReveal = arm;
+    arm();
+    new MutationObserver(() => requestAnimationFrame(arm)).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['hidden'] });
   })();
 </script>
 </body>
