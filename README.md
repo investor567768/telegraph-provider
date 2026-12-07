@@ -4,8 +4,8 @@
 **Live endpoints:** https://telegraph-provider.vercel.app/api/grid-price · https://telegraph-provider.vercel.app/api/route-eta · https://telegraph-provider.vercel.app/api/sec-filings
 **Registered miner:** slug `chrysolite-telegraph-provider`, YAML id `7319205`, registration **#6129**, status **LIVE** (registered 19 Nov 2026, tx `0x20364b622e376235…451651e8`)
 **Second registered miner:** slug `chrysolite-border-aware-route-eta`, YAML id `7319206`, registration **#6224**, status **LIVE** (registered 28 Nov 2026). It is described under [Second miner: Border-Aware Freight Route ETA](#second-miner-border-aware-freight-route-eta); the rubric table below is about the grid miner.
-**Third miner:** slug `chrysolite-sec-filing-monitor`, YAML id `7319207`, Intent `REGULATORY_FILING_MONITOR_GENERAL`. Registration **#6353** (registered 6 Dec 2026). **Its first evaluation failed** (0 of 4 graded answers passed; 3 needed) because it said whether a filing existed but not what it contained. Fixed and re-submitted on 7 Dec 2026; **not live, no earnings claimed.** See [Third miner: SEC Filing Monitor](#third-miner-sec-filing-monitor).
-**Fourth miner:** slug `chrysolite-bitcoin-hashprice`, YAML id `7319208`, Intent `MINING_HASHPRICE_VERIFY_GENERAL`. Registration **#6354** (registered 6 Dec 2026). **Its first evaluation failed** (2 of 5 graded answers passed; 3 needed). Fixed and re-submitted on 7 Dec 2026; **not live, no earnings claimed.** See [Fourth miner: Bitcoin Hashprice](#fourth-miner-bitcoin-hashprice).
+**Third miner:** slug `chrysolite-sec-filing-monitor`, YAML id `7319207`, Intent `REGULATORY_FILING_MONITOR_GENERAL`. Registration **#6353** (registered 6 Dec 2026). **Its first evaluation failed** (0 of 4 graded answers passed; 3 needed) because it said whether a filing existed but not what it contained. Fixed and re-submitted on 7 Dec 2026; **pending re-evaluation, not live yet, no earnings claimed.** See [Third miner: SEC Filing Monitor](#third-miner-sec-filing-monitor).
+**Fourth miner:** slug `chrysolite-bitcoin-hashprice`, YAML id `7319208`, Intent `MINING_HASHPRICE_VERIFY_GENERAL`. Registration **#6354** (registered 6 Dec 2026). **Its first evaluation failed** (2 of 5 graded answers passed; 3 needed). Fixed and re-submitted on 7 Dec 2026; **passed re-evaluation and shows LIVE on 7 Dec 2026. No earnings claimed.** See [Fourth miner: Bitcoin Hashprice](#fourth-miner-bitcoin-hashprice).
 
 A Telegraph miner for `GRID_POWER_PRICE_GENERAL` that answers wholesale electricity prices for **three US grid operators (CAISO, NYISO and MISO)** straight from each operator's own public price file. It never estimates: when it cannot answer, it says why.
 
@@ -52,8 +52,8 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 |---|---|---|---|---|
 | `chrysolite-telegraph-provider` (YAML id `7319205`) | `GRID_POWER_PRICE_GENERAL` | #6129, LIVE | 12 Mining & Power | Telegraph testnet (Ethereum Sepolia) |
 | `chrysolite-border-aware-route-eta` (YAML id `7319206`) | `ROUTE_ETA_GENERAL` | #6224, LIVE | 06 Resources & Agriculture | Telegraph testnet (Ethereum Sepolia) |
-| `chrysolite-sec-filing-monitor` (YAML id `7319207`) | `REGULATORY_FILING_MONITOR_GENERAL` | **#6353**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; not live, none claimed | Legal and Asset Management (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once it passes evaluation |
-| `chrysolite-bitcoin-hashprice` (YAML id `7319208`) | `MINING_HASHPRICE_VERIFY_GENERAL` | **#6354**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; not live, none claimed | Mining and Power (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once registered |
+| `chrysolite-sec-filing-monitor` (YAML id `7319207`) | `REGULATORY_FILING_MONITOR_GENERAL` | **#6353**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; pending re-evaluation, not live yet, none claimed | Legal and Asset Management (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once it passes re-evaluation |
+| `chrysolite-bitcoin-hashprice` (YAML id `7319208`) | `MINING_HASHPRICE_VERIFY_GENERAL` | **#6354**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; **LIVE** after re-evaluation, no earnings claimed | Mining and Power (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; live on Telegraph testnet |
 
 **What it enables.** An app that decides when to draw or curtail power (a data-centre scheduler, an EV fleet, a bitcoin miner) can buy an operator-published price for an exact interval, with the source file, instead of a guessed or smoothed number. Mission 12 builders can test an app against it today: [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC), [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15).
 
@@ -104,7 +104,7 @@ It never guesses a place. If a name could mean two different countries and nothi
 
 ## Third miner: SEC Filing Monitor
 
-Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: #6353, registered 6 Dec 2026. Not live and no earnings claimed.**
+Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: #6353, registered 6 Dec 2026; re-submitted 7 Dec and pending re-evaluation. Not live yet; no earnings claimed.**
 
 **What went wrong and what changed (7 Dec 2026).** The first evaluation failed: 0 of 4 graded answers came at least halfway from the known-bad to the known-good answer. The Intent asks whether a filing appeared *or what it contains* (its own example asks what Tesla disclosed about margins), and the miner only answered the first half. It also listed routine insider filings when no form was named, and refused periods it could not read. Now:
 
@@ -135,7 +135,7 @@ It answers "has this company filed a 10-K, 10-Q, 8-K or similar, when was it acc
 
 ## Fourth miner: Bitcoin Hashprice
 
-Intent `MINING_HASHPRICE_VERIFY_GENERAL`, YAML `miner-hashprice.yaml` (slug `chrysolite-bitcoin-hashprice`). **Registration status: #6354, registered 6 Dec 2026. Not live and no earnings claimed.**
+Intent `MINING_HASHPRICE_VERIFY_GENERAL`, YAML `miner-hashprice.yaml` (slug `chrysolite-bitcoin-hashprice`). **Registration status: #6354, registered 6 Dec 2026; live on 7 Dec 2026 after re-evaluation. No earnings claimed.**
 
 **What went wrong and what changed (7 Dec 2026).** The first evaluation failed: 2 of 5 graded answers passed, 3 needed. The likely causes, since the questions are hidden: it only took a block number (a question asked by date was refused), averaged fees over 15 blocks rather than a day, and reported only the difficulty-implied hashrate. Now a date or "3 days ago" is answered at the block mined then; for the newest block fees are averaged over the last 144 blocks (one day) and the hashrate is the measured 3-day figure, with the implied figure and a hashprice at measured hashrate alongside; and a whole question with no number in it is read as "now". 3 new tests (13 for this miner). Endpoint: `https://telegraph-provider.vercel.app/api/hashprice`.
 
