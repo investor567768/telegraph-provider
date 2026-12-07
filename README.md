@@ -1,11 +1,10 @@
 # Telegraph Provider
 
 **Track:** Miners / Providers · **Network:** Telegraph testnet (Ethereum Sepolia)
-**Live endpoints:** https://telegraph-provider.vercel.app/api/grid-price · https://telegraph-provider.vercel.app/api/route-eta · https://telegraph-provider.vercel.app/api/sec-filings
+**Live endpoints:** https://telegraph-provider.vercel.app/api/grid-price · https://telegraph-provider.vercel.app/api/route-eta · https://telegraph-provider.vercel.app/api/hashprice
 **Registered miner:** slug `chrysolite-telegraph-provider`, YAML id `7319205`, registration **#6129**, status **LIVE** (registered 19 Nov 2026, tx `0x20364b622e376235…451651e8`)
 **Second registered miner:** slug `chrysolite-border-aware-route-eta`, YAML id `7319206`, registration **#6224**, status **LIVE** (registered 28 Nov 2026). It is described under [Second miner: Border-Aware Freight Route ETA](#second-miner-border-aware-freight-route-eta); the rubric table below is about the grid miner.
-**Third miner:** slug `chrysolite-sec-filing-monitor`, YAML id `7319207`, Intent `REGULATORY_FILING_MONITOR_GENERAL`. Registration **#6353** (registered 6 Dec 2026). **Its first evaluation failed** (0 of 4 graded answers passed; 3 needed) because it said whether a filing existed but not what it contained. Fixed and re-submitted on 7 Dec 2026; **pending re-evaluation, not live yet, no earnings claimed.** See [Third miner: SEC Filing Monitor](#third-miner-sec-filing-monitor).
-**Fourth miner:** slug `chrysolite-bitcoin-hashprice`, YAML id `7319208`, Intent `MINING_HASHPRICE_VERIFY_GENERAL`. Registration **#6354** (registered 6 Dec 2026). **Its first evaluation failed** (2 of 5 graded answers passed; 3 needed). Fixed and re-submitted on 7 Dec 2026; **passed re-evaluation and shows LIVE on 7 Dec 2026. No earnings claimed.** See [Fourth miner: Bitcoin Hashprice](#fourth-miner-bitcoin-hashprice).
+**Third miner:** slug `chrysolite-bitcoin-hashprice`, YAML id `7319208`, Intent `MINING_HASHPRICE_VERIFY_GENERAL`. Registration **#6354** (registered 6 Dec 2026). **Its first evaluation failed** (2 of 5 graded answers passed; 3 needed). Fixed and re-submitted on 7 Dec 2026; **passed re-evaluation and shows LIVE on 7 Dec 2026. No earnings claimed.** See [Third miner: Bitcoin Hashprice](#third-miner-bitcoin-hashprice).
 
 A Telegraph miner for `GRID_POWER_PRICE_GENERAL` that answers wholesale electricity prices for **three US grid operators (CAISO, NYISO and MISO)** straight from each operator's own public price file. It never estimates: when it cannot answer, it says why.
 
@@ -52,7 +51,6 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 |---|---|---|---|---|
 | `chrysolite-telegraph-provider` (YAML id `7319205`) | `GRID_POWER_PRICE_GENERAL` | #6129, LIVE | 12 Mining & Power | Telegraph testnet (Ethereum Sepolia) |
 | `chrysolite-border-aware-route-eta` (YAML id `7319206`) | `ROUTE_ETA_GENERAL` | #6224, LIVE | 06 Resources & Agriculture | Telegraph testnet (Ethereum Sepolia) |
-| `chrysolite-sec-filing-monitor` (YAML id `7319207`) | `REGULATORY_FILING_MONITOR_GENERAL` | **#6353**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; pending re-evaluation, not live yet, none claimed | Legal and Asset Management (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; Telegraph testnet once it passes re-evaluation |
 | `chrysolite-bitcoin-hashprice` (YAML id `7319208`) | `MINING_HASHPRICE_VERIFY_GENERAL` | **#6354**: first evaluation failed 6 Dec; fixed and re-submitted 7 Dec; **LIVE** after re-evaluation, no earnings claimed | Mining and Power (mapping in `docs/MISSIONS.md`, not a claim of use) | Online now; live on Telegraph testnet |
 
 **What it enables.** An app that decides when to draw or curtail power (a data-centre scheduler, an EV fleet, a bitcoin miner) can buy an operator-published price for an exact interval, with the source file, instead of a guessed or smoothed number. Mission 12 builders can test an app against it today: [N.Y.C. now](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=NYC), [CAISO SP15](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=SP15).
@@ -102,38 +100,7 @@ It never guesses a place. If a name could mean two different countries and nothi
 | Showcase | [Post in the Telegraph Discord showcase](https://discord.com/channels/1438396125609463881/1573045614634209341/1576288514222456866) (28 Nov 2026), with the same try-it link and the two limits stated openly |
 | Reproduce it | `npm test` runs 14 route tests with mocked services, no network needed. |
 
-## Third miner: SEC Filing Monitor
-
-Intent `REGULATORY_FILING_MONITOR_GENERAL`, YAML `miner-sec-filings.yaml` (slug `chrysolite-sec-filing-monitor`). **Registration status: #6353, registered 6 Dec 2026; re-submitted 7 Dec and pending re-evaluation. Not live yet; no earnings claimed.**
-
-**What went wrong and what changed (7 Dec 2026).** The first evaluation failed: 0 of 4 graded answers came at least halfway from the known-bad to the known-good answer. The Intent asks whether a filing appeared *or what it contains* (its own example asks what Tesla disclosed about margins), and the miner only answered the first half. It also listed routine insider filings when no form was named, and refused periods it could not read. Now:
-
-- **What a report says:** for 10-K, 10-Q, 20-F and 40-F filings it reads the filing's own XBRL data from data.sec.gov and gives revenue, gross profit and gross margin, operating income and margin, net income, diluted EPS and cash, each matched to that filing's accession number, period end and quarter or year.
-- **What an 8-K says:** each item in plain words (2.02 earnings release, 5.02 officer or director change, 1.01 material agreement and so on).
-- **No form named:** major reports only; insider Form 4s and routine notices are left out.
-- **Loose wording:** "most recent quarter", "Q3", "FY2025", "this year" are understood; a period it still cannot read falls back to the latest filing and says so, instead of refusing.
-- **Mapping:** the YAML now tells the network to pass the form type with the period ("latest 10-Q"), so it is not lost.
-- 5 new tests (19 for this miner). Endpoint: `https://telegraph-provider.vercel.app/api/sec-filings`.
-
-It answers "has this company filed a 10-K, 10-Q, 8-K or similar, when was it accepted, and where is it?" straight from SEC EDGAR, the regulator's own index. The scored fields are `entity`, `filing_count`, `filings` and `urls`. Every filing carries its form, filing date, the time EDGAR accepted it, the period it covers, its accession number and its sec.gov link, so any answer can be checked against sec.gov.
-
-- **Who:** a company name, a stock ticker or a CIK number. A name that fits two registrants returns HTTP 422 with the options. A company that is not on the SEC's company list returns HTTP 404 and says so.
-- **When:** a year, a quarter (`2026Q3`), a month, a date range, `last 90 days`, or nothing. With a form and no period it returns the latest filing of that form. A quarter, month or year is matched by the period a 10-K, 10-Q, 20-F or 40-F covers (so "the Q3 10-Q" finds the report filed in October), and by filing date for every other form. Explicit dates always mean filing dates. The answer says which one it used.
-- **Which form:** 10-K, 10-Q, 8-K, 20-F, 6-K, S-1 and others, also in plain words ("annual report"). An amendment (10-K/A) is only counted when the question says amended.
-- **No filing is an answer:** a period with no matching filing returns `filing_count: 0` and says that EDGAR lists none, instead of an error or a guess.
-
-**What we do not claim.** It covers companies on the SEC's own company list (US-listed registrants), not every company that files. It lists the newest 25 filings and reports the true count. It reads a report's structured figures (XBRL) and an 8-K's item list, not its narrative text: risk factors, management commentary and guidance are not summarised; the link has them. Key figures are read for the newest two periodic reports in an answer. Archive pages for filings older than the recent list are read only when the period needs them. SEC rate-limits clients, so a refusal is passed on as HTTP 503, never as an empty answer. Set `SEC_USER_AGENT` to a name and contact address, as SEC asks. Tested with mocked SEC answers; live answers are checked by hand against sec.gov (see Evidence once recorded).
-
-| Try it | Link |
-|---|---|
-| In the browser | [Try-it box on the site](https://telegraph-provider.vercel.app/#sec) |
-| Latest 10-Q | [Tesla 10-Q](https://telegraph-provider.vercel.app/api/sec-filings?entity=Tesla&form=10-Q) |
-| A quarter, by the period the report covers | [Apple 10-Q, 2026Q2](https://telegraph-provider.vercel.app/api/sec-filings?entity=AAPL&period=2026Q2&form=10-Q) |
-| Everything in a date range | [Microsoft, last 90 days](https://telegraph-provider.vercel.app/api/sec-filings?entity=MSFT&period=last%2090%20days) |
-| Refused honestly | [A company that is not on the list](https://telegraph-provider.vercel.app/api/sec-filings?entity=Nowhere%20Holdings) |
-| Reproduce it | `npm test` runs 19 SEC tests with mocked SEC answers, no network needed. |
-
-## Fourth miner: Bitcoin Hashprice
+## Third miner: Bitcoin Hashprice
 
 Intent `MINING_HASHPRICE_VERIFY_GENERAL`, YAML `miner-hashprice.yaml` (slug `chrysolite-bitcoin-hashprice`). **Registration status: #6354, registered 6 Dec 2026; live on 7 Dec 2026 after re-evaluation. No earnings claimed.**
 
@@ -264,7 +231,7 @@ Errors are explicit, never a guessed price: unknown location (404), operator not
 | Daily accuracy runs (public logs and Summary tables) | [Actions → Grid price accuracy](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) |
 | First run, 24 of 24 | [run 44534807922](https://github.com/investor567768/telegraph-provider/actions/runs/44534807922) |
 | Accuracy script (independent of the miner's code) | [test/accuracy.ps1](test/accuracy.ps1) |
-| Unit tests (72: 26 grid and CVE truth source, 14 route, 19 SEC filings and 13 hashprice, including the real CAISO file of 13 Sep 2026 and a real zip holding the clock-change hour) | [test/](test/) · run `npm test` |
+| Unit tests (72 in total, 53 of them for the three live miners: 26 grid and CVE truth source, 14 route and 13 hashprice, including the real CAISO file of 13 Sep 2026 and a real zip holding the clock-change hour) | [test/](test/) · run `npm test` |
 | Independent test, 26 Nov 2026 | Jennycruzy (Discord, builder of [MONEY OWED](https://github.com/Jennycruzy/moneyowed)) checked 12 live answers against files she downloaded from the operators herself: 10 matched, 2 failed. Both fixed in [e9b7551](https://github.com/investor567768/telegraph-provider/commit/e9b7551). Her rerun the same day, again against her own operator files: **15 of 15 match**, including both edges of the repeated clock-change hour (04:55Z, 05:55Z, 06:55Z) and a day from the October monthly archive. This was a reciprocal test between two entrants: we also tested her project and filed [issues #2](https://github.com/Jennycruzy/moneyowed/issues/2) and [#3](https://github.com/Jennycruzy/moneyowed/issues/3) on it. Her report was written on her own and is public. [Her report](https://github.com/investor567768/telegraph-provider/issues/1) |
 | Public showcase post, Telegraph Discord (26 Nov 2026) | [Showcase post](https://discord.com/channels/1438396125609463881/1573045614634209341/1575573243824177152) |
 | Registered YAML | [miner.yaml](miner.yaml) |
@@ -283,7 +250,7 @@ Errors are explicit, never a guessed price: unknown location (404), operator not
 
 ## Tests
 
-- `npm test`: 72 unit tests: 26 for the grid miner (location matching, daylight saving, NYISO including the clock-change archive, MISO, CAISO zip parsing and error cases, and the CVE truth source), 14 for the route miner and 19 for the SEC filings miner (key figures from XBRL, 8-K items, company and form matching, periods, archive pages, zero results, refusals and SEC errors) and 13 for the hashprice miner (dates, a full day of fees, measured hashrate, subsidy halvings, the arithmetic, block input, the second-source fallback, disagreement, a missing price, future blocks and refusals). All use mocked answers, so no network is needed.
+- `npm test`: 72 unit tests, 53 of them for the three live miners: 26 for the grid miner (location matching, daylight saving, NYISO including the clock-change archive, MISO, CAISO zip parsing and error cases, and the CVE truth source), 14 for the route miner and 13 for the hashprice miner (dates, a full day of fees, measured hashrate, subsidy halvings, the arithmetic, block input, the second-source fallback, disagreement, a missing price, future blocks and refusals). All use mocked answers, so no network is needed.
 - `test/accuracy.ps1`: the live accuracy check, run daily by GitHub Actions.
 
 Note (21 Nov 2026): `api/truth/cve.js` is part of my Evaluators entry, not this miner. It was first deployed here by mistake and now lives in [telegraph-evaluator](https://github.com/investor567768/telegraph-evaluator). This copy stays online only because an earlier truth-source submission still points to it.
