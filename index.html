@@ -1,96 +1,137 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Telegraph Provider: US grid power prices and border-aware freight routes</title>
-<meta name="description" content="Two Telegraph miners that answer from public sources: wholesale electricity prices for CAISO, NYISO and MISO, and driving time with borders, truck time and ferry flag between any two places.">
+<title>Telegraph Provider: grid power prices, freight routes and Bitcoin hashprice from public sources</title>
+<meta name="description" content="Three live Telegraph miners that answer from public sources and show where each number came from: US grid power prices, border-aware freight route times and Bitcoin hashprice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root, [data-theme="dark"] {
-    --bg:#0e1116; --card:#161b22; --card-2:#1d242d; --line:#2a313c; --line-2:#3a4350;
-    --text:#e6edf3; --muted:#9aa4b2; --accent:#f0a830; --accent-ink:#1a1200; --bad:#f05d5e;
+  :root, [data-theme="light"] {
+    --bg:#edf0f4; --card:#ffffff; --card-2:#e5eaf1; --line:#d0d8e3; --line-2:#b9c4d3;
+    --text:#0f1d33; --muted:#4f5f79; --accent:#d4430f; --ink:#0f1d33; --ink-text:#ffffff; --bad:#b3261e; --live:#118a4f;
+    --grid-line:rgba(15,29,51,.055);
   }
-  [data-theme="light"] {
-    --bg:#faf7f2; --card:#ffffff; --card-2:#f3eee6; --line:#e5ddd0; --line-2:#d3c8b6;
-    --text:#1b1710; --muted:#645c4e; --accent:#a8620a; --accent-ink:#ffffff; --bad:#c93434;
+  [data-theme="dark"] {
+    --bg:#0a1120; --card:#111b2f; --card-2:#18253d; --line:#24334f; --line-2:#364866;
+    --text:#e8edf6; --muted:#97a5c0; --accent:#ff8a57; --ink:#e8edf6; --ink-text:#0a1120; --bad:#ff8b84; --live:#4ade80;
+    --grid-line:rgba(232,237,246,.05);
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:400 16.5px/1.6 'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; transition:background .25s,color .25s; }
-  a { color:var(--accent); }
+  html { scroll-behavior:smooth; scroll-padding-top:84px; }
+  body { margin:0; overflow-x:clip; background:var(--bg); color:var(--text); font:400 16.5px/1.6 'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; transition:background .25s,color .25s; }
+  a { color:var(--text); text-decoration-color:var(--accent); text-decoration-thickness:2px; text-underline-offset:3px; }
+  a:hover { color:var(--accent); }
   :focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:8px; }
-  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
-  h1 { font-size:clamp(1.9rem,5.4vw,2.9rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 14px; font-weight:800; max-width:20ch; }
-  h2 { font-size:1.45rem; letter-spacing:-.02em; margin:0 0 12px; font-weight:700; }
-  p { margin:0 0 12px; max-width:64ch; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 22px; }
+  h1, h2, .rv { font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif; }
+  h1 { font-size:clamp(2.2rem,6.4vw,3.9rem); line-height:1.02; letter-spacing:-.035em; margin:0 0 18px; font-weight:800; max-width:15ch; }
+  h2 { font-size:clamp(1.5rem,3.2vw,1.95rem); letter-spacing:-.025em; margin:0 0 10px; font-weight:800; line-height:1.15; }
+  p { margin:0 0 12px; max-width:66ch; }
   .muted { color:var(--muted); }
   code, .mono { font-family:'Geist Mono',ui-monospace,Consolas,monospace; }
 
-  .bar { position:sticky; top:0; z-index:10; backdrop-filter:blur(12px); background:color-mix(in srgb,var(--bg) 82%,transparent); border-bottom:1px solid var(--line); }
-  .bar .in { display:flex; align-items:center; justify-content:space-between; height:58px; }
-  .brand { color:inherit; text-decoration:none; font-weight:700; letter-spacing:-.02em; display:flex; gap:10px; align-items:center; }
-  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-weight:800; }
-  .theme { appearance:none; border:1px solid var(--line-2); background:var(--card); color:var(--text); border-radius:10px; padding:8px 12px; font:500 .9rem 'Geist',sans-serif; cursor:pointer; display:flex; gap:8px; align-items:center; }
+  .bar { position:sticky; top:0; z-index:10; backdrop-filter:blur(12px); background:color-mix(in srgb,var(--bg) 86%,transparent); border-bottom:1px solid var(--line); }
+  .bar .in { display:flex; align-items:center; justify-content:space-between; gap:12px; height:60px; }
+  .brand { color:inherit; text-decoration:none; font-weight:700; letter-spacing:-.02em; display:flex; gap:10px; align-items:center; white-space:nowrap; }
+  .brand:hover { color:inherit; }
+  .logo { width:28px; height:28px; border-radius:7px; background:var(--ink); color:var(--ink-text); display:grid; place-items:center; font:800 .95rem 'Bricolage Grotesque',sans-serif; }
+  .theme { appearance:none; border:1px solid var(--line-2); background:var(--card); color:var(--text); border-radius:10px; padding:8px 12px; font:500 .9rem 'Geist',sans-serif; cursor:pointer; display:flex; gap:8px; align-items:center; white-space:nowrap; }
   .theme:hover { border-color:var(--accent); }
+  .navlinks { display:flex; gap:4px; align-items:center; }
+  .navlinks a { color:var(--muted); text-decoration:none; font-weight:500; font-size:.93rem; padding:8px 11px; border-radius:8px; }
+  .navlinks a:hover { color:var(--text); background:var(--card-2); }
 
-  header.hero { padding:44px 0 8px; }
-  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:26px 0 0; }
-  @media (max-width:640px){ .stats { grid-template-columns:1fr; } }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
-  .stat b { display:block; font-size:1.25rem; letter-spacing:-.01em; }
-  .stat span { font-size:.9rem; }
+  header.hero { padding:56px 0 8px; position:relative; }
+  header.hero::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:100vw; margin-left:-50vw; z-index:-1; background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px); background-size:32px 32px; -webkit-mask-image:linear-gradient(#000 55%,transparent); mask-image:linear-gradient(#000 55%,transparent); }
+  .lede { font-size:1.18rem; color:var(--muted); max-width:56ch; margin-bottom:28px; }
+  .board { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .read { display:flex; flex-direction:column; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px 16px; text-decoration:none; color:var(--text); min-height:208px; transition:border-color .2s,transform .2s; }
+  .read:hover { color:var(--text); border-color:var(--accent); transform:translateY(-2px); }
+  .rt { display:flex; align-items:center; gap:9px; font-weight:600; font-size:.98rem; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--line-2); flex:none; }
+  .read.ok .dot { background:var(--live); box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 55%,transparent); animation:pulse 2.4s ease-out infinite; }
+  .read.bad .dot { background:var(--bad); }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 55%,transparent); } 70%,100% { box-shadow:0 0 0 9px transparent; } }
+  .rv { font-size:clamp(2.1rem,4.6vw,2.9rem); line-height:1.05; letter-spacing:-.03em; font-weight:800; margin-top:14px; font-variant-numeric:tabular-nums; }
+  .ru { color:var(--muted); font-size:.95rem; }
+  .rs { font-size:.92rem; margin-top:6px; }
+  .rm { margin-top:auto; padding-top:12px; border-top:1px dashed var(--line-2); color:var(--muted); font-size:.74rem; line-height:1.5; overflow-wrap:anywhere; }
+  .read.load .rv { color:var(--line-2); }
+  .regline { margin:18px 0 0; color:var(--muted); font-size:.93rem; max-width:none; }
+  .regline a { color:var(--text); font-weight:600; }
 
-  section.block { padding:44px 0 4px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  section.block { padding:56px 0 4px; }
+  .tag { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 0 14px; font:500 .8rem 'Geist Mono',monospace; color:var(--muted); }
+  .tag b { color:var(--text); font-weight:600; }
+  .tag .live { color:var(--live); font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .note { margin:14px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); max-width:none; }
+  .note b { color:var(--text); font-weight:600; }
   form { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 10px; }
   input, select { flex:1; min-width:140px; background:var(--bg); color:var(--text); border:1px solid var(--line-2); border-radius:10px; padding:11px 12px; font:inherit; }
+  input:focus, select:focus { border-color:var(--accent); }
   select { flex:0 0 auto; }
-  button.go { background:var(--accent); color:var(--accent-ink); border:0; border-radius:10px; padding:11px 18px; font:600 1rem 'Geist',sans-serif; cursor:pointer; }
+  button.go { background:var(--ink); color:var(--ink-text); border:0; border-radius:10px; padding:11px 20px; font:600 1rem 'Geist',sans-serif; cursor:pointer; }
+  button.go:hover { background:var(--accent); color:#fff; }
   button.go:disabled { opacity:.6; cursor:wait; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; }
   .chip { background:transparent; color:var(--muted); border:1px solid var(--line-2); border-radius:999px; padding:6px 12px; font:500 .88rem 'Geist',sans-serif; cursor:pointer; }
   .chip:hover { color:var(--text); border-color:var(--accent); }
-  .out { background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:14px; min-height:60px; font-size:.95rem; margin-top:10px; overflow-wrap:anywhere; }
-  .out .big { font-size:1.5rem; font-weight:700; letter-spacing:-.02em; }
+  .out { background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:16px; min-height:64px; font-size:.95rem; margin-top:10px; overflow-wrap:anywhere; }
+  .out .big { font:800 1.9rem/1.1 'Bricolage Grotesque',sans-serif; letter-spacing:-.025em; margin-bottom:4px; }
   .out .err { color:var(--bad); }
   .out details { margin-top:10px; }
   .out summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
   .out pre { margin:8px 0 0; white-space:pre-wrap; word-break:break-word; font:400 .76rem/1.5 'Geist Mono',monospace; color:var(--muted); }
-
-  table { width:100%; border-collapse:collapse; font-size:.95rem; }
-  th, td { text-align:left; padding:11px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:.85rem; }
-  @media (max-width:640px){
-    table, tbody, tr, td { display:block; }
-    thead { display:none; }
-    tr { border-bottom:1px solid var(--line); padding:10px 0; }
-    td { border:0; padding:2px 0; }
-    td:first-child { font-weight:600; }
-    td[data-l]::before { content:attr(data-l) ": "; color:var(--muted); font-weight:400; }
-  }
-
-  .navlinks { display:flex; gap:6px; align-items:center; }
-  .navlinks a { color:var(--muted); text-decoration:none; font-weight:500; font-size:.92rem; padding:8px 10px; border-radius:8px; }
-  .navlinks a:hover { color:var(--text); }
-  @media (max-width:640px){ .navlinks { display:none; } }
   .out .opts { margin:8px 0 0; padding-left:18px; }
   .out .bd { margin-top:8px; }
   .form-route input { min-width:180px; }
   .form-sec input { min-width:170px; }
-  .fl { list-style:none; margin:12px 0 0; padding:0; }
-  .fl li { padding:10px 0; border-top:1px solid var(--line); font-size:.94rem; }
-  .fl a { word-break:break-all; }
-  footer { margin-top:52px; padding:32px 0 56px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
+
+  table { width:100%; border-collapse:collapse; font-size:.95rem; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  th, td { text-align:left; padding:13px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  th { color:var(--muted); font-weight:500; font-size:.85rem; background:var(--card-2); }
+  td:first-child { font-weight:600; }
+
+  footer { margin-top:64px; padding:32px 0 56px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
   .foot-links { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
   .foot-links a { display:inline-flex; gap:8px; align-items:center; padding:10px 14px; border:1px solid var(--line-2); border-radius:12px; color:var(--text); text-decoration:none; font-weight:600; font-size:.95rem; background:var(--card); }
   .foot-links a:hover { border-color:var(--accent); }
   .foot-links a span { color:var(--accent); }
-  .ep { display:flex; gap:8px; align-items:stretch; margin:0 0 16px; max-width:760px; }
-  .ep code { flex:1; min-width:0; overflow-x:auto; white-space:nowrap; background:var(--card-2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:.8rem; color:var(--text); }
-  .copy { flex:none; background:var(--card-2); color:var(--text); border:1px solid var(--line-2); border-radius:10px; padding:0 14px; font:600 .88rem 'Geist',sans-serif; cursor:pointer; }
+  .ep { display:flex; gap:8px; align-items:stretch; margin:0 0 12px; max-width:780px; }
+  .ep code { flex:1; min-width:0; overflow-x:auto; white-space:nowrap; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:.8rem; color:var(--text); }
+  .copy { flex:none; background:var(--card); color:var(--text); border:1px solid var(--line-2); border-radius:10px; padding:0 14px; font:600 .88rem 'Geist',sans-serif; cursor:pointer; }
   .copy:hover { border-color:var(--accent); }
+
+  @media (max-width:900px){ .board { grid-template-columns:1fr; } .read { min-height:0; } .rm { margin-top:12px; } }
+  @media (max-width:640px){
+    body { font-size:16px; }
+    .wrap { padding:0 16px; }
+    .bar .in { height:auto; flex-wrap:wrap; padding-top:10px; padding-bottom:6px; }
+    .navlinks { order:3; flex:1 0 100%; overflow-x:auto; margin:0 -4px; padding-bottom:4px; scrollbar-width:none; }
+    .navlinks a { white-space:nowrap; }
+    header.hero { padding-top:34px; }
+    section.block { padding-top:44px; }
+    .card { padding:16px; }
+    .out .big { font-size:1.6rem; }
+    form { flex-direction:column; }
+    input, select, button.go { width:100%; flex:none; }
+    .form-route input, .form-sec input { min-width:0; }
+    table, tbody, tr, td { display:block; }
+    table { background:transparent; border:0; }
+    thead { display:none; }
+    tr { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:10px; }
+    td { border:0; padding:3px 0; }
+    td:first-child { font-weight:700; padding-bottom:4px; }
+    td[data-l]::before { content:attr(data-l) ": "; color:var(--muted); font-weight:400; }
+    .ep { flex-direction:column; }
+    .copy { padding:10px 14px; }
+  }
+  @media (prefers-reduced-motion:reduce){ html { scroll-behavior:auto; } .read, .read:hover { transition:none; transform:none; } .read.ok .dot { animation:none; } }
 </style>
 </head>
 <body>
@@ -103,16 +144,36 @@
 <main class="wrap">
   <header class="hero">
     <h1>Answers straight from the source, not from a guess.</h1>
-    <p class="muted">Three Telegraph miners. One reads US wholesale electricity prices from the grid operators' own files. One gives driving time between any two places with the borders crossed, a truck time and a ferry flag, and refuses to guess an ambiguous place name. The third works out what one PH/s of Bitcoin hashing power earns a day, from the chain itself, with the formula shown.</p>
-    <div class="stats">
-      <div class="stat"><b>3 miners</b><span class="muted"><a href="#grid">grid prices</a> (#6129), <a href="#route">freight routes</a> (#6224) and <a href="#hash">Bitcoin hashprice</a> (#6354) are registered and live</span></div>
-      <div class="stat"><b>#6129, #6224 and #6354</b><span class="muted">on GRID_POWER_PRICE_GENERAL, ROUTE_ETA_GENERAL and MINING_HASHPRICE_VERIFY_GENERAL</span></div>
-      <div class="stat"><b>Checked</b><span class="muted">grid prices daily: <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">public accuracy runs</a>. Routes: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/route-eta.test.js">14 tests</a>. Hashprice: <a href="https://github.com/investor567768/telegraph-provider/blob/main/test/hashprice.test.js">13 tests</a> and a second-source difficulty check</span></div>
+    <p class="lede">Three Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The three numbers below are being read from them as you open this page.</p>
+    <div class="board" aria-label="Live answers from the three miners">
+      <a class="read load" href="#grid" id="rg">
+        <div class="rt"><span class="dot"></span><span>Grid power price</span></div>
+        <div class="rv" data-v>…</div>
+        <div class="ru" data-u>asking the grid operator</div>
+        <div class="rs" data-s>New York City, real-time</div>
+        <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · registration #6129</div>
+      </a>
+      <a class="read load" href="#route" id="rr">
+        <div class="rt"><span class="dot"></span><span>Freight route time</span></div>
+        <div class="rv" data-v>…</div>
+        <div class="ru" data-u>finding the route</div>
+        <div class="rs" data-s>Paris to Berlin</div>
+        <div class="rm mono" data-m>ROUTE_ETA_GENERAL · registration #6224</div>
+      </a>
+      <a class="read load" href="#hash" id="rh">
+        <div class="rt"><span class="dot"></span><span>Bitcoin hashprice</span></div>
+        <div class="rv" data-v>…</div>
+        <div class="ru" data-u>reading the chain</div>
+        <div class="rs" data-s>Newest block</div>
+        <div class="rm mono" data-m>MINING_HASHPRICE_VERIFY_GENERAL · registration #6354</div>
+      </a>
     </div>
+    <p class="regline">All three are registered and live on the Telegraph testnet. Every answer carries its source, so it can be checked by hand. Each box below lets you ask your own question.</p>
   </header>
 
   <section class="block" id="grid">
     <h2>Grid power prices: try it</h2>
+    <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>registration #6129</span><span class="live">live</span></div>
     <div class="card">
       <p class="muted">Type a zone, hub or node. Leave the time empty for the latest price.</p>
       <div class="chips">
@@ -134,6 +195,7 @@
         <button class="go" id="go">Get price</button>
       </form>
       <div class="out" id="out" aria-live="polite"><span class="muted">Pick an example above or type your own.</span></div>
+      <p class="note"><b>Not covered:</b> ERCOT and other operators are refused with a reason, never matched to a similar name. These are operator prices, not forecasts.</p>
     </div>
   </section>
 
@@ -156,6 +218,7 @@
 
   <section class="block" id="route">
     <h2>Border-aware freight route ETA</h2>
+    <div class="tag"><b>ROUTE_ETA_GENERAL</b><span>registration #6224</span><span class="live">live</span></div>
     <p class="muted">Driving time between two places, from OpenStreetMap routing, for the <code>ROUTE_ETA_GENERAL</code> Intent. The scored answer is the car time in seconds. Next to it: every border the route crosses, in order, a truck time and a ferry flag. A name that matches places in different countries, such as Lagos in Nigeria and Lagos in Portugal, is settled by the other end of the route or refused with the options. No live traffic.</p>
     <div class="card">
       <div class="chips">
@@ -170,11 +233,13 @@
         <button class="go" id="rgo">Get route</button>
       </form>
       <div class="out" id="rout" aria-live="polite"><span class="muted">Pick an example above or type two places. Add the country if a name is ambiguous.</span></div>
+      <p class="note"><b>Not covered:</b> there is no live traffic, and a name that could mean two places is refused until you add the country.</p>
     </div>
   </section>
 
   <section class="block" id="hash">
     <h2>Bitcoin hashprice: try it</h2>
+    <div class="tag"><b>MINING_HASHPRICE_VERIFY_GENERAL</b><span>registration #6354</span><span class="live">live</span></div>
     <p class="muted">What does 1 PH/s of Bitcoin hashing power earn per day? For the <code>MINING_HASHPRICE_VERIFY_GENERAL</code> Intent. Computed from the chain: difficulty sets the expected blocks a day, the block height sets the subsidy, and fees are averaged over recent blocks. Difficulty is checked against a second source, and the confidence drops if they disagree. Bitcoin only; other networks are refused.</p>
     <div class="card">
       <div class="chips">
@@ -188,6 +253,7 @@
         <button class="go" id="hgo">Work it out</button>
       </form>
       <div class="out" id="hout" aria-live="polite"><span class="muted">Pick an example above or type a block number. Leave it as latest for the newest block.</span></div>
+      <p class="note"><b>Not covered:</b> Bitcoin only. Other networks are refused, and the answer is not a forecast.</p>
     </div>
   </section>
 
@@ -212,7 +278,7 @@
     document.getElementById('themeText').textContent = t === 'dark' ? 'Light' : 'Dark';
     if (save) { try { localStorage.setItem('tp-theme', t); } catch (e) {} }
   }
-  let start = 'dark';
+  let start = 'light';
   try { const s = localStorage.getItem('tp-theme'); if (s === 'light' || s === 'dark') start = s; } catch (e) {}
   const qp = new URLSearchParams(location.search).get('theme'); if (qp === 'light' || qp === 'dark') start = qp;
   setTheme(start, false);
@@ -325,6 +391,36 @@
     document.getElementById('hb').value = b.dataset.h;
     runHash();
   }));
+  /* live readouts in the hero: the same public endpoints as the try-it boxes */
+  (function () {
+    const BASE = 'https://telegraph-provider.vercel.app/api/';
+    const hmm = s => { const x = Math.floor(s / 3600), y = Math.round((s % 3600) / 60); return x ? x + ' h ' + y + ' min' : y + ' min'; };
+    const num = n => Number(n).toLocaleString('en-US');
+    async function get(path) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 14000);
+      try { const r = await fetch(BASE + path, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+      finally { clearTimeout(t); }
+    }
+    function fill(id, ok, v, u, s, extra) {
+      const el = document.getElementById(id); if (!el) return;
+      el.classList.remove('load', 'ok', 'bad'); el.classList.add(ok ? 'ok' : 'bad');
+      el.querySelector('[data-v]').textContent = v;
+      el.querySelector('[data-u]').textContent = u;
+      el.querySelector('[data-s]').textContent = s;
+      if (ok) el.querySelector('[data-m]').textContent += ' · read ' + new Date().toISOString().slice(11, 19) + ' UTC' + (extra ? ' · ' + extra : '');
+    }
+    const fail = id => fill(id, false, 'n/a', 'The miner did not answer just now.', 'Open the try-it box below, or reload.');
+    get('grid-price?node_or_zone=N.Y.C.&market=real_time').then(j => {
+      fill('rg', true, '$' + j.lmp_usd_per_mwh, 'per MWh', j.operator + ', ' + j.node_or_zone + ', ' + String(j.market).replace('_', '-'), 'interval ' + String(j.interval_start).slice(11, 16) + ' UTC');
+    }).catch(() => fail('rg'));
+    get('route-eta?origin=Paris&destination=Berlin').then(j => {
+      const bc = j.border_crossings, b = bc == null ? 'border list not available' : bc.length ? 'crosses ' + bc.length + ' border' + (bc.length > 1 ? 's' : '') : 'no borders crossed';
+      fill('rr', true, hmm(j.duration), 'by car', Math.round(j.distance_m / 1000) + ' km, ' + b + (j.truck_duration != null ? ', ' + hmm(j.truck_duration) + ' by truck' : ''));
+    }).catch(() => fail('rr'));
+    get('hashprice?block_height=latest').then(j => {
+      fill('rh', true, num(j.hashprice_sats_per_ph_day), 'sats per PH/s per day', (j.hashprice_usd_per_ph_day != null ? '$' + Number(j.hashprice_usd_per_ph_day).toFixed(2) + ', ' : '') + 'block ' + num(j.block_height) + ', ' + Math.round(j.hashrate_eh_s) + ' EH/s');
+    }).catch(() => fail('rh'));
+  })();
 </script>
 </body>
 </html>
