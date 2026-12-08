@@ -106,7 +106,7 @@ Intent `MINING_HASHPRICE_VERIFY_GENERAL`, YAML `miner-hashprice.yaml` (slug `chr
 
 **What went wrong and what changed (7 Dec 2026).** The first evaluation failed: 2 of 5 graded answers passed, 3 needed. The likely causes, since the questions are hidden: it only took a block number (a question asked by date was refused), averaged fees over 15 blocks rather than a day, and reported only the difficulty-implied hashrate. Now a date or "3 days ago" is answered at the block mined then; for the newest block fees are averaged over the last 144 blocks (one day) and the hashrate is the measured 3-day figure, with the implied figure and a hashprice at measured hashrate alongside; and a whole question with no number in it is read as "now". 3 new tests (13 for this miner). Endpoint: `https://telegraph-provider.vercel.app/api/hashprice`.
 
-It answers "what does one PH/s of Bitcoin hashing power earn per day?" at the newest block or any block number. The scored fields are `hashprice_sats_per_ph_day`, `block_height`, `hashrate_eh_s` and `hashprice_usd_per_ph_day`. The arithmetic is printed in every answer: `sats/PH/day = 1e15 x 86400 / (difficulty x 2^32) x (subsidy + average fees)`. The subsidy comes from the block height (50 BTC halved every 210,000 blocks), fees are averaged over the recent blocks read (up to 15), and the hashrate is the one implied by difficulty.
+It answers "what does one PH/s of Bitcoin hashing power earn per day?" at the newest block, any block number, or a date. The scored fields are `hashprice_sats_per_ph_day`, `block_height`, `hashrate_eh_s` and `hashprice_usd_per_ph_day`. The arithmetic is printed in every answer: `sats/PH/day = 1e15 x 86400 / (difficulty x 2^32) x (subsidy + average fees)`. The subsidy comes from the block height (50 BTC halved every 210,000 blocks), for the newest block, fees are averaged over the last 144 blocks (about one day) and the hashrate is the one measured over 3 days (mempool.space), with the difficulty-implied figure alongside; for a past block, fees are averaged over the recent blocks read (up to 15) and the hashrate is the one implied by difficulty.
 
 - **Two sources:** mempool.space is the primary source; Blockstream Esplora independently reports the same block's difficulty. They agree: confidence 1. They differ: the answer is kept and confidence drops to 0.6. A second source that cannot be reached: confidence 0.85.
 - **If the primary fails:** the answer is rebuilt from Blockstream alone, reading fees from each block's coinbase transaction over 6 blocks, and the answer says so.
@@ -120,6 +120,7 @@ It answers "what does one PH/s of Bitcoin hashing power earn per day?" at the ne
 | Newest block | [Hashprice now](https://telegraph-provider.vercel.app/api/hashprice?block_height=latest) |
 | A past block | [Block 840,000](https://telegraph-provider.vercel.app/api/hashprice?block_height=840000) |
 | Refused honestly | [Litecoin](https://telegraph-provider.vercel.app/api/hashprice?block_height=Litecoin) |
+| Watch it | [Captioned demo video on X](https://x.com/kingChrys494/status/2129896801234788636) (7 Dec 2026), also shared in the [Telegraph Discord](https://discord.com/channels/1438396125609463881/1573045614634209341/1579455198315937823) |
 | Reproduce it | `npm test` runs 13 hashprice tests with mocked answers, no network needed. |
 
 ## Paid usage on Telegraph
