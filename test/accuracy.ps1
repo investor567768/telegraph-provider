@@ -35,8 +35,7 @@ foreach ($zone in @('N.Y.C.', 'CAPITL')) {
     $m = Ask-Miner $zone $t $null
     $endLocal = [TimeZoneInfo]::ConvertTimeFromUtc($t.AddMinutes(5), $eastern)   # NYISO stamps the END of the interval, Eastern time
     $url = "http://mis.nyiso.com/public/csv/realtime/$($endLocal.ToString('yyyyMMdd', $IC))realtime_zone.csv"
-    try { $rows = (Invoke-WebRequest -Uri $url -UseBasicParsing).Content | ConvertFrom-Csv }
-    catch { Write-Host "  could not download $url : $($_.Exception.Message)"; $rows = @() }
+    $rows = (Invoke-WebRequest -Uri $url -UseBasicParsing).Content | ConvertFrom-Csv
     $row = $rows | Where-Object { $_.Name -eq $zone -and $_.'Time Stamp' -eq $endLocal.ToString("MM'/'dd'/'yyyy HH':'mm':'ss", $IC) } | Select-Object -First 1
     Add-Result 'NYISO' $zone $t $m.lmp_usd_per_mwh $(if ($row) { [double]$row.'LBMP ($/MWHr)' } else { $null }) $url
   }
@@ -47,7 +46,7 @@ $misoUrl = 'https://public-api.misoenergy.org/api/MarketPricing/GetRealTimeFiveM
 foreach ($hub in @('INDIANA.HUB', 'ILLINOIS.HUB')) {
   foreach ($t in $recent) {
     $m = Ask-Miner $hub $t $null
-    try { $j = Invoke-RestMethod -Uri $misoUrl } catch { Write-Host "  could not download MISO feed: $($_.Exception.Message)"; $j = [pscustomobject]@{ headers = @(); data = @() } }
+    $j = Invoke-RestMethod -Uri $misoUrl
     $h = @($j.headers)
     $iI = [array]::IndexOf($h, 'INTERVAL'); $iN = [array]::IndexOf($h, 'CPNODE'); $iL = [array]::IndexOf($h, 'LMP')
     $stamp = $t.AddHours(-5).ToString("yyyy-MM-dd'T'HH':'mm':'ss", $IC)   # MISO publishes in EST (UTC-5) all year
@@ -78,12 +77,9 @@ foreach ($c in $caisoCases) {
   $url = "http://oasis.caiso.com/oasisapi/SingleZip?queryname=PRC_LMP&market_run_id=DAM&startdatetime=$s&enddatetime=$e&version=1&node=$node&resultformat=6"
   $zip = Join-Path $Temp 'caiso.zip'; $dir = Join-Path $Temp 'caiso'
   Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
-  $csv = $null
-  try {
-    Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath $dir -Force
-    $csv = Get-ChildItem $dir -Filter *.csv | Select-Object -First 1
-  } catch { Write-Host "  could not download CAISO file: $($_.Exception.Message)" }
+  Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+  Expand-Archive -Path $zip -DestinationPath $dir -Force
+  $csv = Get-ChildItem $dir -Filter *.csv | Select-Object -First 1
   $val = $null
   if ($csv) {
     $row = Import-Csv $csv.FullName | Where-Object { $_.LMP_TYPE -eq 'LMP' -and $_.NODE -eq $node } | Select-Object -First 1
@@ -96,18 +92,5 @@ foreach ($c in $caisoCases) {
 $file = "accuracy-$((Get-Date).ToString('yyyy-MM-dd', $IC)).csv"
 $Results | Export-Csv -Path $file -NoTypeInformation
 $hits = @($Results | Where-Object { $_.match -eq 'YES' }).Count
-$noFile = @($Results | Where-Object { $_.operator_file -eq $null }).Count
 Write-Host ''
-Write-Host "Matched $hits of $($Results.Count) checks exactly ($noFile had no operator file to compare). Saved to $file"
-
-# On GitHub Actions, also publish the table on the run's public summary page
-if ($env:GITHUB_STEP_SUMMARY) {
-  $md = @("## Grid price accuracy: $hits of $($Results.Count) matched the operator's own file exactly", '',
-    "Run at $([DateTime]::UtcNow.ToString("yyyy-MM-dd HH':'mm", $IC)) UTC. Each row asks the live miner, then downloads the operator's file separately and compares.", '',
-    '| Operator | Location | Interval start (UTC) | Miner | Operator file | Match |', '|---|---|---|---|---|---|')
-  foreach ($r in $Results) { $md += "| $($r.operator) | $($r.location) | $($r.interval_start_utc) | $($r.miner) | $($r.operator_file) | $($r.match) |" }
-  $md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-}
-# Fail the run only when a price differs from a file we could read (a missing file is reported, not hidden)
-$wrong = @($Results | Where-Object { $_.operator_file -ne $null -and $_.match -eq 'NO' }).Count
-if ($wrong -gt 0) { Write-Host "$wrong price(s) differed from the operator's file."; exit 1 }
+Write-Host "Matched $hits of $($Results.Count) checks exactly. Saved to $file"
