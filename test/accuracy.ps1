@@ -19,14 +19,15 @@ function Add-Result($op, $loc, $startUtc, $minerVal, $truthVal, $truthUrl) {
   $ok = ($minerVal -ne $null) -and ($truthVal -ne $null) -and ([math]::Abs([double]$minerVal - [double]$truthVal) -lt 0.000001)
   $script:Results += [pscustomobject]@{
     operator = $op; location = $loc; interval_start_utc = $startUtc.ToString("yyyy-MM-dd'T'HH':'mm':'ss'Z'", $IC)
-    miner = $minerVal; operator_file = $truthVal; match = $(if ($ok) { 'YES' } else { 'NO' }); source = $truthUrl
+    miner = $minerVal; operator_file = $truthVal; match = $(if ($ok) { 'YES' } elseif ($minerVal -eq $null -and $truthVal -eq $null) { 'N/A' } else { 'NO' }); source = $truthUrl
   }
   Write-Host ("{0,-6} {1,-18} {2}  miner={3,-10} file={4,-10} {5}" -f $op, $loc, $startUtc.ToString("yyyy-MM-dd HH':'mm", $IC), $minerVal, $truthVal, $(if ($ok) { 'MATCH' } else { 'DIFFERENT' }))
 }
 
 $now = [DateTime]::UtcNow
 $five = [DateTime]::new($now.Year, $now.Month, $now.Day, $now.Hour, [math]::Floor($now.Minute / 5) * 5, 0, [DateTimeKind]::Utc)
-$recent = @(1, 2, 3, 4) | ForEach-Object { $five.AddMinutes(-35 * $_) }   # four 5-minute intervals in the last ~2.5 hours (MISO)
+# MISO's public feed keeps only about the last two hours, so check four intervals 30 to 90 minutes old
+$recent = @(30, 50, 70, 90) | ForEach-Object { $five.AddMinutes(-$_) }
 # NYISO can still revise its newest real-time prices, so compare only intervals 70 minutes to ~3 hours old
 $settled = @(2, 3, 4, 5) | ForEach-Object { $five.AddMinutes(-35 * $_) }
 $eastern = [TimeZoneInfo]::FindSystemTimeZoneById('Eastern Standard Time')
@@ -100,12 +101,15 @@ $file = "accuracy-$((Get-Date).ToString('yyyy-MM-dd', $IC)).csv"
 $Results | Export-Csv -Path $file -NoTypeInformation
 $hits = @($Results | Where-Object { $_.match -eq 'YES' }).Count
 $noFile = @($Results | Where-Object { $_.operator_file -eq $null }).Count
+$na = @($Results | Where-Object { $_.match -eq 'N/A' }).Count
+$compared = $Results.Count - $na
+$naNote = $(if ($na) { " ($na not available from the operator at run time, shown as N/A)" } else { '' })
 Write-Host ''
 Write-Host "Matched $hits of $($Results.Count) checks exactly ($noFile had no operator file to compare). Saved to $file"
 
 # On GitHub Actions, also publish the table on the run's public summary page
 if ($env:GITHUB_STEP_SUMMARY) {
-  $md = @("## Grid price accuracy: $hits of $($Results.Count) matched the operator's own file exactly", '',
+  $md = @("## Grid price accuracy: $hits of $($Results.Count) X,
     "Run at $([DateTime]::UtcNow.ToString("yyyy-MM-dd HH':'mm", $IC)) UTC. Each row asks the live miner, then downloads the operator's file separately and compares.", '',
     '| Operator | Location | Interval start (UTC) | Miner | Operator file | Match |', '|---|---|---|---|---|---|')
   foreach ($r in $Results) { $md += "| $($r.operator) | $($r.location) | $($r.interval_start_utc) | $($r.miner) | $($r.operator_file) | $($r.match) |" }
