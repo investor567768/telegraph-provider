@@ -109,7 +109,7 @@ Write-Host "Matched $hits of $($Results.Count) checks exactly ($noFile had no op
 
 # On GitHub Actions, also publish the table on the run's public summary page
 if ($env:GITHUB_STEP_SUMMARY) {
-  $md = @("## Grid price accuracy: $hits of $($Results.Count) X,
+  $md = @("## Grid price accuracy: $hits of $compared matched the operator's own file exactly$naNote", '',
     "Run at $([DateTime]::UtcNow.ToString("yyyy-MM-dd HH':'mm", $IC)) UTC. Each row asks the live miner, then downloads the operator's file separately and compares.", '',
     '| Operator | Location | Interval start (UTC) | Miner | Operator file | Match |', '|---|---|---|---|---|---|')
   foreach ($r in $Results) { $md += "| $($r.operator) | $($r.location) | $($r.interval_start_utc) | $($r.miner) | $($r.operator_file) | $($r.match) |" }
