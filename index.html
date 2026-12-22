@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Telegraph Provider: grid power prices, freight routes and Bitcoin hashprice from public sources</title>
-<meta name="description" content="Three live Telegraph miners that answer from public sources and show where each number came from: US grid power prices, border-aware freight route times and Bitcoin hashprice.">
+<title>Telegraph Provider: US and Australian grid power prices, freight routes and Bitcoin hashprice from public sources</title>
+<meta name="description" content="Telegraph miners that answer from public sources and show where each number came from: US and Australian grid power prices, border-aware freight route times and Bitcoin hashprice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@
   header.hero { padding:56px 0 8px; position:relative; }
   header.hero::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:100vw; margin-left:-50vw; z-index:-1; background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px); background-size:32px 32px; -webkit-mask-image:linear-gradient(#000 55%,transparent); mask-image:linear-gradient(#000 55%,transparent); }
   .lede { font-size:1.18rem; color:var(--muted); max-width:56ch; margin-bottom:28px; }
-  .board { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .board { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
   .read { display:flex; flex-direction:column; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px 16px; text-decoration:none; color:var(--text); min-height:208px; transition:border-color .2s,transform .2s; }
   .read:hover { color:var(--text); border-color:var(--accent); transform:translateY(-2px); }
   .rt { display:flex; align-items:center; gap:9px; font-weight:600; font-size:.98rem; }
@@ -162,14 +162,14 @@
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
   <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
-  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button></nav>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="aemo">Australian grid <small>new</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
 <main class="wrap">
   <header class="hero" data-view="home">
     <h1>Answers straight from the source, not from a guess.</h1>
-    <p class="lede">Three Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The three numbers below are being read from them as you open this page.</p>
+    <p class="lede">Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The numbers below are being read from them as you open this page.</p>
     <div class="board" aria-label="Live answers from the three miners">
       <a class="read load" href="#grid" id="rg">
         <div class="rt"><span class="dot"></span><span>Grid power price</span></div>
@@ -192,8 +192,15 @@
         <div class="rs" data-s>Newest block</div>
         <div class="rm mono" data-m>MINING_HASHPRICE_VERIFY_GENERAL · registration #6354</div>
       </a>
+      <a class="read load" href="#aemo" id="ra">
+        <div class="rt"><span class="dot"></span><span>Australian grid price</span></div>
+        <div class="rv" data-v>…</div>
+        <div class="ru" data-u>asking AEMO</div>
+        <div class="rs" data-s>Victoria, latest 5 minutes</div>
+        <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · AEMO NEM · registration pending</div>
+      </a>
     </div>
-    <p class="regline">All three are registered and live on the Telegraph testnet. Every answer carries its source, so it can be checked by hand. Open a page in the menu to ask your own question.</p>
+    <p class="regline">The first three are registered and live on the Telegraph testnet; the Australian grid miner is new for Season II Part 2. Every answer carries its source, so it can be checked by hand. Open a page in the menu to ask your own question.</p>
   </header>
 
   <section class="block" data-view="grid" id="grid">
@@ -282,7 +289,29 @@
     </div>
   </section>
 
-  <footer data-view="home grid route hash">
+  <section class="block" data-view="aemo" id="aemo">
+    <h2>Australian grid prices: try it</h2>
+    <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>AEMO NEM</span><span>registration pending</span></div>
+    <p class="muted">The official 5-minute wholesale electricity price for any region of Australia's National Electricity Market, read from AEMO's own dispatch files. Latest interval or any interval in about the last 12 months. Answered in USD per MWh as the Intent asks, with the original AUD price, the European Central Bank rate used and whether AEMO has made the price firm. Data: Australian Energy Market Operator (AEMO).</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-a="VIC1|">Victoria, latest</button>
+        <button class="chip" data-a="NSW1|">New South Wales, latest</button>
+        <button class="chip" data-a="SA1|">South Australia, latest</button>
+        <button class="chip" data-a="QLD1|">Queensland, latest</button>
+        <button class="chip" data-a="Perth|">Perth (refused)</button>
+      </div>
+      <form id="af" class="form-route">
+        <input id="ar" value="VIC1" aria-label="Region">
+        <input id="at" value="" placeholder="interval start, UTC (optional)" aria-label="Interval start in UTC, optional">
+        <button class="go" id="ago">Ask AEMO</button>
+      </form>
+      <div class="out" id="aout" aria-live="polite"><span class="muted">Pick an example above, or type a region (NSW1, QLD1, VIC1, SA1, TAS1 or a state or city name) and, if you like, a time such as 2026-12-01T03:00:00Z.</span></div>
+      <p class="note"><b>Not covered:</b> Western Australia and the Northern Territory (they are not part of the NEM), day-ahead prices (the NEM has none) and intervals older than about 12 months. These are refused with a reason.</p>
+    </div>
+  </section>
+
+  <footer data-view="home grid route hash aemo">
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
       <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">Accuracy runs <span>↗</span></a>
@@ -291,6 +320,7 @@
     <div class="ep"><code id="ep">https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=…&amp;market=…&amp;interval_start=…</code><button class="copy" type="button" id="copyEp">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&amp;destination=Accra</code><button class="copy" type="button" id="copyEp2">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/hashprice?block_height=latest</code><button class="copy" type="button" id="copyEp4">Copy</button></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1</code><button class="copy" type="button" id="copyEp5">Copy</button></div>
     <p>Built by Chrysolite for Telegraph Hackathon Season II, Miners track.</p>
   </footer>
 </main>
@@ -416,6 +446,41 @@
     document.getElementById('hb').value = b.dataset.h;
     runHash();
   }));
+  document.getElementById('copyEp5').addEventListener('click', async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText('https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1'); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Select and copy'; }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  });
+
+  /* Australian grid prices (AEMO NEM) */
+  const AE = 'https://telegraph-provider.vercel.app/api/aemo-price';
+  const aout = document.getElementById('aout'), ago = document.getElementById('ago');
+  async function runAemo() {
+    const p = new URLSearchParams({ node_or_zone: document.getElementById('ar').value.trim() });
+    const t = document.getElementById('at').value.trim(); if (t) p.set('interval_start', t);
+    ago.disabled = true; aout.innerHTML = '<span class="muted">Reading AEMO\'s dispatch file…</span>';
+    try {
+      const r = await fetch(AE + '?' + p);
+      const j = await r.json();
+      if (r.ok) {
+        aout.innerHTML = `<div class="big">$${esc(j.lmp_usd_per_mwh)} per MWh</div>`
+          + `<div class="muted">A$${esc(j.price_aud_per_mwh)} per MWh · ${esc(j.region_name)} (${esc(j.node_or_zone)}) · ${esc(String(j.interval_start).slice(0, 16).replace('T', ' '))} UTC · AEMO status ${esc(j.price_status)} · confidence ${esc(j.confidence)}</div>`
+          + `<div class="bd">${esc(j.reason)}</div>`
+          + `<div class="muted">${esc(j.fx_method)}</div>`
+          + `<div class="muted">${esc(j.attribution)}</div>`;
+      } else {
+        aout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>`;
+      }
+      aout.innerHTML += `<details><summary>Raw answer</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
+    } catch (e) { aout.innerHTML = '<span class="err">Could not reach the miner. Try again.</span>'; }
+    ago.disabled = false;
+  }
+  document.getElementById('af').addEventListener('submit', e => { e.preventDefault(); runAemo(); });
+  document.querySelectorAll('.chip[data-a]').forEach(b => b.addEventListener('click', () => {
+    const [reg, t] = b.dataset.a.split('|');
+    document.getElementById('ar').value = reg; document.getElementById('at').value = t;
+    runAemo();
+  }));
   /* live readouts in the hero: the same public endpoints as the try-it boxes */
   (function () {
     const BASE = 'https://telegraph-provider.vercel.app/api/';
@@ -445,10 +510,13 @@
     get('hashprice?block_height=latest').then(j => {
       fill('rh', true, num(j.hashprice_sats_per_ph_day), 'sats per PH/s per day', (j.hashprice_usd_per_ph_day != null ? '$' + Number(j.hashprice_usd_per_ph_day).toFixed(2) + ', ' : '') + 'block ' + num(j.block_height) + ', ' + Math.round(j.hashrate_eh_s) + ' EH/s');
     }).catch(() => fail('rh'));
+    get('aemo-price?node_or_zone=VIC1').then(j => {
+      fill('ra', true, '$' + j.lmp_usd_per_mwh, 'per MWh (A$' + j.price_aud_per_mwh + ')', 'AEMO, ' + j.region_name + ', ' + (j.price_status || 'status n/a'), 'interval ' + String(j.interval_start).slice(11, 16) + ' UTC');
+    }).catch(() => fail('ra'));
   })();
   /* pages: one view at a time */
   (function () {
-    const names = ['home', 'grid', 'route', 'hash'];
+    const names = ['home', 'grid', 'route', 'hash', 'aemo'];
     const btns = document.querySelectorAll('[data-go]');
     function show(v) {
       if (!names.includes(v)) v = 'home';

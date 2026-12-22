@@ -1,0 +1,110 @@
+version: "1"
+kind: miner
+id: 7319209
+slug: chrysolite-aemo-nem-price
+protocol: generic
+name: Australian Electricity Prices (AEMO NEM)
+description: >-
+  The official 5-minute wholesale electricity price for any region of Australia's National
+  Electricity Market (New South Wales, Queensland, Victoria, South Australia, Tasmania), read
+  from AEMO's own public dispatch files on NEMWeb, for the latest interval or any interval in
+  about the last 12 months. Answers in USD per MWh as the Intent asks, with the original AUD
+  price, the European Central Bank rate used, AEMO's FIRM / not-firm status, the exact interval
+  in UTC and the source file. Western Australia and the Northern Territory are outside the NEM
+  and are refused with a reason, never guessed. Data: Australian Energy Market Operator (AEMO).
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /aemo-price
+    external_path: /api/aemo-price
+    method: GET
+    description: >-
+      AEMO NEM 5-minute dispatch price (regional reference price) for one region and one
+      interval, converted to USD per MWh at the ECB reference rate for that date. Returns the
+      interval containing interval_start, or the latest one when it is omitted. Intervals older
+      than about 12 months, future intervals and day-ahead questions (the NEM has no day-ahead
+      market) return HTTP 404 with a reason.
+    intents: [GRID_POWER_PRICE_GENERAL]
+    params:
+      query:
+        required:
+          - name: node_or_zone
+            type: string
+            intents: ["*"]
+            description: >-
+              The NEM region by AEMO id or common name: NSW1 (New South Wales, Sydney),
+              QLD1 (Queensland, Brisbane), VIC1 (Victoria, Melbourne), SA1 (South Australia,
+              Adelaide), TAS1 (Tasmania, Hobart). "AEMO Victoria" also works.
+        optional:
+          - name: interval_start
+            type: string
+            intents: ["*"]
+            description: >-
+              Start of the 5-minute interval, ISO 8601 / RFC 3339 in UTC, for example
+              2026-12-22T11:25:00Z. Any time inside an interval selects that interval.
+              Omit it for the latest interval.
+
+intent_mapping:
+  GRID_POWER_PRICE_GENERAL:
+    endpoint: /aemo-price
+    input:
+      node_or_zone:
+        from: node_or_zone
+        how: >-
+          The Australian region as the question names it, for example NSW1, Victoria,
+          South Australia or Sydney.
+      interval_start:
+        from: interval_start
+        time_format: rfc3339
+    output:
+      lmp_usd_per_mwh: { path: lmp_usd_per_mwh }
+      node_or_zone: { path: node_or_zone }
+      market: { path: market }
+      interval_start: { path: interval_start }
+      currency: { path: currency }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: reason
+  supported_intents:
+    - GRID_POWER_PRICE_GENERAL
+
+output_schema:
+  type: object
+  properties:
+    lmp_usd_per_mwh: { type: number }
+    node_or_zone: { type: string }
+    market: { type: string }
+    interval_start: { type: string }
+    interval_end: { type: string }
+    currency: { type: string }
+    price_aud_per_mwh: { type: number }
+    usd_per_aud: { type: number }
+    fx_rate_date: { type: string }
+    fx_method: { type: string }
+    fx_source_url: { type: string }
+    operator: { type: string }
+    region_name: { type: string }
+    price_status: { type: string }
+    intervention: { type: boolean }
+    operator_time_stamp: { type: string }
+    source_url: { type: string }
+    attribution: { type: string }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    checked_at: { type: string }
