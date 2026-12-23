@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DAILY } from './aemo-exposure-fixtures.js';
+import { FIXTURES } from './aemo-fixtures.js';
+import { answer, tradingDay } from '../api/aemo-exposure.js';
+import { cache } from '../api/aemo-price.js';
+
+const LISTING = Object.keys(DAILY).map(n => `<A HREF="/Reports/Current/Public_Prices/${n}">${n}</A>`).join('\n');
+test.beforeEach(() => {
+  cache.clear();
+  globalThis.fetch = async (url) => {
+    const ok = body => ({ ok: true, status: 200, text: async () => body.toString(), arrayBuffer: async () => body });
+    if (url.endsWith('/Reports/Current/Public_Prices/')) return ok(LISTING);
+    if (url.endsWith('/Reports/Current/DispatchIS_Reports/')) return ok('');
+    if (url.includes('eurofxref-hist.zip')) return ok(Buffer.from(FIXTURES['eurofxref-hist.zip'], 'base64'));
+    const n = Object.keys(DAILY).find(k => url.endsWith(k));
+    return n ? ok(Buffer.from(DAILY[n], 'base64')) : { ok: false, status: 404, text: async () => '' };
+  };
+});
+
+test('market day runs from the 04:05 interval to the 04:00 interval (NEM time)', () => {
+  assert.equal(tradingDay(new Date('2026-12-09T18:05:00Z')), '20261210'); // 04:05 NEM on 10 Dec
+  assert.equal(tradingDay(new Date('2026-12-09T18:00:00Z')), '20261209'); // 04:00 NEM on 10 Dec
+});
+test('a 3-hour price spike is measured against the same times of day and turned into sector exposure', async () => {
+  // 16:00-19:00 NEM on 10 Dec = 06:00-09:00 UTC
+  const a = await answer({ node_or_zone: 'Victoria', interval_start: '2026-12-10T06:00:00Z', window_hours: '3', baseline_days: '7' });
+  assert.equal(a.window.intervals_found, 36);
+  assert.equal(a.price_aud_per_mwh.window_average, 400);
+  assert.equal(a.price_aud_per_mwh.normal_same_times_of_day, 100);
+  assert.equal(a.price_aud_per_mwh.change_vs_normal, 300);
+  assert.equal(a.exposure.state, 'VIC');
+  // Victoria 2024-25 total electricity 188.062 PJ -> MWh per hour x 3 h x A$300
+  assert.equal(a.exposure.total_spot_cost_change_aud, Math.round(188.062 * 1e9 / 3600 / 8760 * 3 * 300));
+  const sum = a.exposure.sectors.reduce((s, x) => s + (x.spot_cost_change_aud || 0), 0);
+  assert.ok(Math.abs(sum - a.exposure.total_spot_cost_change_aud) / a.exposure.total_spot_cost_change_aud < 0.0005, 'sectors add up to the state total (source rounding only)');
+  assert.equal(a.exposure.sectors[0].sector, 'Households'); // largest user in VIC
+  assert.equal(a.fx_rate_date, '2026-03-03'); // latest ECB day on or before the window in the test rates
+  assert.equal(a.lmp_usd_per_mwh, Math.round(400 * (1.05 / 1.6) * 100) / 100);
+  assert.equal(a.confidence, 1);
+  assert.match(a.reason, /not what any business actually paid/);
+  assert.ok(a.unknowns.length >= 3);
+});
+test('a normal window shows no change, and a window with no prices is refused', async () => {
+  const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-09T06:00:00Z', window_hours: '2', baseline_days: '7' });
+  assert.equal(a.price_aud_per_mwh.change_vs_normal, 0);
+  assert.equal(a.exposure.total_spot_cost_change_aud, 0);
+  await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2025-06-01T06:00:00Z', baseline_days: '7' }), /no published prices/);
+  await assert.rejects(answer({ node_or_zone: 'VIC1' }), /interval_start is required/);
+  await assert.rejects(answer({ node_or_zone: 'Perth', interval_start: '2026-12-09T06:00:00Z' }), /Western Australia/);
+  await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2026-12-09T06:00:00Z', window_hours: '500' }), /window_hours/);
+});

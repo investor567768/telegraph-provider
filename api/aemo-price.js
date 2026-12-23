@@ -250,4 +250,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache };
+export { answer, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };
