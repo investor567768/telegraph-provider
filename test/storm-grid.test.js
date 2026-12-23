@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answer, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache } from '../api/storm-grid.js';
 import handler from '../api/storm-grid.js';
+import { readGrib, corner } from '../api/gfs-gust.js';
 import { findPlace, km } from '../lib/places.js';
 
 const T0 = Date.parse('2026-12-23T16:20:00Z'), H = 3600000;
@@ -21,11 +22,17 @@ function web(routes, seen = []) {
   cache.clear();
   globalThis.fetch = async (url, o) => {
     seen.push({ url: String(url), headers: o && o.headers });
-    for (const [k, v] of Object.entries(routes)) if (String(url).includes(k)) { if (typeof v === 'number') return new Response('x', { status: v }); return new Response(JSON.stringify(typeof v === 'function' ? v(String(url)) : v)); }
+    for (const [k, v] of Object.entries(routes)) if (String(url).includes(k)) { const w = typeof v === 'function' ? v(String(url)) : v; if (Buffer.isBuffer(w)) return new Response(w); if (typeof w === 'number') return new Response('x', { status: w }); return new Response(JSON.stringify(w)); }
     throw new Error('offline ' + url);
   };
   return seen;
 }
+// GRIB2 files made with ECMWF's ecCodes library, which also gives the expected values. The live file read on 23 Dec 2026 was the same size as the first.
+const GRIB = {"sydney": {"b64": "R1JJQv//AAIAAAAAAAAAuwAAABUBAAcAAAQAAQfqDBcMAAAAAgAAAEgDAAAAAAkAAAAABv///////////////////wAAAAMAAAADAAAAAP////+CBsyACQATwDCB/ytgCQe04AAD0JAAA9CQQAAAACIEAAAAAAIWAP+AAAAAAQAAAAwB//////////////8AAAAVBQAAAAkAAELYAAAAAAABBwAAAAAGBv8AAAANBx6GeLMVgBJ8Nzc3Nw==", "values": [12.3, 14.1, 18.7, 11.9, 13.2, 19.4, 10.8, 12.6, 17.0]}, "north_first": {"b64": "R1JJQv//AAIAAAAAAAAAtgAAABUBAAcAAAQAAQfqDBcMAAAAAgAAAEgDAAAAAAQAAAAABv///////////////////wAAAAIAAAACAAAAAP////+CAvvwCQATwDCCBsyACQPkUAAD0JAAA9CQAAAAACIEAAAAAAIWAP+AAAAAAQAAAAwB//////////////8AAAAVBQAAAAQAAEEwAAAAAAABBgAAAAAGBv8AAAAIBwC1oTc3Nzc=", "values": [1.1, 2.2, 3.3, 4.4]}, "miami": {"b64": "R1JJQv//AAIAAAAAAAAAuAAAABUBAAcAAAQAAQfqDBcMAAAAAgAAAEgDAAAAAAQAAAAABv///////////////////wAAAAIAAAACAAAAAP////8BiOnwEKylcDABjLqAELB2AAAD0JAAA9CQQAAAACIEAAAAAAIWAP+AAAAAAQAAAAwB//////////////8AAAAVBQAAAAQAAEQ5AAAAAAACCQAAAAAGBv8AAAAKByM+gBVANzc3Nw==", "values": [8.1, 9.9, 7.4, 10.8]}, "calm": {"b64": "R1JJQv//AAIAAAAAAAAAswAAABUBAAcAAAQAAQfqDBcMAAAAAgAAAEgDAAAAAAQAAAAABv///////////////////wAAAAIAAAACAAAAAP////8AmJaAATEtADAAnGcQATT9kAAD0JAAA9CQQAAAACIEAAAAAAIWAP+AAAAAAQAAAAwB//////////////8AAAAVBQAAAAQAAECgAAAAAAABAAAAAAAGBv8AAAAFBzc3Nzc=", "values": [5.0, 5.0, 5.0, 5.0]}, "complex": {"b64": "R1JJQv//AAIAAAAAAAAA1QAAABUBAAcAAAQAAQfqDBcMAAAAAgAAAEgDAAAAAAkAAAAABv///////////////////wAAAAMAAAADAAAAAP////+CBsyACQATwDCB/ytgCQe04AAD0JAAA9CQQAAAACIEAAAAAAIWAP+AAAAAAQAAAAwB//////////////8AAAAvBQAAAAkAAkEszM2AAwAAAAABAGJY0ZoAAAAAAAAAAQcAAAAACQEAAAAJAAAAAAYG/wAAAA0HGGn4knFADmQ3Nzc3", "values": [12.3, 14.05, 18.675, 11.925, 13.175, 19.425, 10.8, 12.55, 17.05]}};
+// A gust file for whatever square and hour is asked: 2 by 2 points, value v everywhere (or a function of the hour), 8 bits, one decimal.
+const gusts = v => url => { const q = new URL(url).searchParams, f = +q.get('file').slice(-3), ms = typeof v === 'function' ? v(f) : v, b = Buffer.from(GRIB.miami.b64, 'base64');
+  let p = 16; while (b[p + 4] !== 3) p += b.readUInt32BE(p); const lat = +q.get('bottomlat'), lon = (+q.get('leftlon') + 360) % 360; b.writeUInt32BE(lat < 0 ? (0x80000000 + Math.round(-lat * 1e6)) : Math.round(lat * 1e6), p + 46); b.writeUInt32BE(Math.round(lon * 1e6), p + 50);
+  while (b[p + 4] !== 4) p += b.readUInt32BE(p); b.writeUInt32BE(f, p + 18); while (b[p + 4] !== 5) p += b.readUInt32BE(p); const dec = b.readUInt16BE(p + 17); b.writeFloatBE(ms * 10 ** dec, p + 11); while (b[p + 4] !== 7) p += b.readUInt32BE(p); b.fill(0, p + 5, p + b.readUInt32BE(p)); return b; };
 const RFS = 'majorIncidents.json', MET = 'api.met.no';
 
 test('gives every field the Intent asks for, in range', async () => {
@@ -61,10 +68,10 @@ test('gusts in m/s are converted, and values outside the window ignored', () => 
   assert.equal(readGusts(g, T0, T0 + 24 * H), 36); assert.equal(readGusts({}, T0, T0 + H), null);
 });
 
-test('outside the Nordic area the gust is estimated and labelled so', async () => {
+test('when NOAA cannot be read the gust is estimated and labelled so', async () => {
   web({ [MET]: met({ wind: 10 }) });
   const a = await answer({ location: 'Adelaide' }, T0);
-  assert.equal(a.peak_gust_kmh, 59.8); assert.match(a.detail.peak_gust_basis, /^estimated/); assert.match(a.reason, /\(estimated\)/); assert.match(a.unknowns[0], /estimate/);
+  assert.equal(a.peak_gust_kmh, 54.7); assert.match(a.detail.peak_gust_basis, /^estimated/); assert.match(a.reason, /\(estimated\)/); assert.match(a.unknowns[0], /estimate/);
   assert.equal(a.nearby_fires.checked, false); assert.match(a.nearby_fires.why, /unknown, not zero/);
 });
 
@@ -168,6 +175,40 @@ test('MET Norway gets a real User-Agent and is asked once for repeat questions',
 test('handler: an answer missing a source is not cached; errors are JSON', async () => {
   const run = async u => { const h = {}; let body; const res = { setHeader: (k, v) => { h[k] = v; }, end: b => { body = b; }, statusCode: 0 }; await handler({ url: u }, res); return { h, s: res.statusCode, j: JSON.parse(body) }; };
   web({ [MET]: met(), [RFS]: 503 }); assert.equal((await run('/api/storm-grid?location=Dubbo%20NSW')).h['cache-control'], 'no-store');
-  web({ [MET]: met(), [RFS]: { features: [] } }); assert.match((await run('/api/storm-grid?location=Dubbo%20NSW')).h['cache-control'], /s-maxage/);
+  web({ [MET]: met(), nomads: gusts(8), [RFS]: { features: [] } }); assert.match((await run('/api/storm-grid?location=Dubbo%20NSW')).h['cache-control'], /s-maxage/);
   const e = await run('/api/storm-grid'); assert.equal(e.s, 400); assert.ok(e.j.error);
+});
+
+test('GRIB2 reader matches the official library, and refuses what it does not know', () => {
+  for (const k of ['sydney', 'north_first', 'miami']) readGrib(Buffer.from(GRIB[k].b64, 'base64')).points.forEach((p, i) => assert.ok(Math.abs(p.ms - GRIB[k].values[i]) < 0.001, `${k} ${i}`));
+  const s = readGrib(Buffer.from(GRIB.sydney.b64, 'base64')); assert.equal(s.hour, 12); assert.deepEqual([s.points[5].lat, s.points[5].lon], [-33.75, 151.5]);
+  assert.equal(readGrib(Buffer.from(GRIB.north_first.b64, 'base64')).points[2].lat, -34);
+  assert.throws(() => readGrib(Buffer.from(GRIB.complex.b64, 'base64')), /packing/); assert.throws(() => readGrib(Buffer.from(GRIB.calm.b64, 'base64')), /ambiguous/); assert.throws(() => readGrib(Buffer.from('<html>busy</html>'.repeat(9))), /not a GRIB2/);
+  assert.throws(() => readGrib(Buffer.from(GRIB.sydney.b64, 'base64').subarray(0, 170)));
+  assert.deepEqual(corner(-33.87, 151.21), { lat0: -34, lon0: 151 });
+});
+
+test('NOAA gusts are used outside the US, and the peak hour is found', async () => {
+  const seen = web({ [MET]: met({ wind: 10 }), nomads: gusts(f => f === 15 ? 21 : 9) }); const a = await answer({ location: 'Adelaide' }, T0);
+  assert.equal(a.peak_gust_kmh, 75.6); assert.match(a.detail.peak_gust_basis, /NOAA GFS run of 2026-12-23T06:00:00Z, strongest of 8/); assert.match(a.attribution, /NOAA GFS/); assert.doesNotMatch(a.reason, /estimated/);
+  assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 8);
+});
+
+test('west of Greenwich and across the date line', async () => {
+  for (const location of ['Kingston, Jamaica', 'London', '-16.8,179.95', '51.5,-0.1']) { web({ [MET]: met({ wind: 5 }), nomads: gusts(15) }); const a = await answer({ location }, T0); assert.equal(a.peak_gust_kmh, 54, location); }
+});
+
+test('a gust is never lower than the average wind, and the answer says when it was raised', async () => {
+  web({ [MET]: met({ wind: 20 }), nomads: gusts(15) }); const a = await answer({ location: 'Sydney NSW' }, T0); assert.equal(a.peak_gust_kmh, 72); assert.match(a.detail.peak_gust_basis, /raised from 54 km\/h/);
+});
+
+test('newest NOAA run missing: the run before is used; too few hours: estimate', async () => {
+  web({ [MET]: met(), nomads: u => /t06z/.test(u) ? 404 : gusts(12)(u) }); assert.match((await answer({ location: 'Adelaide' }, T0)).detail.peak_gust_basis, /run of 2026-12-23T00:00:00Z/);
+  web({ [MET]: met(), nomads: u => /f0?1[0-9]$|f0?1[0-9]&/.test(u) ? gusts(12)(u) : 500 }); assert.match((await answer({ location: 'Adelaide' }, T0)).detail.peak_gust_basis, /^estimated/);
+});
+
+test('long windows read at most 12 hours of gusts, states 5 per town', async () => {
+  let seen = web({ [MET]: met(), nomads: gusts(8) }); await answer({ location: 'Adelaide', window_hours: '240' }, T0); assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 12);
+  seen = web({ [MET]: met(), nomads: gusts(8) }); await answer({ location: 'Queensland' }, T0); assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 20);
+  seen = web({ [MET]: met(), nomads: gusts(8) }); await answer({ location: 'Adelaide', window_hours: '1' }, T0); assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 1);
 });

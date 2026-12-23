@@ -6,6 +6,9 @@
     "api/storm-grid.js": {
       "maxDuration": 30,
       "includeFiles": "lib/**"
+    },
+    "api/gfs-gust.js": {
+      "maxDuration": 15
     }
   }
 }

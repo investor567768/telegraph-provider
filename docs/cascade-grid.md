@@ -185,7 +185,7 @@ LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_sco
 - Near does not mean damaged. `supply_lost` is always `null` here; `follow_up` links to `/api/aemo-events` for that.
 - Fires never change the storm score.
 - `count: null` means the fires could not be read or are not covered. Only `0` means none are listed.
-- `peak_gust_basis` says whether the gust is a forecast or an estimate. MET Norway gives no gusts outside the Nordic area, so elsewhere, except in the US, its strongest 10-minute wind is multiplied by 1.66, the over-land factor in [Harper, Kepert and Ginger](https://ams.confex.com/ams/pdfpapers/138064.pdf). Thunderstorms and cyclones can gust harder.
+- `peak_gust_basis` says where the gust came from: the US National Weather Service in the United States, MET Norway in the Nordic area, and NOAA's Global Forecast System (GFS) everywhere else, blended from the four grid points around the place. It reads every third hour, or the 12 windiest of those hours in long windows, so a short peak in between can be missed. If no gust forecast can be read, the gust is estimated as MET Norway's strongest 10-minute wind times 1.52, the coastal factor in [Harper, Kepert and Ginger](https://ams.confex.com/ams/pdfpapers/138064.pdf), and labelled so.
 - Official storm warnings are read for the United States only.
 
 **Corrections to the power data:** the source still lists Liddell (closed 28 April 2023) and Wallerawang C as operating, two aluminium smelters as power stations, and the wrong energy source for Crudine Ridge and White Rock Solar. `tools/build-storm-data.py` fixes these when it builds `lib/nsw-grid.json`.
@@ -195,7 +195,7 @@ LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_sco
 - Prices: Australian Energy Market Operator (AEMO), NEMweb. AEMO material may be used with attribution.
 - Industry use: Australian Energy Statistics 2026, Table F, Department of Climate Change, Energy, the Environment and Water.
 - Exchange rates: European Central Bank reference rates.
-- Weather forecast: [MET Norway](https://api.met.no/), CC BY 4.0, commercial use allowed with credit. US gusts and alerts: US National Weather Service.
+- Weather forecast: [MET Norway](https://api.met.no/), CC BY 4.0, commercial use allowed with credit. US gusts and alerts: US National Weather Service. Gusts elsewhere: NOAA GFS, public domain.
 - Fires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
 - Power network: Geoscience Australia, Electricity Infrastructure (2026), CC BY 4.0, adapted; names and voltages partly from OpenStreetMap contributors.
 - Place names: GeoNames, CC BY 4.0, through the npm packages `all-the-cities` and `cities.json`.

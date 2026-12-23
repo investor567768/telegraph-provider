@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readCell, corner } from './gfs-gust.js';
 import { findPlace, norm, km, AU_STATE } from '../lib/places.js';
 
 // Storm risk for any place on earth (STORM_ALERT_GENERAL), and in New South Wales what stands in the way:
@@ -6,6 +7,7 @@ import { findPlace, norm, km, AU_STATE } from '../lib/places.js';
 //
 // Evidence:
 //   Forecast: MET Norway Locationforecast 2.0, worldwide, CC BY 4.0 (commercial use allowed with credit).
+//   Gusts outside the US and the Nordic area: NOAA GFS, public domain (api/gfs-gust.js).
 //   US official alerts and gust forecast: US National Weather Service, public domain.
 //   Bushfires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
 //   Power network: Geoscience Australia Electricity Infrastructure 2026, CC BY 4.0 (lib/nsw-grid.json).
@@ -17,7 +19,7 @@ const UA = 'telegraph-provider/1.0 (+https://github.com/investor567768/telegraph
 const SITE = 'https://telegraph-provider.vercel.app';
 const RFS_FEED = 'https://www.rfs.nsw.gov.au/feeds/majorIncidents.json';
 const HOUR = 3600000;
-const GUST_FACTOR = 1.66; // 3-second gust over 10-minute mean, over land: Harper, Kepert and Ginger (WMO), Table 1
+const GUST_FACTOR = 1.52; // only when no gust forecast can be read. 3-second gust over 10-minute mean near a coast: Harper, Kepert and Ginger, Table 1 (1.66 inland, 1.38 over water)
 const FIRE_RADIUS_KM = 50, GRID_RADIUS_KM = 25;
 const iso = d => new Date(d).toISOString().replace('.000Z', 'Z');
 const r1 = x => x == null ? null : Math.round(x * 10) / 10;
@@ -79,6 +81,36 @@ function assess(fc, from, to) {
   let wettest = 0; for (const x of rain) wettest = Math.max(wettest, rain.filter(y => y.a >= x.a && y.b <= x.a + 24 * HOUR).reduce((s, y) => s + y.mm, 0));
   return { wind_kmh: wind * 3.6, wind_at: windAt, gust_kmh: gust == null ? null : gust * 3.6, rain_mm: total, wettest_24h_mm: wettest, thunder, coarse, until,
     updated: ((fc.properties || {}).meta || {}).updated_at || null };
+}
+
+/* ---------- gusts worldwide: NOAA GFS ---------- */
+
+const runId = t => iso(t).replace(/\D/g, '').slice(0, 10);
+// Which forecast hours to read: every three hours (hourly for short windows). When that is more than the limit,
+// the ones where MET Norway's wind is strongest, because that is when the peak gust is likely.
+function gustHours(run, from, to, fc, limit) {
+  const step = to - from <= 12 * HOUR ? 1 : 3, out = [];
+  for (let f = 0; f <= 384; f += (f >= 120 ? 3 : step)) { const t = run + f * HOUR; if (t >= from && t <= to) out.push(f); }
+  if (out.length <= limit) return out;
+  const ts = fc.properties.timeseries.map(x => ({ t: Date.parse(x.time), w: ((x.data.instant || {}).details || {}).wind_speed ?? 0 }));
+  const windAt = f => { const t = run + f * HOUR; let b = ts[0]; for (const x of ts) if (Math.abs(x.t - t) < Math.abs(b.t - t)) b = x; return b.w; };
+  return out.map(f => ({ f, w: windAt(f) })).sort((a, b) => b.w - a.w || a.f - b.f).slice(0, limit).map(x => x.f).sort((a, b) => a - b);
+}
+
+// Peak gust at the place, blended from the four grid points around it. Null when NOAA gives too little to rely on.
+async function gfsGust(pt, from, to, fc, limit) {
+  const cell = corner(pt.lat, pt.lon), x = (pt.lon - cell.lon0) / 0.25, y = (pt.lat - cell.lat0) / 0.25;
+  for (const lag of [5, 11]) { // a run is complete about five hours after its start time
+    const run = Math.floor((from - lag * HOUR) / (6 * HOUR)) * 6 * HOUR, hours = gustHours(run, from, to, fc, limit); if (!hours.length) return null;
+    const id = runId(run), url = `${SITE}/api/gfs-gust?run=${id}&lat=${cell.lat0}&lon=${cell.lon0}&f=${hours.join(',')}`;
+    let a = null;
+    try { a = process.env.VERCEL ? await getJson(url, { ttl: 6 * HOUR, what: 'NOAA', timeout: 10000 }) : await readCell(id, hours, cell); } catch { a = null; }
+    const got = a ? a.steps : []; if (got.length < Math.max(1, Math.ceil(hours.length * 0.75))) continue;
+    const kmh = got.map(s => 3.6 * ((s.ms[0] * (1 - x) + s.ms[1] * x) * (1 - y) + (s.ms[2] * (1 - x) + s.ms[3] * x) * y));
+    const top = kmh.indexOf(Math.max(...kmh));
+    return { kmh: kmh[top], at: run + got[top].hour * HOUR, read: got.length, asked: hours.length, run: iso(run) };
+  }
+  return null;
 }
 
 /* ---------- United States: official alerts and gust forecast ---------- */
@@ -249,7 +281,7 @@ function findLocality(raw) {
 
 function parseWindow(v) { if (v == null || v === '') return 24; const n = Number(String(v).replace(/\s*(h|hrs?|hours?)$/i, '')); if (!Number.isFinite(n)) throw new AnswerError(400, `window_hours "${v}" is not a number of hours.`); if (n < 1 || n > 240) throw new AnswerError(400, 'window_hours must be between 1 and 240.'); return Math.round(n); }
 
-async function onePoint(pt, from, to) {
+async function onePoint(pt, from, to, gustLimit) {
   const [fcR, usR] = await Promise.allSettled([forecast(pt), US.has(pt.cc) ? usOfficial(pt, from, to) : Promise.resolve(null)]);
   if (fcR.status === 'rejected') throw fcR.reason;
   const w = assess(fcR.value, from, to); if (!w) throw new AnswerError(502, 'MET Norway returned no forecast for that window.');
@@ -257,7 +289,11 @@ async function onePoint(pt, from, to) {
   let gust, basis;
   if (us && us.gust_kmh != null) { gust = Math.max(us.gust_kmh, w.wind_kmh); basis = 'forecast gust, US National Weather Service'; }
   else if (w.gust_kmh != null) { gust = w.gust_kmh; basis = 'forecast gust, MET Norway'; }
-  else { gust = w.wind_kmh * GUST_FACTOR; basis = `estimated: MET Norway gives no gusts outside the Nordic area, so its strongest 10-minute wind (${r1(w.wind_kmh)} km/h) is multiplied by ${GUST_FACTOR}, the published over-land gust factor`; }
+  else {
+    const g = await gfsGust(pt, from, to, fcR.value, gustLimit).catch(() => null);
+    if (g) { gust = Math.max(g.kmh, w.wind_kmh); basis = `forecast gust, NOAA GFS run of ${g.run}, strongest of ${g.read} forecast times` + (g.kmh < w.wind_kmh ? `; raised from ${r1(g.kmh)} km/h to MET Norway's strongest average wind, since a gust cannot be lower` : ''); }
+    else { gust = w.wind_kmh * GUST_FACTOR; basis = `estimated: no gust forecast could be read, so MET Norway's strongest 10-minute wind (${r1(w.wind_kmh)} km/h) is multiplied by ${GUST_FACTOR}. The true figure can be higher inland and lower on the coast`; }
+  }
   const alerts = us ? us.alerts : null;
   return { pt, w, gust, basis, alerts, usAsked: US.has(pt.cc), ...score({ gust, rain24: w.wettest_24h_mm, thunder: w.thunder, alerts }) };
 }
@@ -271,7 +307,7 @@ async function answer(params, now = Date.now()) {
   if (!place) throw new AnswerError(404, `Could not find "${raw}". Use a town with its state or country ("Miami, FL"), or coordinates ("25.76,-80.19"). Postcodes are not supported.`);
   const from = now, to = now + hours * HOUR;
 
-  const got = await Promise.allSettled(place.points.map(p => onePoint(p, from, to)));
+  const got = await Promise.allSettled(place.points.map(p => onePoint(p, from, to, place.points.length > 1 ? 5 : 12)));
   const ok = got.filter(x => x.status === 'fulfilled').map(x => x.value);
   if (!ok.length) throw got[0].reason;
   const top = ok.sort((a, b) => b.risk - a.risk || b.gust - a.gust)[0], { pt, w } = top;
@@ -334,12 +370,13 @@ async function answer(params, now = Date.now()) {
     follow_up: nsw ? { did_the_power_go_out: askEvents, what_did_it_cost: `${SITE}/api/aemo-exposure?node_or_zone=NSW1&window_hours=3` } : null,
     map,
     unknowns: [
-      ...(/^estimated/.test(top.basis) ? ['The gust is an estimate from average wind. Thunderstorms and cyclone cores can gust far harder than a worldwide forecast shows.'] : []),
+      ...(/^estimated/.test(top.basis) ? ['The gust is an estimate from average wind, because no gust forecast could be read.'] : []),
+      ...(/GFS|^estimated/.test(top.basis) ? ['Thunderstorms and cyclone cores can gust far harder than a worldwide forecast shows.'] : []),
       ...(covered < hours - 1 ? [`The forecast covers ${r1(covered)} of the ${hours} hours asked.`] : []),
       ...(nsw ? ['Whether any power asset is damaged or switched off: distance is not damage.', 'Low-voltage street wiring: the network data holds high-voltage assets (mostly 66 kV and up).'] : []),
     ],
-    sources: { forecast: 'https://api.met.no/weatherapi/locationforecast/2.0/documentation', ...(top.usAsked ? { us_alerts: 'https://api.weather.gov' } : {}), ...(nsw ? { fires: RFS_FEED, power_network: grid().source_url } : {}), places: 'https://www.geonames.org' },
-    attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '')
+    sources: { forecast: 'https://api.met.no/weatherapi/locationforecast/2.0/documentation', ...(top.usAsked ? { us_alerts: 'https://api.weather.gov' } : {}), ...(nsw ? { fires: RFS_FEED, power_network: grid().source_url } : {}), ...(/GFS/.test(top.basis) ? { gusts: 'https://nomads.ncep.noaa.gov' } : {}), places: 'https://www.geonames.org' },
+    attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '') + (/GFS/.test(top.basis) ? ' Gusts: NOAA GFS.' : '')
       + (nsw ? ' Fires: NSW Rural Fire Service (CC BY 4.0). Power network: Geoscience Australia (CC BY 4.0), with names and voltages from OpenStreetMap contributors; adapted: closed stations removed.' : ''),
     verdict: 'found',
     confidence: r2(Math.max(0.3, (/^estimated/.test(top.basis) ? 0.75 : 0.9) - (hours > 72 ? 0.15 : 0) - (place.kind === 'region' ? 0.1 : 0) - (top.usAsked && !top.alerts ? 0.15 : 0))),
@@ -357,7 +394,7 @@ export default async function handler(req, res) {
   res.setHeader('access-control-allow-origin', '*');
   try {
     const a = await answer(params);
-    const whole = (!a.official_alerts.source || a.official_alerts.checked) && (!a.power_network || a.nearby_fires.checked);
+    const whole = !/^estimated/.test(a.detail.peak_gust_basis) && (!a.official_alerts.source || a.official_alerts.checked) && (!a.power_network || a.nearby_fires.checked);
     res.setHeader('cache-control', whole ? 'public, s-maxage=120' : 'no-store');
     res.statusCode = 200; res.end(JSON.stringify(a));
   } catch (e) {
@@ -366,4 +403,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };
+export { answer, assess, gustHours, gfsGust, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };
