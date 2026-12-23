@@ -8,14 +8,44 @@
 
 A Telegraph miner for `GRID_POWER_PRICE_GENERAL` that answers wholesale electricity prices for **three US grid operators (CAISO, NYISO and MISO)** straight from each operator's own public price file. It never estimates: when it cannot answer, it says why.
 
-## Part 2: Australian grid intelligence for Telegraph Cascade
+> **Part 2 judges:** everything new is in the [Part 2](#part-2-17-dec-2026-to-1-jan-2027) section right below. The rest of this page is Part 1 work, kept for context and not submitted again.
 
-Two keyless endpoints that tie a physical event on Australia's power grid to its economic
-consequences: the AEMO price at any 5-minute interval (Miner #6895, `GRID_POWER_PRICE_GENERAL`),
-and how far prices moved above normal over a window plus the extra cost that puts on each
-industry in that state. Real example: Victoria, 22 Dec 2026 07:00-10:00 UTC, average A$391/MWh
-against a normal A$111, about A$5.0 million across all electricity used in the state.
-Full docs, inputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md).
+## Part 2 (17 Dec 2026 to 1 Jan 2027)
+
+Australian grid intelligence, built for Telegraph Cascade. It connects a physical event on Australia's
+power grid to its economic consequences. New data, new questions and new code: nothing here wraps a
+Part 1 miner. It shares this repo and website with Part 1, and each miner has its own endpoint.
+
+| New in Part 2 | Question it answers | Intent and registration | Status on 23 Dec 2026 | Try it | Code |
+|---|---|---|---|---|---|
+| **AEMO grid price** | What was the 5-minute wholesale price in this Australian region? | `GRID_POWER_PRICE_GENERAL`, **#6895**, [miner-aemo.yaml](miner-aemo.yaml) | Registered, waiting for its first evaluation | [Victoria now](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | [aemo-price.js](api/aemo-price.js) |
+| **Grid price shock** | How far did the price move from normal, and what does that cost each industry in the state? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec evening](https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&window_hours=3) | [aemo-exposure.js](api/aemo-exposure.js) |
+| **Grid supply events** | Did AEMO report that power was actually lost, and for how long? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec](https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&interval_start=2026-12-22T00:00:00Z&window_hours=24) | [aemo-events.js](api/aemo-events.js) |
+
+**Try it in 60 seconds, no key or wallet:**
+
+1. Open the [Australian grid page](https://telegraph-provider.vercel.app/#aemo).
+2. Under "Price shock", click **Victoria, 22 Dec evening spike**. The price averaged A$391/MWh against a normal A$111, which is about A$5.0 million across all electricity used in the state over 3 hours.
+3. Under "Did the power actually go out?", click **Victoria, 22 Dec**. AEMO reported no grid-level loss of supply, so the price spike was not a blackout.
+
+**What we do not claim:** no ranking, earnings or passed evaluation for these miners yet. The price shock is the
+size of the move at spot prices, not what any business paid. Supply events cover what AEMO reports, not local
+faults in one suburb. AEMO has reported no lost supply in the windows we tried, so the "power lost" path is
+tested only with a notice we wrote ourselves, labelled as synthetic in [the test](test/aemo-events.test.js).
+
+**Built with other builders:** Go Hard Sensei reviewed the output for his contract cost miner (#7040). On his
+suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the
+share of the region affected.
+
+**Also done in Part 2:** the daily accuracy check of the Part 1 grid miner was repaired on 18 Dec (upkeep, not
+new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
+[evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
+
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (86 tests, offline).
+
+---
+
+# Part 1
 
 ## How this entry answers the judging rubric (Miners / Providers, 100 points)
 
@@ -39,7 +69,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (72 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (86 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

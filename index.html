@@ -159,6 +159,15 @@
   nav.navlinks button small { color:inherit; opacity:.7; font:500 .78rem 'Geist Mono',monospace; }
   @media (max-width:640px){ nav.navlinks { right:16px; left:auto; flex:none; order:0; } .bar .in { flex-wrap:nowrap; height:60px; padding-top:0; padding-bottom:0; } }
 
+  #aemo-shock, #aemo-out, #af { scroll-margin-top:90px; }
+  .p2 { margin-top:34px; }
+  .p2 h2 { margin-bottom:6px; }
+  .p2row { display:grid; grid-template-columns:minmax(0,14rem) minmax(0,1fr) auto; gap:4px 18px; align-items:baseline; padding:14px 0; border-top:1px solid var(--line); color:var(--text); text-decoration:none; }
+  .p2row:hover b { color:var(--accent); }
+  .p2row span { color:var(--muted); }
+  .p2row em { font-style:normal; font-size:.88rem; color:var(--muted); }
+  @media (max-width:640px){ .p2row { grid-template-columns:1fr; } }
+
   /* scroll reveal */
   .js .rev { opacity:0; transform:translateY(22px); transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d,0ms); }
   .js .rev.in { opacity:1; transform:none; }
@@ -170,7 +179,7 @@
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
   <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
-  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="aemo">Australian grid <small>new</small></button></nav>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="aemo">Australian grid <small>new, #6895</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
@@ -178,7 +187,7 @@
   <header class="hero" data-view="home">
     <h1>Answers straight from the source, not from a guess.</h1>
     <p class="lede">Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The numbers below are being read from them as you open this page.</p>
-    <div class="board" aria-label="Live answers from the three miners">
+    <div class="board" aria-label="Live answers from four miners">
       <a class="read load" href="#grid" id="rg">
         <div class="rt"><span class="dot"></span><span>Grid power price</span></div>
         <div class="rv" data-v>…</div>
@@ -205,10 +214,17 @@
         <div class="rv" data-v>…</div>
         <div class="ru" data-u>asking AEMO</div>
         <div class="rs" data-s>Victoria, latest 5 minutes</div>
-        <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · AEMO NEM · registration pending</div>
+        <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · AEMO NEM · registration #6895</div>
       </a>
     </div>
-    <p class="regline">The first three are registered and live on the Telegraph testnet; the Australian grid miner is new for Season II Part 2. Every answer carries its source, so it can be checked by hand. Open a page in the menu to ask your own question.</p>
+    <p class="regline">The first three are live on the Telegraph testnet from Season II Part 1. The Australian grid miner is registered and waiting for its first evaluation. Every answer carries its source, so it can be checked by hand.</p>
+    <section class="p2" aria-labelledby="p2h">
+      <h2 id="p2h">New in Part 2: Australia's power grid</h2>
+      <p class="muted">When something hits the grid, these three answer what it cost and whether the lights went out.</p>
+      <a class="p2row" href="#aemo" data-to="af"><b>What was the price?</b><span>Any 5-minute price, from the market operator's own files</span><em>#6895</em></a>
+      <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>live, not registered yet</em></a>
+      <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>live, not registered yet</em></a>
+    </section>
   </header>
 
   <section class="block" data-view="grid" id="grid">
@@ -301,7 +317,7 @@
     <h2>Australian grid: prices, price shocks and outages</h2>
     <p class="muted">Three free, keyless endpoints for Telegraph Cascade that tie a physical event on Australia's power grid to its economic consequences. Jump to <a href="#aemo-shock" class="jump">the price shock</a> or <a href="#aemo-out" class="jump">whether the power went out</a>. Docs: <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">cascade-grid.md</a>.</p>
     <h3>Grid price at one interval</h3>
-    <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>AEMO NEM</span><span>registration pending</span></div>
+    <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>AEMO NEM</span><span>registration #6895</span><span>waiting for evaluation</span></div>
     <p class="muted">The official 5-minute wholesale electricity price for any region of Australia's National Electricity Market, read from AEMO's own dispatch files. Latest interval or any interval in about the last 12 months. Answered in USD per MWh as the Intent asks, with the original AUD price, the European Central Bank rate used and whether AEMO has made the price firm. Data: Australian Energy Market Operator (AEMO).</p>
     <div class="card">
       <div class="chips">
@@ -583,6 +599,10 @@
   document.getElementById('of').addEventListener('submit', e => { e.preventDefault(); runOut(); });
   document.querySelectorAll('.chip[data-ev]').forEach(b => b.addEventListener('click', () => { const [r, t, h] = b.dataset.ev.split('|'); orr.value = r; ot.value = t; oh.value = h; runOut(); }));
   document.querySelectorAll('a.jump').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); }));
+  document.querySelectorAll('.p2row').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); document.querySelector('#nav [data-go="aemo"]').click();
+    document.getElementById(a.dataset.to).scrollIntoView();
+  }));
   /* live readouts in the hero: the same public endpoints as the try-it boxes */
   (function () {
     const BASE = 'https://telegraph-provider.vercel.app/api/';
