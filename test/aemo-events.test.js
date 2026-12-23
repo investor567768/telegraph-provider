@@ -79,7 +79,7 @@ test('a reported loss of supply gives an outage length from AEMO\'s own restorat
   assert.equal(a.supply_lost, true); assert.equal(a.load_lost_mw, 120);
   assert.equal(a.events[0].event_time_utc, '2026-12-12T09:05:00Z');
   assert.equal(a.outage_hours, 3.5); assert.equal(a.lasts_hours, 3.5); // 19:05 to 22:35 NEM time
-  assert.match(a.cause, /not known/);
+  assert.match(a.cause, /not known/); assert.equal(a.site_affected, null); // region-wide, never a named site
 });
 
 test('a quiet region says so, and windows before AEMO\'s kept notices are refused', async () => {

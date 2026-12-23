@@ -187,9 +187,9 @@ async function answer(params) {
     node_or_zone: region,
     region: region,
     start_utc: iso(start),
-    supply_lost: false,
+    supply_lost: null,
     outage_hours: null,
-    outage_note: 'This answer measures prices only. A price spike is not a blackout: supply_lost stays false and outage_hours stays null because nothing here shows that power was cut. Do not use window.hours as an outage length.',
+    outage_note: 'This answer measures prices only, so it cannot say whether power was cut: supply_lost and outage_hours stay null (unknown, not "the power stayed on"). A price spike is not a blackout; do not use window.hours as an outage length. For whether AEMO reported lost supply, ask /api/aemo-events with the same region and window.',
     market: `AEMO NEM real-time 5-minute regional price, average over the window`,
     interval_start: iso(start),
     currency: 'USD',
@@ -236,4 +236,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, tradingDay, dregion };
+export { answer, tradingDay, dregion, dayPrices, dailyListing, nemStamp };

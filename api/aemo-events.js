@@ -1,4 +1,5 @@
 import { resolveRegion, AnswerError, get, REGION_NAMES } from './aemo-price.js';
+import { dayPrices, dailyListing, nemStamp, tradingDay } from './aemo-exposure.js';
 
 // Australian grid supply events: was power actually lost on the NEM grid in this region and window?
 //
@@ -128,6 +129,21 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// Regional demand in the 5-minute interval of the event, to say how much of the region the lost load was.
+// Best effort: settled daily files only (not the current market day); null when not available.
+async function regionShare(region, at, loadMw) {
+  if (!at || !(loadMw > 0)) return null;
+  try {
+    const end = new Date(Math.ceil(at.getTime() / 300000) * 300000);
+    const day = await dayPrices(tradingDay(end), region, await dailyListing());
+    const row = day && day.rows.get(nemStamp(end));
+    if (!row || !(row.demand > 0)) return null;
+    return { region_demand_mw: Math.round(row.demand), load_lost_pct_of_region: r2(100 * loadMw / (row.demand + loadMw)),
+      basis: `Lost load against regional demand in the 5-minute interval ending ${iso(end)} (AEMO PUBLIC_PRICES, TOTALDEMAND, plus the lost load).`,
+      source_url: day.url };
+  } catch (e) { return null; }
+}
+
 async function answer(params) {
   const region = resolveRegion(params.node_or_zone || params.region);
   const start = parseStart(params.interval_start || params.window_start);
@@ -176,6 +192,7 @@ async function answer(params) {
   }).filter(e => e.event_time_utc && new Date(e.event_time_utc) >= start && new Date(e.event_time_utc) < end)
     .sort((a, b) => a.event_time_utc.localeCompare(b.event_time_utc));
 
+  for (const e of events) if (e.supply_lost === true) e.region_share = await regionShare(region, new Date(e.event_time_utc), e.load_mw);
   const lostEvents = events.filter(e => e.supply_lost === true);
   const supply_lost = lostEvents.length ? true : events.some(e => e.supply_lost === null) ? null : false;
   const knownOutages = lostEvents.map(e => e.outage_hours).filter(x => x != null);
@@ -198,6 +215,9 @@ async function answer(params) {
     supply_lost, outage_hours, lasts_hours: outage_hours,
     load_lost_mw: lostEvents.length ? (lostEvents.map(e => e.load_mw).filter(x => x != null).reduce((a, b) => a + b, 0) || null) : (supply_lost === false ? 0 : null),
     cause: first ? first.cause : null,
+    load_lost_pct_of_region: first && first.region_share ? first.region_share.load_lost_pct_of_region : null,
+    site_affected: null,
+    site_note: 'These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as "if this site was affected".',
     source_url: first ? first.notices[0].url : BASE,
     events,
     scope: 'Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.',

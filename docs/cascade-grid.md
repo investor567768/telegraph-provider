@@ -35,7 +35,7 @@ GET /api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&win
   "node_or_zone": "VIC1",
   "region": "VIC1",
   "start_utc": "2026-12-22T07:00:00Z",
-  "supply_lost": false,
+  "supply_lost": null,
   "outage_hours": null,
   "window": { "start": "2026-12-22T07:00:00Z", "end": "2026-12-22T10:00:00Z", "hours": 3,
               "intervals_expected": 36, "intervals_found": 36, "coverage_pct": 100 },
@@ -90,8 +90,9 @@ industries outside the power sector, and every AEMO file it read in `sources.pri
 
 - **This is the value of the price move at spot prices, not what anyone paid.** Most buyers are on
   fixed contracts or hedges. Show it as "size of the price shock", never as a loss.
-- **A price spike is not a blackout.** `supply_lost` is always `false` and `outage_hours` is
-  always `null` here. Never feed `window.hours` into an outage or SLA calculation.
+- **A price spike is not a blackout.** `supply_lost` and `outage_hours` are always `null` here
+  (unknown, not "the power stayed on"). Never feed `window.hours` into an outage or SLA
+  calculation; ask `/api/aemo-events` for that.
 - **Sector, not company.** It says how exposed Victorian food manufacturing is, not Woolworths.
 - `confidence` equals the share of 5-minute intervals found. Below 1 means some prices were missing.
 
@@ -123,6 +124,8 @@ Main fields (made for contract and SLA calculators):
 | `supply_lost` | `true` if AEMO reported load shedding or disconnection of load; `false` if AEMO reported none; `null` if a notice exists but does not say |
 | `outage_hours` / `lasts_hours` | From the event to AEMO's stated restoration of supply. `null` when AEMO does not state it (never guessed) |
 | `load_lost_mw` | Megawatts of load AEMO said were lost |
+| `load_lost_pct_of_region` | That load as a share of the region's demand in the same 5-minute interval (AEMO TOTALDEMAND); `null` for the current market day |
+| `site_affected` | Always `null`: AEMO does not say which sites lost power. Show region-wide losses as "if this site was affected" |
 | `region`, `start_utc`, `cause`, `source_url` | As named; `source_url` is the AEMO notice itself |
 | `events[]` | Each grid event with its notices, AEMO's own sentence about supply (`aemo_says`), event time, line or unit restoration time |
 
@@ -150,5 +153,5 @@ Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
 
 `npm test` runs offline against saved AEMO and ECB files: region names, NEM time (UTC+10,
 interval-end stamps, market day 04:05 to 04:00), the baseline, sectors adding up to the state
-total, the power sector left out of the largest-users list, `supply_lost` staying false on the price
+total, the power sector left out of the largest-users list, `supply_lost` staying null on the price
 endpoint, and AEMO notice wording read correctly (real wording for no loss; a labelled synthetic notice for a loss).
