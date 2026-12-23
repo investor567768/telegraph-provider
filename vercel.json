@@ -1,5 +1,11 @@
 {
   "functions": {
-    "api/aemo-exposure.js": { "maxDuration": 60 }
+    "api/aemo-exposure.js": {
+      "maxDuration": 60
+    },
+    "api/storm-grid.js": {
+      "maxDuration": 30,
+      "includeFiles": "lib/**"
+    }
   }
 }

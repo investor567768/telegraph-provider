@@ -21,23 +21,28 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 | **AEMO grid price** | What was the 5-minute wholesale price in this Australian region? | `GRID_POWER_PRICE_GENERAL`, **#6895**, [miner-aemo.yaml](miner-aemo.yaml) | Registered, waiting for its first evaluation. Telegraph's question for this Intent is about California, so questions naming CAISO, NYISO or MISO are answered too, with the code of our Part 1 miner #6129; that part is reuse, not new work | [Victoria now](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | [aemo-price.js](api/aemo-price.js) |
 | **Grid price shock** | How far did the price move from normal, and what does that cost each industry in the state? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec evening](https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&window_hours=3) | [aemo-exposure.js](api/aemo-exposure.js) |
 | **Grid supply events** | Did AEMO report that power was actually lost, and for how long? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec](https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&interval_start=2026-12-22T00:00:00Z&window_hours=24) | [aemo-events.js](api/aemo-events.js) |
+| **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | Planned for `STORM_ALERT_GENERAL`. Not registered yet | Live, free, no key | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
 
 **Try it in 60 seconds, no key or wallet:**
 
 1. Open the [Australian grid page](https://telegraph-provider.vercel.app/#aemo).
 2. Under "Price shock", click **Victoria, 22 Dec evening spike**. The price averaged A$391/MWh against a normal A$111, which is about A$5.0 million across all electricity used in the state over 3 hours.
 3. Under "Did the power actually go out?", click **Victoria, 22 Dec**. AEMO reported no grid-level loss of supply, so the price spike was not a blackout.
+4. Under "Storm, fire and the power grid", click **Gilgandra NSW** for the storm risk, the live fires listed nearby and how far each one is from the closest power line.
 
 **What we do not claim:** no ranking, earnings or passed evaluation for these miners yet. The price shock is the
 size of the move at spot prices, not what any business paid. Supply events cover what AEMO reports, not local
 faults in one suburb. An outage length is given only when AEMO says when supply came back. No real notice has done that
 yet, so that step is tested only with a notice we wrote ourselves, labelled as synthetic in [the test](test/aemo-events.test.js).
+The storm answer says what is near, never what is damaged. Outside the United States and the Nordic area its wind gust is an estimate
+from average wind, and is labelled so. Fires and the power network cover New South Wales only.
 
 **Built with other builders:** Anthony's [Cascade Desk](https://countersign.ink/cascade.html) reads the price shock endpoint live and shows it
 beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/countersign-miners/commits)). On his suggestion it
 now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly.
 Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4)
-to her project AdversarialEval, open on 23 Dec. That project is hers; our part is the card. Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
+to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on
+[her Cascade page](https://adversarialeval.vercel.app/cascade). That project is hers; our part is the card. Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
 for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia:
 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice
 could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the
@@ -47,7 +52,7 @@ share of the region affected.
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (98 tests, offline).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (119 tests, offline).
 
 ---
 
@@ -75,7 +80,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (98 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (119 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

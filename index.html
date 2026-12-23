@@ -220,7 +220,8 @@
     <p class="regline">The first three are live on the Telegraph testnet from Season II Part 1. The Australian grid miner is registered and waiting for its first evaluation. Every answer carries its source, so it can be checked by hand.</p>
     <section class="p2" aria-labelledby="p2h">
       <h2 id="p2h">New in Part 2: Australia's power grid</h2>
-      <p class="muted">When something hits the grid, these three answer what it cost and whether the lights went out.</p>
+      <p class="muted">When something hits the grid, the first of these shows what is coming and the others answer what it cost and whether the lights went out.</p>
+      <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storm risk anywhere, plus live fires and the power lines near them in New South Wales</span><em>new, not registered yet</em></a>
       <a class="p2row" href="#aemo" data-to="af"><b>What was the price?</b><span>Any 5-minute price, from the market operator's own files</span><em>#6895</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>live, not registered yet</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>live, not registered yet</em></a>
@@ -315,7 +316,26 @@
 
   <section class="block" data-view="aemo" id="aemo">
     <h2>Australian grid: prices, price shocks and outages</h2>
-    <p class="muted">Three free, keyless endpoints for Telegraph Cascade that tie a physical event on Australia's power grid to its economic consequences. Jump to <a href="#aemo-shock" class="jump">the price shock</a> or <a href="#aemo-out" class="jump">whether the power went out</a>. Docs: <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">cascade-grid.md</a>.</p>
+    <p class="muted">Four free, keyless endpoints for Telegraph Cascade that tie a physical event on Australia's power grid to its economic consequences. Jump to <a href="#aemo-shock" class="jump">the price shock</a> or <a href="#aemo-out" class="jump">whether the power went out</a>. Docs: <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">cascade-grid.md</a>.</p>
+    <h3 id="storm">Storm, fire and the power grid</h3>
+    <div class="tag"><b>STORM_ALERT_GENERAL</b><span>worldwide forecast</span><span>NSW fires and power network</span><span>not registered yet</span></div>
+    <p class="muted">Storm risk for any town on earth, from 1 hour to 10 days ahead. In New South Wales it also reads the Rural Fire Service's live incidents and measures how far each fire is from the nearest high-voltage line, substation and power station.</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-st="Gilgandra NSW|24">Gilgandra NSW</button>
+        <button class="chip" data-st="Bayswater power station|48">Bayswater power station</button>
+        <button class="chip" data-st="Miami, FL|24">Miami, Florida</button>
+        <button class="chip" data-st="Cairns, Queensland|72">Cairns, 3 days</button>
+      </div>
+      <form id="sf" class="form-route">
+        <input id="sl" value="Gilgandra NSW" aria-label="Town, power station or coordinates">
+        <input id="sh" value="24" inputmode="numeric" aria-label="Hours ahead, 1 to 240" style="max-width:90px">
+        <button class="go" id="sgo">Check the risk</button>
+      </form>
+      <div class="out" id="sout" aria-live="polite"><span class="muted">Pick an example above, or type a town, a New South Wales power station, or coordinates such as -31.39,148.52. The number is hours ahead.</span></div>
+      <p class="note"><b>Not covered:</b> damage. A fire close to a line has not necessarily touched it, so the answer gives distances and the official alert level only. Fires and the power network are New South Wales only for now.</p>
+    </div>
+
     <h3>Grid price at one interval</h3>
     <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>AEMO NEM</span><span>registration #6895</span><span>waiting for evaluation</span></div>
     <p class="muted">The official 5-minute wholesale electricity price for any region of Australia's National Electricity Market, read from AEMO's own dispatch files. Latest interval or any interval in about the last 12 months. Answered in USD per MWh as the Intent asks, with the original AUD price, the European Central Bank rate used and whether AEMO has made the price firm. Data: Australian Energy Market Operator (AEMO).</p>
@@ -387,6 +407,7 @@
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1</code><button class="copy" type="button" id="copyEp5">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&amp;interval_start=2026-12-22T07:00:00Z&amp;window_hours=3</code></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&amp;interval_start=2026-12-22T00:00:00Z&amp;window_hours=24</code></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&amp;window_hours=24</code></div>
     <p>Built by Chrysolite for Telegraph Hackathon Season II, Miners track.</p>
   </footer>
 </main>
@@ -556,7 +577,7 @@
     btn.disabled = true; out.innerHTML = '<span class="muted">' + wait + '</span>';
     const c = new AbortController(), t = setTimeout(() => c.abort(), 65000);
     try { const r = await fetch(GAPI + path, { signal: c.signal }); const j = await r.json(); return { ok: r.ok, j }; }
-    catch (e) { out.innerHTML = '<span class="err">No answer in time. AEMO may be slow; try again (the second try is faster).</span>'; return null; }
+    catch (e) { out.innerHTML = '<span class="err">No answer in time. The source may be slow; try again (the second try is faster).</span>'; return null; }
     finally { clearTimeout(t); btn.disabled = false; }
   }
   const rawj = j => `<details><summary>Raw answer</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
@@ -580,6 +601,31 @@
   }
   document.getElementById('xf').addEventListener('submit', e => { e.preventDefault(); runShock(); });
   document.querySelectorAll('.chip[data-x]').forEach(b => b.addEventListener('click', () => { const [r, t, h] = b.dataset.x.split('|'); xr.value = r; xt.value = t; xh.value = h; runShock(); }));
+
+  /* Storm, fire and the power grid (storm-grid) */
+  const sl = document.getElementById('sl'), sh = document.getElementById('sh'), sout = document.getElementById('sout'), sgo = document.getElementById('sgo');
+  const kmf = n => (n < 1 ? Math.round(n * 1000) + ' m' : n + ' km');
+  const assetf = a => `${esc(a.name)} ${esc(a.kind)} (${a.kind === 'power station' ? esc(String(a.fuel).toLowerCase()) + (a.capacity_mw ? ', ' + esc(a.capacity_mw) + ' MW' : '') : (a.voltage_kv ? esc(a.voltage_kv) + ' kV' : 'voltage not listed') + (a.laid === 'underground' ? ', underground' : '')})`;
+  async function runStorm() {
+    const res = await askG('storm-grid?' + new URLSearchParams({ location: sl.value.trim(), window_hours: sh.value.trim() }), sout, sgo, 'Reading the forecast and live incidents…'); if (!res) return;
+    const j = res.j;
+    if (!res.ok) { sout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>` + rawj(j); return; }
+    const d = j.detail, f = j.nearby_fires, n = j.power_network, al = j.official_alerts;
+    const cls = /HIGH|SEVERE/.test(j.risk_level) ? ' lost' : j.risk_level === 'LOW' ? ' ok' : '';
+    const fires = !n ? '' : !f.checked ? `<div class="bd">The fire service's list could not be read just now, so nearby fires are unknown.</div>`
+      : !f.count ? `<div class="bd">No fire listed within ${esc(f.radius_km)} km.</div>`
+      : `<div class="bd"><b>${esc(f.count)} fire${f.count > 1 ? 's' : ''} listed within ${esc(f.radius_km)} km</b></div><ul>` + f.list.map(x => `<li><b>${esc(x.name)}</b>, ${esc(kmf(x.distance_km))} away. Alert level: ${esc(x.alert_level)}. ${esc(x.status || 'Status not stated')}, ${esc(x.size || 'size not stated')}.${x.nearest_power_assets.length ? ' Closest to the fire: ' + x.nearest_power_assets.map(a => assetf(a) + ' at ' + esc(kmf(a.distance_km))).join('; ') + '.' : ''}</li>`).join('') + '</ul>';
+    const net = n ? `<div class="bd">Within ${esc(n.radius_km)} km: ${esc(n.power_stations)} power station${n.power_stations === 1 ? '' : 's'}${n.generation_mw_listed ? ' (' + Math.round(n.generation_mw_listed).toLocaleString('en-AU') + ' MW listed)' : ''}, ${esc(n.substations)} substation${n.substations === 1 ? '' : 's'}, ${esc(n.power_lines)} high-voltage line${n.power_lines === 1 ? '' : 's'}.</div>` : '';
+    const alerts = al.list.length ? `<ul>${al.list.map(a => `<li><b>${esc(a.event)}</b>, ${esc(a.issued_by)}</li>`).join('')}</ul>` : '';
+    sout.innerHTML = `<div class="status${cls}">${esc(j.risk_level)} storm risk (${esc(j.risk_score)} of 1)</div>`
+      + `<div class="muted">${esc(j.matched.place)}, next ${esc(sh.value.trim() || 24)} hours</div>`
+      + `<div class="bd">Strongest gust ${esc(Math.round(j.peak_gust_kmh))} km/h${/^estimated/.test(d.peak_gust_basis) ? ' (estimated from average wind)' : ''}, ${esc(j.precipitation_mm)} mm of rain${d.thunderstorms_forecast ? ', thunderstorms forecast' : ''}.</div>`
+      + alerts + fires + net
+      + (j.matched.other_places_with_this_name.length ? `<div class="muted">Other places with this name: ${j.matched.other_places_with_this_name.map(esc).join('; ')}. Add the state or country to pick one.</div>` : '')
+      + `<ul class="muted">${j.unknowns.map(u => `<li>${esc(u)}</li>`).join('')}</ul><div class="muted">${esc(j.attribution)}</div>` + rawj(j);
+  }
+  document.getElementById('sf').addEventListener('submit', e => { e.preventDefault(); runStorm(); });
+  document.querySelectorAll('.chip[data-st]').forEach(b => b.addEventListener('click', () => { const [l, h] = b.dataset.st.split('|'); sl.value = l; sh.value = h; runStorm(); }));
 
   const orr = document.getElementById('or'), ot = document.getElementById('ot'), oh = document.getElementById('oh');
   const oout = document.getElementById('oout'), ogo = document.getElementById('ogo');
@@ -648,7 +694,7 @@
       btns.forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
       window.scrollTo(0, 0);
     }
-    function fromHash() { show(location.hash.replace('#', '')); }
+    function fromHash() { const h = location.hash.replace('#', ''); if (h === 'storm') { show('aemo'); document.getElementById('storm').scrollIntoView(); } else show(h); }
     btns.forEach(b => b.addEventListener('click', () => { const v = b.dataset.go; history.pushState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); show(v); }));
     document.querySelectorAll('a.read').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const v = a.getAttribute('href').slice(1); history.pushState(null, '', '#' + v); show(v); }));
     window.addEventListener('popstate', fromHash);

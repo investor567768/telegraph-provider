@@ -1,6 +1,6 @@
 # Australian grid intelligence for Telegraph Cascade
 
-Two keyless endpoints that connect a physical event on the Australian power grid to its economic
+Keyless endpoints that connect a physical event on the Australian power grid to its economic
 consequences: what the price did, and which industries in that state carry the cost.
 Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackathon Season II Part 2.
 
@@ -9,6 +9,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 | `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (pending evaluation) |
 | `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
+| `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Live; planned for `STORM_ALERT_GENERAL` |
 
 Base URL: `https://telegraph-provider.vercel.app`. No key, no sign-in. CORS open.
 
@@ -159,11 +160,45 @@ The Intent covers power grids anywhere, so a question that names a US grid (CAIS
 operator's own file with the same code as our US miner #6129, and `answered_with` says so. The new work here is Australia.
 The exposure and events endpoints stay Australia-only.
 
+## Storm, fire and the power grid: `/api/storm-grid`
+
+| Input | Required | Notes |
+|---|---|---|
+| `location` | yes | A town with its state or country (`Miami, FL`), a state (`Florida`), a New South Wales power station or substation (`Bayswater power station`), or coordinates (`-31.39,148.52`) |
+| `window_hours` | no | 1 to 240, default 24 |
+
+Try it: `https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24`
+
+**Storm fields, for any place:** `risk_score` (0 to 1), `risk_level`, `peak_gust_kmh`, `precipitation_mm`, `window`.
+Wind, rain and thunder are each scored 0 to 1 and combined as `1 - (1-wind)(1-rain)(1-thunder)`. Gusts of 90 km/h score 0.5 and
+125 km/h score 0.75: the Bureau of Meteorology calls these damaging and destructive. An official US storm alert sets a floor.
+LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_scored` shows the parts in every answer.
+
+**Fire and power fields, New South Wales and the ACT:**
+
+- `nearby_fires`: incidents the NSW Rural Fire Service lists within 50 km, with its own alert level and status. For the five closest, the nearest line, substation and power station within 25 km. Distances run from the mapped edge of the fire when the feed has one, otherwise from its marker; `measured_from` says which.
+- `power_network`: what stands within 25 km of the place.
+- `map`: the same as a graph, in the node and link format Anthony's desk reads.
+
+**Use it correctly**
+
+- Near does not mean damaged. `supply_lost` is always `null` here; `follow_up` links to `/api/aemo-events` for that.
+- Fires never change the storm score.
+- `count: null` means the fires could not be read or are not covered. Only `0` means none are listed.
+- `peak_gust_basis` says whether the gust is a forecast or an estimate. MET Norway gives no gusts outside the Nordic area, so elsewhere, except in the US, its strongest 10-minute wind is multiplied by 1.66, the over-land factor in [Harper, Kepert and Ginger](https://ams.confex.com/ams/pdfpapers/138064.pdf). Thunderstorms and cyclones can gust harder.
+- Official storm warnings are read for the United States only.
+
+**Corrections to the power data:** the source still lists Liddell (closed 28 April 2023) and Wallerawang C as operating, two aluminium smelters as power stations, and the wrong energy source for Crudine Ridge and White Rock Solar. `tools/build-storm-data.py` fixes these when it builds `lib/nsw-grid.json`.
+
 ## Sources and licence
 
 - Prices: Australian Energy Market Operator (AEMO), NEMweb. AEMO material may be used with attribution.
 - Industry use: Australian Energy Statistics 2026, Table F, Department of Climate Change, Energy, the Environment and Water.
 - Exchange rates: European Central Bank reference rates.
+- Weather forecast: [MET Norway](https://api.met.no/), CC BY 4.0, commercial use allowed with credit. US gusts and alerts: US National Weather Service.
+- Fires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
+- Power network: Geoscience Australia, Electricity Infrastructure (2026), CC BY 4.0, adapted; names and voltages partly from OpenStreetMap contributors.
+- Place names: GeoNames, CC BY 4.0, through the npm packages `all-the-cities` and `cities.json`.
 
 ## Tests
 
@@ -171,3 +206,4 @@ The exposure and events endpoints stay Australia-only.
 interval-end stamps, market day 04:05 to 04:00), the baseline, sectors adding up to the state
 total, the power sector left out of the largest-users list, `supply_lost` staying null on the price
 endpoint, and AEMO notice wording read correctly (real wording for no loss; a labelled synthetic notice for a loss).
+The storm endpoint is tested on made-up weather, with the marker of a real fire listed on 23 Dec 2026 (Armatree) and synthetic fire edges.

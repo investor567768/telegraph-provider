@@ -1,0 +1,369 @@
+import { readFileSync } from 'node:fs';
+import { findPlace, norm, km, AU_STATE } from '../lib/places.js';
+
+// Storm risk for any place on earth (STORM_ALERT_GENERAL), and in New South Wales what stands in the way:
+// live bushfires, and the power stations, substations and high-voltage lines near them.
+//
+// Evidence:
+//   Forecast: MET Norway Locationforecast 2.0, worldwide, CC BY 4.0 (commercial use allowed with credit).
+//   US official alerts and gust forecast: US National Weather Service, public domain.
+//   Bushfires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
+//   Power network: Geoscience Australia Electricity Infrastructure 2026, CC BY 4.0 (lib/nsw-grid.json).
+//   Place names: GeoNames, CC BY 4.0 (lib/places.tsv.br).
+//
+// What it does NOT claim: that any asset is damaged or will be, or that power is out. Distance is not damage.
+
+const UA = 'telegraph-provider/1.0 (+https://github.com/investor567768/telegraph-provider; memphisc404@gmail.com)';
+const SITE = 'https://telegraph-provider.vercel.app';
+const RFS_FEED = 'https://www.rfs.nsw.gov.au/feeds/majorIncidents.json';
+const HOUR = 3600000;
+const GUST_FACTOR = 1.66; // 3-second gust over 10-minute mean, over land: Harper, Kepert and Ginger (WMO), Table 1
+const FIRE_RADIUS_KM = 50, GRID_RADIUS_KM = 25;
+const iso = d => new Date(d).toISOString().replace('.000Z', 'Z');
+const r1 = x => x == null ? null : Math.round(x * 10) / 10;
+const r2 = x => x == null ? null : Math.round(x * 100) / 100;
+
+class AnswerError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+const cache = new Map();
+
+async function getJson(url, { ttl = 0, headers = {}, what, timeout = 9000 } = {}) {
+  const c = cache.get(url); if (c && Date.now() - c.at < ttl) return c.v;
+  let last;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeout) });
+      if (r.status === 404 || r.status === 400) throw Object.assign(new AnswerError(502, `${what} answered HTTP ${r.status}.`), { final: true });
+      if (!r.ok) throw new AnswerError(502, `${what} answered HTTP ${r.status}.`);
+      const v = JSON.parse(Buffer.from(await r.arrayBuffer()).toString('utf8').replace(/^\uFEFF/, ''));
+      if (cache.size > 400) cache.clear();
+      cache.set(url, { at: Date.now(), v }); return v;
+    } catch (e) { last = e; if (e.final) break; }
+  }
+  throw last instanceof AnswerError ? last : new AnswerError(502, `${what} could not be reached.`);
+}
+
+/* ---------- forecast ---------- */
+
+// MET Norway asks for at least three hours of caching outside the Nordic area. On Vercel the request goes through
+// /api/met-forecast, whose answers the edge keeps for three hours, so repeat questions do not reach MET again.
+async function forecast(pt) {
+  const q = `lat=${pt.lat.toFixed(2)}&lon=${pt.lon.toFixed(2)}`;
+  const o = { ttl: 3 * HOUR, what: 'MET Norway' };
+  if (process.env.VERCEL) { try { return await getJson(`${SITE}/api/met-forecast?${q}`, o); } catch { /* ask MET directly */ } }
+  return getJson(`https://api.met.no/weatherapi/locationforecast/2.0/complete?${q}`, o);
+}
+
+// Strongest wind, rain total, wettest 24 hours and thunder for a window. Hourly steps first, six-hour steps later on.
+function assess(fc, from, to) {
+  const ts = ((fc || {}).properties || {}).timeseries || [];
+  const rows = ts.map(x => ({ t: Date.parse(x.time), d: x.data })).filter(x => isFinite(x.t));
+  let wind = null, gust = null, windAt = null, until = null, thunder = false, coarse = false; const rain = [];
+  for (let i = 0; i < rows.length; i++) {
+    const { t, d } = rows[i], next = rows[i + 1] ? rows[i + 1].t : null;
+    const span = next ? next - t : (d.next_6_hours ? 6 * HOUR : HOUR);
+    if (t + span <= from || t >= to) continue;
+    const det = (d.instant || {}).details || {};
+    if (det.wind_speed != null && (wind == null || det.wind_speed > wind)) { wind = det.wind_speed; windAt = t; }
+    if (det.wind_speed_of_gust != null) gust = Math.max(gust ?? 0, det.wind_speed_of_gust);
+    const block = span <= HOUR ? d.next_1_hours : d.next_6_hours;
+    if (span > HOUR) coarse = true;
+    if (!block) continue;
+    if (/thunder/.test((block.summary || {}).symbol_code || '')) thunder = true;
+    const mm = (block.details || {}).precipitation_amount;
+    const a = Math.max(t, from), b = Math.min(t + span, to);
+    if (mm != null) rain.push({ a, b, mm: mm * (b - a) / span });
+    until = Math.max(until ?? 0, b);
+  }
+  if (wind == null) return null;
+  const total = rain.reduce((s, x) => s + x.mm, 0);
+  let wettest = 0; for (const x of rain) wettest = Math.max(wettest, rain.filter(y => y.a >= x.a && y.b <= x.a + 24 * HOUR).reduce((s, y) => s + y.mm, 0));
+  return { wind_kmh: wind * 3.6, wind_at: windAt, gust_kmh: gust == null ? null : gust * 3.6, rain_mm: total, wettest_24h_mm: wettest, thunder, coarse, until,
+    updated: ((fc.properties || {}).meta || {}).updated_at || null };
+}
+
+/* ---------- United States: official alerts and gust forecast ---------- */
+
+const US = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP']);
+const STORMY = /hurricane|typhoon|tropical|tornado|thunderstorm|wind|storm|blizzard|squall|flood|gale|\bice\b|snow|winter|hydrologic|surge|dust/i;
+const NOT_STORM = /outlook|wind chill|test/i;
+// How strongly an official US alert speaks, on this miner's 0 to 1 scale.
+function alertScore(p) {
+  const e = p.event || '';
+  if (/(hurricane|typhoon|extreme wind|storm surge) warning|tornado (warning|emergency)|flash flood emergency/i.test(e)) return 0.9;
+  if (/(hurricane|typhoon|storm surge) watch|tropical storm warning|blizzard warning|ice storm warning/i.test(e)) return 0.7;
+  if (/tornado watch|severe thunderstorm warning|high wind warning|flash flood warning|tropical storm watch|winter storm warning|hurricane force/i.test(e)) return 0.55;
+  if (/warning$/i.test(e)) return 0.45;
+  if (/watch$/i.test(e)) return 0.35;
+  return 0.25; // advisories and statements
+}
+
+function readAlerts(j, from, to) {
+  return ((j || {}).features || []).map(f => f.properties || {}).filter(p => STORMY.test(p.event || '') && !NOT_STORM.test(p.event || '') && (p.status || 'Actual') === 'Actual')
+    .filter(p => { const a = Date.parse(p.onset || p.effective || p.sent), b = Date.parse(p.ends || p.expires); return !(a >= to) && !(b <= from); })
+    .map(p => ({ event: p.event, severity: p.severity || null, headline: p.headline || null, starts: p.onset || p.effective || null, ends: p.ends || p.expires || null,
+      issued_by: p.senderName || 'US National Weather Service', score: alertScore(p) }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function readGusts(grid, from, to) {
+  const g = ((grid || {}).properties || {}).windGust; if (!g || !Array.isArray(g.values)) return null;
+  const k = /m_s-1/.test(g.uom || '') ? 3.6 : 1; let best = null;
+  for (const v of g.values) {
+    const [s, dur] = String(v.validTime).split('/'); const a = Date.parse(s);
+    const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(dur || 'PT1H') || [];
+    const b = a + ((+m[1] || 0) * 24 + (+m[2] || 0) + (+m[3] || 0) / 60) * HOUR;
+    if (v.value == null || a >= to || b <= from) continue;
+    best = Math.max(best ?? 0, v.value * k);
+  }
+  return best;
+}
+
+async function usOfficial(pt, from, to) {
+  const at = `${pt.lat.toFixed(4)},${pt.lon.toFixed(4)}`, o = { what: 'US National Weather Service', headers: { accept: 'application/geo+json' }, timeout: 6000 };
+  const [al, gr] = await Promise.allSettled([
+    getJson(`https://api.weather.gov/alerts/active?point=${at}`, { ...o, ttl: 120000 }),
+    getJson(`https://api.weather.gov/points/${at}`, { ...o, ttl: 24 * HOUR }).then(p => getJson(p.properties.forecastGridData, { ...o, ttl: 30 * 60000 })),
+  ]);
+  return { alerts: al.status === 'fulfilled' ? readAlerts(al.value, from, to) : null, gust_kmh: gr.status === 'fulfilled' ? readGusts(gr.value, from, to) : null };
+}
+
+/* ---------- risk score ---------- */
+
+const ramp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (x - a) / (b - a); } return pts[pts.length - 1][1]; };
+// 90 and 125 km/h are the Bureau of Meteorology's lines for "damaging" and "destructive" gusts; 63 km/h is gale force.
+const windPart = g => ramp(g, [[20, 0], [40, 0.08], [63, 0.25], [90, 0.5], [125, 0.75], [165, 0.95], [200, 1]]);
+const rainPart = mm => ramp(mm, [[2, 0], [10, 0.05], [25, 0.15], [50, 0.3], [100, 0.55], [200, 0.8], [350, 1]]);
+const levelOf = s => s >= 0.75 ? 'SEVERE' : s >= 0.5 ? 'HIGH' : s >= 0.25 ? 'MODERATE' : 'LOW';
+
+function score({ gust, rain24, thunder, alerts }) {
+  const w = windPart(gust), r = rainPart(rain24), t = thunder ? 0.2 : 0, a = alerts && alerts.length ? alerts[0].score : 0;
+  const weather = 1 - (1 - w) * (1 - r) * (1 - t);
+  return { risk: Math.round(Math.max(weather, a) * 1000) / 1000, parts: { wind: r2(w), rain: r2(r), thunder: t, official_alert: a } };
+}
+
+/* ---------- New South Wales: fires and the power network ---------- */
+
+let gridData = null;
+const grid = () => gridData || (gridData = JSON.parse(readFileSync(new URL('../lib/nsw-grid.json', import.meta.url), 'utf8')));
+
+// Flat-map distance in km around a point; good to well under 1% at these ranges.
+const flat = o => { const kx = 111.32 * Math.cos(o.lat * Math.PI / 180), ky = 110.95; return ([lon, lat]) => [(lon - o.lon) * kx, (lat - o.lat) * ky]; };
+const segDist = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L)) : 0; return Math.hypot(a[0] + t * dx, a[1] + t * dy); };
+function pathDist(origin, coords) { const f = flat(origin); let best = Infinity, p = f(coords[0]); if (coords.length === 1) return Math.hypot(...p); for (let i = 1; i < coords.length; i++) { const q = f(coords[i]); best = Math.min(best, segDist(p, q)); p = q; } return best; }
+function inside(pt, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt.lat) !== (yj > pt.lat) && pt.lon < (xj - xi) * (pt.lat - yi) / (yj - yi) + xi) c = !c; } return c; }
+
+// Fire edges are drawn with thousands of points. Drop the ones that move the edge by less than 50 metres.
+function thin(ring, tol = 0.05) {
+  if (ring.length < 50) return ring;
+  const keep = new Uint8Array(ring.length), half = ring.length >> 1, stack = [[0, half], [half, ring.length - 1]]; keep[0] = keep[half] = keep[ring.length - 1] = 1;
+  while (stack.length) { const [i, j] = stack.pop(); let far = 0, at = -1;
+    for (let k = i + 1; k < j; k++) { const f = flat({ lon: ring[k][0], lat: ring[k][1] }), d = segDist(f(ring[i]), f(ring[j])); if (d > far) { far = d; at = k; } }
+    if (far > tol) { keep[at] = 1; stack.push([i, at], [at, j]); } }
+  return ring.filter((_, i) => keep[i]);
+}
+
+function shapes(g) { // points and mapped edges of one incident
+  const pts = [], polys = [];
+  (function walk(x) { if (!x) return; if (x.type === 'GeometryCollection') (x.geometries || []).forEach(walk); else if (x.type === 'Point') pts.push(x.coordinates); else if (x.type === 'MultiPoint') pts.push(...x.coordinates); else if (x.type === 'Polygon') polys.push(x.coordinates); else if (x.type === 'MultiPolygon') polys.push(...x.coordinates); })(g);
+  return { pts, polys: polys.map(p => p.map(r => thin(r))) };
+}
+
+// Distance from a fire to a point: from its mapped edge when RFS gives one, otherwise from its single marker.
+function fireToPoint(f, pt) { if (f.polys.length) { let d = Infinity; for (const p of f.polys) { if (inside(pt, p[0]) && !p.slice(1).some(h => inside(pt, h))) return 0; d = Math.min(d, ...p.map(r => pathDist(pt, r))); } return d; } return Math.min(...f.pts.map(c => km(pt, { lat: c[1], lon: c[0] }))); }
+function fireToLine(f, coords) {
+  if (!f.polys.length) return Math.min(...f.pts.map(c => pathDist({ lat: c[1], lon: c[0] }, coords)));
+  let d = Infinity;
+  for (const p of f.polys) for (const ring of p) for (const c of ring) { d = Math.min(d, pathDist({ lat: c[1], lon: c[0] }, coords)); if (!d) return 0; }
+  for (const c of coords) d = Math.min(d, fireToPoint(f, { lat: c[1], lon: c[0] }));
+  return crosses(f, coords) ? 0 : d;
+}
+function crosses(f, coords) { const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (const p of f.polys) for (const r of p) for (let i = 1; i < r.length; i++) for (let j = 1; j < coords.length; j++) { const [a, b, c, d] = [r[i - 1], r[i], coords[j - 1], coords[j]]; if (o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b)) return true; } return false; }
+
+const field = (desc, k) => { const m = new RegExp(`(?:^|>|\\n)\\s*${k}\\s*:\\s*([^<\\n]*)`, 'i').exec(desc || ''); return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").trim() : null; };
+const NOT_LANDSCAPE = /structure|house|building|vehicle|car |mva|motor|transport|alarm|assist|search|rescue|flood|storm|medical|hazmat|other|tree down/i;
+const PLANNED = /hazard reduction|burn off|pile burn|planned|prescribed/i;
+
+function readFires(j) {
+  if (!j || !Array.isArray(j.features)) throw new AnswerError(502, 'The NSW RFS feed layout changed.');
+  const out = [];
+  for (const f of j.features) {
+    const p = f.properties || {}, d = p.description || '', s = shapes(f.geometry); if (!s.pts.length && !s.polys.length) continue;
+    const type = field(d, 'TYPE') || 'not stated';
+    if (NOT_LANDSCAPE.test(type)) continue;
+    out.push({ ...s, id: String(p.guid || p.link || p.title).split('/').filter(Boolean).pop(), name: p.title || 'Unnamed incident', alert_level: field(d, 'ALERT LEVEL') || p.category || 'not stated', status: field(d, 'STATUS'), type,
+      planned: PLANNED.test(type), size: field(d, 'SIZE'), council_area: field(d, 'COUNCIL AREA'), updated: field(d, 'UPDATED'), url: p.link || null });
+  }
+  return out;
+}
+
+const kv = v => v == null ? 'voltage not listed' : `${v} kV`;
+const boxOf = cs => { const b = [180, 90, -180, -90]; for (const [x, y] of cs) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return b; };
+// Only measure what can be in range: a large fire edge has thousands of points and the network 14,000.
+function assetsNear(dPoint, dLine, radius, coords) {
+  const whole = grid(), near = boxOf(coords), dy = radius / 110, dx = radius / (111 * Math.cos((near[1] + near[3]) / 2 * Math.PI / 180)) + 0.01;
+  const hit = b => b[0] <= near[2] + dx && b[2] >= near[0] - dx && b[1] <= near[3] + dy && b[3] >= near[1] - dy;
+  const g = { stations: whole.stations.filter(s => hit([s[5], s[6], s[5], s[6]])), substations: whole.substations.filter(s => hit([s[5], s[6], s[5], s[6]])), lines: whole.lines.filter(l => hit(l.box || (l.box = boxOf(l[5])))) };
+  const st = g.stations.map(s => ({ kind: 'power station', id: `station:${s[0]}`, name: s[1], fuel: s[2], capacity_mw: s[3], state: s[4], lat: s[6], lon: s[5] })).map(s => ({ ...s, km: dPoint(s) }));
+  const su = g.substations.map(s => ({ kind: 'substation', id: `substation:${s[0]}`, name: s[1], voltage_kv: s[2], locality: s[3], state: s[4], lat: s[6], lon: s[5] })).map(s => ({ ...s, km: dPoint(s) }));
+  const li = g.lines.map(l => ({ kind: 'power line', id: `line:${l[0]}`, name: l[1], voltage_kv: l[2], laid: l[3].toLowerCase(), state: l[4], km: dLine(l[5]) }));
+  const pick = a => a.filter(x => x.km <= radius).sort((x, y) => x.km - y.km);
+  return { stations: pick(st), substations: pick(su), lines: pick(li) };
+}
+const tidy = a => { const { km: d, lat, lon, ...x } = a; return { ...x, distance_km: r1(d), ...(lat == null ? {} : { lat, lon }), ...(a.laid === 'underground' ? { note: 'Underground, so less exposed to fire and wind.' } : {}) }; };
+
+async function nswPart(pt) {
+  const near = assetsNear(a => km(pt, a), c => pathDist(pt, c), GRID_RADIUS_KM, [[pt.lon, pt.lat]]);
+  const network = { radius_km: GRID_RADIUS_KM, power_stations: near.stations.length, substations: near.substations.length, power_lines: near.lines.length,
+    generation_mw_listed: near.stations.reduce((s, x) => s + (x.capacity_mw || 0), 0), generation_mw_missing_for: near.stations.filter(x => x.capacity_mw == null).length,
+    nearest: { power_stations: near.stations.slice(0, 5).map(tidy), substations: near.substations.slice(0, 5).map(tidy), power_lines: near.lines.slice(0, 5).map(tidy) } };
+  let all; try { all = readFires(await getJson(RFS_FEED, { ttl: 5 * 60000, what: 'NSW Rural Fire Service', timeout: 8000 })); }
+  catch (e) { return { network, fires: { checked: false, why: e.message, radius_km: FIRE_RADIUS_KM, count: null, list: [] } }; }
+  const hits = all.map(f => ({ f, km: fireToPoint(f, pt) })).filter(x => x.km <= FIRE_RADIUS_KM).sort((a, b) => a.km - b.km);
+  const list = hits.slice(0, 5).map(({ f, km: d }) => {
+    const n = assetsNear(a => fireToPoint(f, a), c => fireToLine(f, c), GRID_RADIUS_KM, [...f.pts, ...f.polys.flat(2)]);
+    const one = [n.lines.find(l => l.laid !== 'underground') || n.lines[0], n.substations[0], n.stations[0]].filter(Boolean);
+    return { id: f.id, name: f.name, alert_level: f.alert_level, status: f.status, type: f.type, planned_burn: f.planned, size: f.size, council_area: f.council_area, updated: f.updated, url: f.url, distance_km: r1(d),
+      measured_from: f.polys.length ? 'the mapped edge of the fire' : 'a single map marker; the fire\'s edge is not in the feed, so real distances can be shorter',
+      nearest_power_assets: one.map(tidy) };
+  });
+  return { network, fires: { checked: true, radius_km: FIRE_RADIUS_KM, count: hits.length, statewide_incidents: all.length, list } };
+}
+
+// Power assets and small NSW localities can be asked by name too: "Bayswater power station", "Gulargambone".
+function findAsset(raw) {
+  const text = String(raw).replace(/,?\s*(nsw|new south wales|australia)\b/gi, '').trim(), k = norm(text); if (!k) return null;
+  const g = grid(), strip = s => norm(s).replace(/\b(power station|substation|switchyard|switching station|wind farm|solar farm|solar plant)\b/g, '').replace(/ +/g, ' ').trim();
+  const mk = (name, kind, state, lon, lat) => ({ kind: 'power asset', label: `${name}, ${kind}, ${state}`, points: [{ name, label: `${name} (${kind})`, lat, lon, cc: 'AU', a1: { NSW: '02', ACT: '01', VIC: '07', QLD: '04', SA: '05' }[state] || null }], others: [] });
+  if (/power station|wind farm|solar|hydro/i.test(text)) { const s = g.stations.find(x => norm(x[1]) === k) || g.stations.find(x => strip(x[1]) === strip(text) && (!/wind|solar/i.test(text) || new RegExp(x[2], 'i').test(text))); if (s) return mk(s[1], 'power station', s[4], s[5], s[6]); }
+  if (/substation|switch/i.test(text)) { const s = g.substations.find(x => strip(x[1]) === strip(text)); if (s) return mk(s[1], 'substation', s[4], s[5], s[6]); }
+  return null;
+}
+function findLocality(raw) {
+  const k = norm(String(raw).replace(/,?\s*(nsw|new south wales|australia)\b/gi, '')); if (!k || /,/.test(k)) return null;
+  const s = grid().substations.find(x => x[4] === 'NSW' && norm(x[3]) === k); if (!s) return null;
+  return { kind: 'locality', label: `${raw} (placed at its substation, ${s[1]})`, points: [{ name: raw, label: raw, lat: s[6], lon: s[5], cc: 'AU', a1: '02' }], others: [] };
+}
+
+/* ---------- answer ---------- */
+
+function parseWindow(v) { if (v == null || v === '') return 24; const n = Number(String(v).replace(/\s*(h|hrs?|hours?)$/i, '')); if (!Number.isFinite(n)) throw new AnswerError(400, `window_hours "${v}" is not a number of hours.`); if (n < 1 || n > 240) throw new AnswerError(400, 'window_hours must be between 1 and 240.'); return Math.round(n); }
+
+async function onePoint(pt, from, to) {
+  const [fcR, usR] = await Promise.allSettled([forecast(pt), US.has(pt.cc) ? usOfficial(pt, from, to) : Promise.resolve(null)]);
+  if (fcR.status === 'rejected') throw fcR.reason;
+  const w = assess(fcR.value, from, to); if (!w) throw new AnswerError(502, 'MET Norway returned no forecast for that window.');
+  const us = usR.status === 'fulfilled' ? usR.value : null;
+  let gust, basis;
+  if (us && us.gust_kmh != null) { gust = Math.max(us.gust_kmh, w.wind_kmh); basis = 'forecast gust, US National Weather Service'; }
+  else if (w.gust_kmh != null) { gust = w.gust_kmh; basis = 'forecast gust, MET Norway'; }
+  else { gust = w.wind_kmh * GUST_FACTOR; basis = `estimated: MET Norway gives no gusts outside the Nordic area, so its strongest 10-minute wind (${r1(w.wind_kmh)} km/h) is multiplied by ${GUST_FACTOR}, the published over-land gust factor`; }
+  const alerts = us ? us.alerts : null;
+  return { pt, w, gust, basis, alerts, usAsked: US.has(pt.cc), ...score({ gust, rain24: w.wettest_24h_mm, thunder: w.thunder, alerts }) };
+}
+
+async function answer(params, now = Date.now()) {
+  const raw = params.location || params.query || params.place;
+  if (!String(raw || '').trim()) throw new AnswerError(400, 'location is required, for example "Miami, FL", "Dubbo NSW", "Bayswater power station" or "-31.39,148.52".');
+  if (String(raw).length > 200) throw new AnswerError(400, 'location is too long.');
+  const hours = parseWindow(params.window_hours);
+  const place = findAsset(raw) || findPlace(raw) || findLocality(raw);
+  if (!place) throw new AnswerError(404, `Could not find "${raw}". Use a town with its state or country ("Miami, FL"), or coordinates ("25.76,-80.19"). Postcodes are not supported.`);
+  const from = now, to = now + hours * HOUR;
+
+  const got = await Promise.allSettled(place.points.map(p => onePoint(p, from, to)));
+  const ok = got.filter(x => x.status === 'fulfilled').map(x => x.value);
+  if (!ok.length) throw got[0].reason;
+  const top = ok.sort((a, b) => b.risk - a.risk || b.gust - a.gust)[0], { pt, w } = top;
+  const state = pt.cc === 'AU' ? AU_STATE[pt.a1] || null : null;
+  const nsw = state === 'NSW' || state === 'ACT' ? await nswPart(pt) : null;
+  const level = levelOf(top.risk), covered = Math.min(hours, (w.until - from) / HOUR);
+
+  const where = place.kind === 'region' ? `${place.label} (checked at ${ok.length} of its largest towns; the highest is ${pt.name})` : place.label;
+  const says = [`Storm risk for ${where} over the next ${hours} h is ${level} (${top.risk} on a 0 to 1 scale): strongest gust about ${Math.round(top.gust)} km/h${/^estimated/.test(top.basis) ? ' (estimated)' : ''}, ${r1(w.rain_mm)} mm of rain${w.thunder ? ', thunderstorms forecast' : ''}.`];
+  if (top.alerts && top.alerts.length) says.push(`Official alert in force: ${top.alerts[0].event} (${top.alerts[0].issued_by}).`);
+  else if (top.usAsked) says.push(top.alerts ? 'No official US storm alert covers this point in the window.' : 'Official US alerts could not be read just now.');
+  if (nsw) {
+    const F = nsw.fires, one = F.list[0];
+    if (!F.checked) says.push('NSW fire incidents could not be read just now, so fires are unknown, not absent.');
+    else if (!F.count) says.push(`No fire is listed by the NSW Rural Fire Service within ${FIRE_RADIUS_KM} km.`);
+    else { const a = one.nearest_power_assets.slice().sort((x, y) => x.distance_km - y.distance_km)[0];
+      says.push(`${F.count} fire${F.count > 1 ? 's' : ''} listed within ${FIRE_RADIUS_KM} km; the closest is ${one.name} (${one.alert_level}, ${String(one.status || 'status not stated').toLowerCase()}), ${one.distance_km} km away${a ? `, and ${a.distance_km} km from the ${a.name} ${a.kind} (${a.kind === 'power station' ? `${String(a.fuel).toLowerCase()}, ${a.capacity_mw == null ? 'size not listed' : a.capacity_mw + ' MW'}` : kv(a.voltage_kv)})` : ''}. Near does not mean damaged.`); }
+  }
+
+  const dayAgo = iso(Math.floor((now - 24 * HOUR) / 60000) * 60000), askEvents = `${SITE}/api/aemo-events?node_or_zone=NSW1&interval_start=${dayAgo}&window_hours=24`;
+  const src = 'Chrysolite494 / Storm, Fire and Grid (/api/storm-grid)';
+  let map = null;
+  if (nsw) {
+    const placeId = `place:${norm(pt.name).replace(/ /g, '-')}`, nodes = new Map(), links = [];
+    const add = n => { if (!nodes.has(n.id)) nodes.set(n.id, { evidence_class: 'live_telemetry', source: src, ...n }); };
+    add({ id: placeId, type: 'location', name: pt.name, metadata: { lat: r2(pt.lat), lon: r2(pt.lon), storm_risk: top.risk, storm_level: level } });
+    add({ id: 'grid:NSW1', type: 'grid', name: 'AEMO NEM NSW1 (NSW)', evidence_class: 'confirmed_public_link', metadata: { supply_lost: null, ask: askEvents } });
+    for (const f of nsw.fires.list) {
+      add({ id: `fire:${f.id}`, type: 'hazard', name: f.name, metadata: { alert_level: f.alert_level, status: f.status, size: f.size, url: f.url } });
+      links.push({ from: `fire:${f.id}`, to: placeId, relation: `${f.distance_km} km away`, order: 1, evidence_class: 'live_telemetry', source: src });
+      for (const a of f.nearest_power_assets) {
+        add({ id: a.id, type: 'grid', name: `${a.name} (${a.kind})`, evidence_class: 'confirmed_public_link', metadata: { voltage_kv: a.voltage_kv ?? null, capacity_mw: a.capacity_mw ?? null } });
+        links.push({ from: `fire:${f.id}`, to: a.id, relation: `${a.distance_km} km from this ${a.kind}; near, not damaged`, order: 1, evidence_class: 'live_telemetry', source: src });
+        if (!links.some(l => l.from === a.id)) links.push({ from: a.id, to: 'grid:NSW1', relation: 'part of the NSW network', order: 2, evidence_class: 'confirmed_public_link', source: src });
+      }
+    }
+    map = { nodes: [...nodes.values()], links, note: 'Links show distance only. None says an asset is damaged or that supply was lost.' };
+  }
+
+  const out = {
+    location: pt.label,
+    risk_score: top.risk,
+    risk_level: level,
+    peak_gust_kmh: r1(top.gust),
+    precipitation_mm: r1(w.rain_mm),
+    window: `${iso(Math.floor(from / 60000) * 60000)} to ${iso(Math.floor(to / 60000) * 60000)} (${hours} h)`,
+    matched: { kind: place.kind, place: place.label, lat: pt.lat, lon: pt.lon, note: place.note || null, other_places_with_this_name: place.others,
+      ...(place.kind === 'region' ? { checked: ok.map(o => ({ place: o.pt.label, risk_score: o.risk, risk_level: levelOf(o.risk) })), not_reached: got.length - ok.length } : {}) },
+    detail: { peak_gust_basis: top.basis, strongest_wind_kmh: r1(w.wind_kmh), strongest_wind_at: iso(w.wind_at), wettest_24h_mm: r1(w.wettest_24h_mm), thunderstorms_forecast: w.thunder,
+      hours_covered: r1(covered), forecast_updated: w.updated },
+    how_scored: { parts: top.parts, rule: 'Wind, rain and thunder are each scored 0 to 1 and combined as 1 - (1-wind)(1-rain)(1-thunder). An official US alert sets a floor.',
+      wind_steps_kmh: '63 (gale) = 0.25, 90 (damaging) = 0.5, 125 (destructive) = 0.75', levels: 'LOW under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75',
+      fires: 'Bushfires are reported beside the storm score and do not change it.' },
+    official_alerts: top.usAsked ? { checked: !!top.alerts, source: 'US National Weather Service', list: (top.alerts || []).slice(0, 5) }
+      : { checked: false, source: null, list: [], note: 'Official storm warnings are read for the United States only. Check the national weather service elsewhere.' },
+    nearby_fires: nsw ? nsw.fires : { checked: false, count: null, list: [], why: 'Fires are read for New South Wales only, so this is unknown, not zero.' },
+    power_network: nsw ? nsw.network : null,
+    supply_lost: null,
+    supply_note: 'This answer is about what is near and what is forecast. It cannot say whether power was cut.',
+    follow_up: nsw ? { did_the_power_go_out: askEvents, what_did_it_cost: `${SITE}/api/aemo-exposure?node_or_zone=NSW1&window_hours=3` } : null,
+    map,
+    unknowns: [
+      ...(/^estimated/.test(top.basis) ? ['The gust is an estimate from average wind. Thunderstorms and cyclone cores can gust far harder than a worldwide forecast shows.'] : []),
+      ...(covered < hours - 1 ? [`The forecast covers ${r1(covered)} of the ${hours} hours asked.`] : []),
+      ...(nsw ? ['Whether any power asset is damaged or switched off: distance is not damage.', 'Low-voltage street wiring: the network data holds high-voltage assets (mostly 66 kV and up).'] : []),
+    ],
+    sources: { forecast: 'https://api.met.no/weatherapi/locationforecast/2.0/documentation', ...(top.usAsked ? { us_alerts: 'https://api.weather.gov' } : {}), ...(nsw ? { fires: RFS_FEED, power_network: grid().source_url } : {}), places: 'https://www.geonames.org' },
+    attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '')
+      + (nsw ? ' Fires: NSW Rural Fire Service (CC BY 4.0). Power network: Geoscience Australia (CC BY 4.0), with names and voltages from OpenStreetMap contributors; adapted: closed stations removed.' : ''),
+    verdict: 'found',
+    confidence: r2(Math.max(0.3, (/^estimated/.test(top.basis) ? 0.75 : 0.9) - (hours > 72 ? 0.15 : 0) - (place.kind === 'region' ? 0.1 : 0) - (top.usAsked && !top.alerts ? 0.15 : 0))),
+    reason: says.join(' '),
+    checked_at: iso(now),
+  };
+  return out;
+}
+
+export const config = { maxDuration: 30 };
+
+export default async function handler(req, res) {
+  const params = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams.entries());
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('access-control-allow-origin', '*');
+  try {
+    const a = await answer(params);
+    const whole = (!a.official_alerts.source || a.official_alerts.checked) && (!a.power_network || a.nearby_fires.checked);
+    res.setHeader('cache-control', whole ? 'public, s-maxage=120' : 'no-store');
+    res.statusCode = 200; res.end(JSON.stringify(a));
+  } catch (e) {
+    res.statusCode = e instanceof AnswerError ? e.status : 500; res.setHeader('cache-control', 'no-store');
+    res.end(JSON.stringify({ verdict: 'not_found', confidence: 0, error: e.message, reason: e.message, checked_at: iso(Date.now()) }));
+  }
+}
+
+export { answer, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };
