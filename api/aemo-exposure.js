@@ -165,7 +165,7 @@ async function answer(params) {
       share_of_state_pct: r2(100 * d.electricity_pj / st.total_electricity_pj),
       window_use_mwh: Math.round(use), spot_cost_change_aud: Math.round(use * premium) };
   }).sort((a, b) => (b.electricity_pj_2024_25 ?? -1) - (a.electricity_pj_2024_25 ?? -1));
-  const detail = st.subdivisions.filter(s => s.electricity_pj != null && s.electricity_pj >= 0.5)
+  const detail = st.subdivisions.filter(s => s.electricity_pj != null && s.electricity_pj >= 0.5 && !/^26\b/.test(s.source_row || ''))
     .sort((a, b) => b.electricity_pj - a.electricity_pj).slice(0, 8)
     .map(s => ({ sector: s.name, electricity_pj_2024_25: s.electricity_pj, share_of_state_pct: r2(100 * s.electricity_pj / st.total_electricity_pj),
       spot_cost_change_aud: Math.round(s.electricity_pj * MWH_PER_PJ / HOURS_PER_YEAR * coveredHours * premium) }));
@@ -197,6 +197,7 @@ async function answer(params) {
       state, year: AES.year, method: 'Each sector\'s 2024-25 electricity use, spread evenly over the year, times the hours covered, times the change in price versus normal. Sectors add up to the state total.',
       total_spot_cost_change_aud: totalCost, total_spot_cost_change_usd: usd(totalCost),
       sectors: rows, largest_subsectors: detail,
+      largest_subsectors_note: 'Largest electricity-using industries outside the power sector itself (generators and networks using their own electricity are left out of this list).',
     },
     unknowns: [
       'What any business actually paid: most buy electricity on fixed contracts or hedges, so the spot figures show the size of the price shock, not their bills.',

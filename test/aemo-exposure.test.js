@@ -35,6 +35,7 @@ test('a 3-hour price spike is measured against the same times of day and turned 
   const sum = a.exposure.sectors.reduce((s, x) => s + (x.spot_cost_change_aud || 0), 0);
   assert.ok(Math.abs(sum - a.exposure.total_spot_cost_change_aud) / a.exposure.total_spot_cost_change_aud < 0.0005, 'sectors add up to the state total (source rounding only)');
   assert.equal(a.exposure.sectors[0].sector, 'Households'); // largest user in VIC
+  assert.ok(a.exposure.largest_subsectors.length > 0 && a.exposure.largest_subsectors.every(s => !s.sector.startsWith('Electricity supply')), 'power sector own use is left out of the largest users');
   assert.equal(a.fx_rate_date, '2026-03-03'); // latest ECB day on or before the window in the test rates
   assert.equal(a.lmp_usd_per_mwh, Math.round(400 * (1.05 / 1.6) * 100) / 100);
   assert.equal(a.confidence, 1);
