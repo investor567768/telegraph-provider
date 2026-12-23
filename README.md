@@ -21,9 +21,11 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 | **AEMO grid price** | What was the 5-minute wholesale price in this Australian region? | `GRID_POWER_PRICE_GENERAL`, **#6895**, [miner-aemo.yaml](miner-aemo.yaml) | Registered, waiting for its first evaluation. Telegraph's question for this Intent is about California, so questions naming CAISO, NYISO or MISO are answered too, with the code of our Part 1 miner #6129; that part is reuse, not new work | [Victoria now](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | [aemo-price.js](api/aemo-price.js) |
 | **Grid price shock** | How far did the price move from normal, and what does that cost each industry in the state? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec evening](https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&window_hours=3) | [aemo-exposure.js](api/aemo-exposure.js) |
 | **Grid supply events** | Did AEMO report that power was actually lost, and for how long? | Not registered yet: Intent being agreed with the organisers | Live, free, no key | [Victoria, 22 Dec](https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&interval_start=2026-12-22T00:00:00Z&window_hours=24) | [aemo-events.js](api/aemo-events.js) |
-| **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | `STORM_ALERT_GENERAL`, [miner-storm-grid.yaml](miner-storm-grid.yaml) | Live, free, no key | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
+| **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | `STORM_ALERT_GENERAL`, **#7066**, [miner-storm-grid.yaml](miner-storm-grid.yaml) | Registered 23 Dec, waiting for its first evaluation. Free, no key | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
 
 **Try it in 60 seconds, no key or wallet:**
+
+**All of it on one page:** open [Cascade: Australia](https://telegraph-provider.vercel.app/#cascade) and pick a state.
 
 1. Open the [Australian grid page](https://telegraph-provider.vercel.app/#aemo).
 2. Under "Price shock", click **Victoria, 22 Dec evening spike**. The price averaged A$391/MWh against a normal A$111, which is about A$5.0 million across all electricity used in the state over 3 hours.
@@ -42,7 +44,8 @@ beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/co
 now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly.
 Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4)
 to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on
-[her Cascade page](https://adversarialeval.vercel.app/cascade). That project is hers; our part is the card. Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
+[her Cascade page](https://adversarialeval.vercel.app/cascade). That project is hers; our part is the card. She also checked a fire
+reported by the storm miner against the Rural Fire Service's own feed on 23 Dec: "917 ha, under control, it matches." Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
 for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia:
 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice
 could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the

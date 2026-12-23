@@ -73,6 +73,12 @@
   .tag .live { color:var(--live); font-weight:600; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
   .note { margin:14px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); max-width:none; }
+  .steps { list-style:none; counter-reset:st; margin:18px 0 0; padding:0; }
+  .steps li { counter-increment:st; position:relative; padding:0 0 22px 46px; }
+  .steps li::before { content:counter(st); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:var(--ink-text); font-weight:700; }
+  .steps li:not(:last-child)::after { content:""; position:absolute; left:14px; top:36px; bottom:6px; width:2px; background:var(--line-2); }
+  .steps h3 { margin:0; padding-top:1px; } .steps .when { margin:0; color:var(--muted); font-size:.9rem; }
+  .chip[aria-pressed="true"], .chip[aria-pressed="true"]:hover { color:var(--ink-text); background:var(--accent); border-color:var(--accent); }
   .note b { color:var(--text); font-weight:600; }
   form { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 10px; }
   input, select { flex:1; min-width:140px; background:var(--bg); color:var(--text); border:1px solid var(--line-2); border-radius:10px; padding:11px 12px; font:inherit; }
@@ -179,7 +185,7 @@
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
   <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
-  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="aemo">Australian grid <small>new, #6895</small></button></nav>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="cascade">Cascade: Australia <small>new</small></button><button type="button" data-go="aemo">Australian grid <small>new, #6895, #7066</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
@@ -221,7 +227,8 @@
     <section class="p2" aria-labelledby="p2h">
       <h2 id="p2h">New in Part 2: Australia's power grid</h2>
       <p class="muted">When something hits the grid, the first of these shows what is coming and the others answer what it cost and whether the lights went out.</p>
-      <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storm risk anywhere, plus live fires and the power lines near them in New South Wales</span><em>new, not registered yet</em></a>
+      <a class="p2row" href="#cascade" id="toCascade"><b>See all of it for one state</b><span>Storms and fires, outages and cost together, and the Cascade apps that use this data</span><em>start here</em></a>
+      <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storm risk anywhere, plus live fires and the power lines near them in New South Wales</span><em>#7066</em></a>
       <a class="p2row" href="#aemo" data-to="af"><b>What was the price?</b><span>Any 5-minute price, from the market operator's own files</span><em>#6895</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>live, not registered yet</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>live, not registered yet</em></a>
@@ -318,7 +325,7 @@
     <h2>Australian grid: prices, price shocks and outages</h2>
     <p class="muted">Four free, keyless endpoints for Telegraph Cascade that tie a physical event on Australia's power grid to its economic consequences. Jump to <a href="#aemo-shock" class="jump">the price shock</a> or <a href="#aemo-out" class="jump">whether the power went out</a>. Docs: <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">cascade-grid.md</a>.</p>
     <h3 id="storm">Storm, fire and the power grid</h3>
-    <div class="tag"><b>STORM_ALERT_GENERAL</b><span>worldwide forecast</span><span>NSW fires and power network</span><span>not registered yet</span></div>
+    <div class="tag"><b>STORM_ALERT_GENERAL</b><span>worldwide forecast</span><span>NSW fires and power network</span><span>registration #7066</span><span>waiting for evaluation</span></div>
     <p class="muted">Storm risk for any town on earth, from 1 hour to 10 days ahead. In New South Wales it also reads the Rural Fire Service's live incidents and measures how far each fire is from the nearest high-voltage line, substation and power station.</p>
     <div class="card">
       <div class="chips">
@@ -395,7 +402,32 @@
     </div>
   </section>
 
-  <footer data-view="home grid route hash aemo">
+  <section class="block" data-view="cascade" id="cascade">
+    <h2>Cascade: Australia's power grid</h2>
+    <p class="muted">Pick a state. You get what is heading for the grid, whether the power went out, and what the last few hours cost, each read live from its own source.</p>
+    <div class="card">
+      <div class="chips" id="cst" role="group" aria-label="State">
+        <button class="chip" type="button" data-cs="NSW1|New South Wales">New South Wales</button>
+        <button class="chip" type="button" data-cs="VIC1|Victoria">Victoria</button>
+        <button class="chip" type="button" data-cs="QLD1|Queensland">Queensland</button>
+        <button class="chip" type="button" data-cs="SA1|South Australia">South Australia</button>
+        <button class="chip" type="button" data-cs="TAS1|Tasmania">Tasmania</button>
+      </div>
+      <ol class="steps" id="csteps" aria-live="polite">
+        <li><h3>What is heading for the grid?</h3><p class="when">Next 48 hours</p><div class="out" id="cs1"><span class="muted">Pick a state above.</span></div></li>
+        <li><h3>Did the power go out?</h3><p class="when">Last 24 hours</p><div class="out" id="cs2"><span class="muted">Pick a state above.</span></div></li>
+        <li><h3>What did power cost?</h3><p class="when">Latest 3 hours with published prices</p><div class="out" id="cs3"><span class="muted">Pick a state above.</span></div></li>
+      </ol>
+      <p class="note"><b>Read them side by side, not as proof.</b> The three answers come from separate sources and cover different hours. Nothing here says the weather caused a price rise or an outage. Fires are covered in New South Wales only.</p>
+    </div>
+    <h3>Used in other Cascade apps</h3>
+    <p class="muted">Other builders already read this data in their own apps, through the same free endpoints.</p>
+    <a class="p2row" href="https://adversarialeval.vercel.app/cascade" target="_blank" rel="noopener"><b>Rita's Cascade app</b><span>The Australian power price card, under My Footprint. Rita tested it before adding it: “Tested Victoria live, 36 of 36 prices found.”</span><em>opens her site</em></a>
+    <a class="p2row" href="https://countersign.ink/cascade.html" target="_blank" rel="noopener"><b>Anthony's Cascade Desk</b><span>Reads the price shock live and shows it beside his port data</span><em>opens his site</em></a>
+    <p class="muted" style="margin-top:18px">Rita also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 December 2026: “917 ha, under control, it matches.” Building a Cascade app? The inputs, outputs and limits are in <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">the docs</a>.</p>
+  </section>
+
+  <footer data-view="home grid route hash aemo cascade">
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
       <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">Accuracy runs <span>↗</span></a>
@@ -627,6 +659,34 @@
   document.getElementById('sf').addEventListener('submit', e => { e.preventDefault(); runStorm(); });
   document.querySelectorAll('.chip[data-st]').forEach(b => b.addEventListener('click', () => { const [l, h] = b.dataset.st.split('|'); sl.value = l; sh.value = h; runStorm(); }));
 
+  /* Cascade: Australia. Three separate answers for one state. */
+  let csRun = 0;
+  const csOut = [1, 2, 3].map(n => document.getElementById('cs' + n));
+  async function csAsk(path, out, run, wait, draw) {
+    out.innerHTML = '<span class="muted">' + wait + '</span>';
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 65000); let html;
+    try { const r = await fetch(GAPI + path, { signal: c.signal }), j = await r.json(); html = r.ok ? draw(j) + rawj(j) : `<span class="err">${esc(j.error || 'No answer')}</span>`; }
+    catch (e) { html = '<span class="err">No answer in time, so this is unknown. Tap the state again to retry.</span>'; }
+    finally { clearTimeout(t); }
+    if (run === csRun) out.innerHTML = html;
+  }
+  function runCascade(reg, name) {
+    const run = ++csRun, from = new Date(Math.floor(Date.now() / 600000) * 600000 - 86400000).toISOString().replace('.000Z', 'Z');
+    document.querySelectorAll('.chip[data-cs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cs.startsWith(reg + '|') ? 'true' : 'false'));
+    csAsk('storm-grid?' + new URLSearchParams({ location: name, window_hours: 48 }), csOut[0], run, 'Reading the forecast for the largest towns…', j => {
+      const f = j.nearby_fires, one = f.list && f.list[0], a = one && one.nearest_power_assets.slice().sort((x, y) => x.distance_km - y.distance_km)[0], town = String(j.location).split(',')[0];
+      return `<div class="status${/HIGH|SEVERE/.test(j.risk_level) ? ' lost' : j.risk_level === 'LOW' ? ' ok' : ''}">${esc(j.risk_level)} storm risk, highest around ${esc(town)}</div>`
+        + `<div class="bd">Strongest gust ${esc(Math.round(j.peak_gust_kmh))} km/h${/^estimated/.test(j.detail.peak_gust_basis) ? ' (estimated)' : ''}, ${esc(j.precipitation_mm)} mm of rain${j.detail.thunderstorms_forecast ? ', thunderstorms forecast' : ''}. Checked at ${esc((j.matched.checked || []).length || 1)} of the largest towns.</div>`
+        + (reg !== 'NSW1' ? '' : !f.checked ? '<div class="bd">The fire list could not be read just now, so fires are unknown.</div>' : f.count ? `<div class="bd">${esc(f.count)} fire${f.count > 1 ? 's' : ''} listed within ${esc(f.radius_km)} km of ${esc(town)}. The closest is ${esc(one.name)}, ${esc(one.status ? one.status.toLowerCase() : 'status not stated')}${a ? `, ${esc(kmf(a.distance_km))} from ${assetf(a)}` : ''}. Close does not mean damaged.</div>` : `<div class="bd">No fire listed within ${esc(f.radius_km)} km of ${esc(town)}.</div>`);
+    });
+    csAsk('aemo-events?' + new URLSearchParams({ node_or_zone: reg, interval_start: from, window_hours: 24 }), csOut[1], run, 'Reading the market operator\'s notices. This can take up to 40 seconds…', j =>
+      `<div class="status${j.supply_lost === true ? ' lost' : j.supply_lost === false ? ' ok' : ''}">${j.supply_lost === true ? 'AEMO reported lost supply' + (j.load_lost_mw ? ': about ' + esc(j.load_lost_mw) + ' MW' : '') : j.supply_lost === false ? 'No grid-level loss of supply reported' : 'Unknown: AEMO does not say, or its notices could not all be read'}</div><div class="bd">${esc(j.reason)}</div><div class="muted">Local faults in one suburb are not covered.</div>`);
+    csAsk('aemo-exposure?' + new URLSearchParams({ node_or_zone: reg, window_hours: 3 }), csOut[2], run, 'Comparing prices with the last two weeks…', j => {
+      const p = j.price_aud_per_mwh, t = j.exposure.total_spot_cost_change_aud;
+      return `<div class="status">${audf(Math.abs(t))} ${t >= 0 ? 'more' : 'less'} than normal</div><div class="bd">Average ${audf(p.window_average)}/MWh against a normal ${audf(p.normal_same_times_of_day)}/MWh, from ${esc(String(j.window.start).slice(0, 16).replace('T', ' '))} UTC. That is across all electricity used in the state, at spot prices. It is not anyone's bill.</div>`; });
+  }
+  document.querySelectorAll('.chip[data-cs]').forEach(b => b.addEventListener('click', () => { const [r, n] = b.dataset.cs.split('|'); runCascade(r, n); }));
+
   const orr = document.getElementById('or'), ot = document.getElementById('ot'), oh = document.getElementById('oh');
   const oout = document.getElementById('oout'), ogo = document.getElementById('ogo');
   async function runOut() {
@@ -647,7 +707,7 @@
   document.getElementById('of').addEventListener('submit', e => { e.preventDefault(); runOut(); });
   document.querySelectorAll('.chip[data-ev]').forEach(b => b.addEventListener('click', () => { const [r, t, h] = b.dataset.ev.split('|'); orr.value = r; ot.value = t; oh.value = h; runOut(); }));
   document.querySelectorAll('a.jump').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); }));
-  document.querySelectorAll('.p2row').forEach(a => a.addEventListener('click', e => {
+  document.querySelectorAll('.p2row[data-to]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault(); document.querySelector('#nav [data-go="aemo"]').click();
     document.getElementById(a.dataset.to).scrollIntoView();
   }));
@@ -686,7 +746,7 @@
   })();
   /* pages: one view at a time */
   (function () {
-    const names = ['home', 'grid', 'route', 'hash', 'aemo'];
+    const names = ['home', 'grid', 'route', 'hash', 'aemo', 'cascade'];
     const btns = document.querySelectorAll('[data-go]');
     function show(v) {
       if (!names.includes(v)) v = 'home';
