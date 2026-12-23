@@ -8,6 +8,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 |---|---|---|
 | `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (pending evaluation) |
 | `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
+| `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
 
 Base URL: `https://telegraph-provider.vercel.app`. No key, no sign-in. CORS open.
 
@@ -102,6 +103,33 @@ industries outside the power sector, and every AEMO file it read in `sources.pri
 | 404 | No prices published for that window yet, or not enough history for a baseline |
 | 502 | AEMO or the ECB could not be reached; try again |
 
+## Grid supply events: `/api/aemo-events`
+
+A price spike is not a blackout. This endpoint answers the other question: did the grid actually lose
+supply? It reads AEMO's own market notices, where every grid emergency gets a POWER SYSTEM EVENTS
+notice stating whether AEMO instructed load shedding and whether bulk electrical load was disconnected.
+
+```
+GET /api/aemo-events?node_or_zone=TAS1&interval_start=2026-12-12T00:00:00Z&window_hours=24
+```
+
+`node_or_zone` and `interval_start` as above; `window_hours` 0.25 to 168, default 24. AEMO keeps about
+two months of notices on NEMweb; older windows are refused with 404.
+
+Main fields (made for contract and SLA calculators):
+
+| Field | Meaning |
+|---|---|
+| `supply_lost` | `true` if AEMO reported load shedding or disconnection of load; `false` if AEMO reported none; `null` if a notice exists but does not say |
+| `outage_hours` / `lasts_hours` | From the event to AEMO's stated restoration of supply. `null` when AEMO does not state it (never guessed) |
+| `load_lost_mw` | Megawatts of load AEMO said were lost |
+| `region`, `start_utc`, `cause`, `source_url` | As named; `source_url` is the AEMO notice itself |
+| `events[]` | Each grid event with its notices, AEMO's own sentence about supply (`aemo_says`), event time, line or unit restoration time |
+
+Scope: grid-level events only. Local blackouts from distribution faults (one suburb, one feeder) are
+published by the distributors, not AEMO. `supply_lost=false` means AEMO reported no grid-level loss of
+supply, not that no customer anywhere lost power. Every answer says this in `scope`.
+
 ## Grid price: `/api/aemo-price`
 
 ```
@@ -122,4 +150,5 @@ Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
 
 `npm test` runs offline against saved AEMO and ECB files: region names, NEM time (UTC+10,
 interval-end stamps, market day 04:05 to 04:00), the baseline, sectors adding up to the state
-total, the power sector left out of the largest-users list, and `supply_lost` staying false.
+total, the power sector left out of the largest-users list, `supply_lost` staying false on the price
+endpoint, and AEMO notice wording read correctly (real wording for no loss; a labelled synthetic notice for a loss).

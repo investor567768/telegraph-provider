@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { answer, parseNotice, supplyStatement } from '../api/aemo-events.js';
+import { cache } from '../api/aemo-price.js';
+
+const notice = (id, created, type, title, reason) => `-------------------------------------------------------------------
+                           MARKET NOTICE
+-------------------------------------------------------------------
+
+From :              AEMO
+To   :              NEMITWEB1
+Creation Date :     ${created}
+
+-------------------------------------------------------------------
+
+Notice ID               :         ${id}
+Notice Type ID          :         ${type}
+Notice Type Description :         Emergency events/conditions
+Issue Date              :         ${created.slice(0, 10)}
+External Reference      :         ${title}
+
+-------------------------------------------------------------------
+
+Reason :
+
+AEMO ELECTRICITY MARKET NOTICE.
+
+${reason}
+
+Manager NEM Real Time Operations
+-------------------------------------------------------------------
+END OF REPORT
+-------------------------------------------------------------------
+`;
+
+// Wording copied from real AEMO notices (TAS line trip and its update, April 2024), moved to Dec 2026.
+const TAS_TRIP = notice(900001, '12/12/2026     11:02:10', 'POWER SYSTEM EVENTS', 'Non-credible contingency event - TAS region - 12/12/2026',
+  'Non-credible contingency event - TAS region - 12/12/2026\n\nAt 1048 hrs the Sheffield - Farrell No.2 220 kV line tripped during restoration due to fault on the line.\n\nAEMO did not instruct load shedding.\n\nAEMO has not been advised of any disconnection of bulk electrical load.\n\nThe cause of this non credible contingency event is not known at this stage.');
+const TAS_BACK = notice(900004, '12/12/2026     13:10:00', 'POWER SYSTEM EVENTS', 'Update - Non-credible contingency event - TAS region - 12/12/2026',
+  'Update - Non-credible contingency event - TAS region - 12/12/2026\n\nRefer AEMO Electricity Market Notice 900001\n\nAt 1304 hrs the Sheffield - Farrell No.2 220 kV line was returned to service.');
+// SYNTHETIC (no recent real load-shedding notice to copy): a loss of supply and its restoration.
+const SA_LOSS = notice(900002, '12/12/2026     19:20:00', 'POWER SYSTEM EVENTS', 'Non-credible contingency event - SA region - 12/12/2026',
+  'Non-credible contingency event - SA region - 12/12/2026\n\nAt 1905 hrs the Davenport - Belalie 275 kV line tripped.\n\nAEMO has been advised of the disconnection of approximately 120 MW of bulk electrical load.\n\nThe cause of this non credible contingency event is not known at this stage.');
+const SA_BACK = notice(900005, '12/12/2026     23:00:00', 'POWER SYSTEM EVENTS', 'Update - Non-credible contingency event - SA region - 12/12/2026',
+  'Update - Non-credible contingency event - SA region - 12/12/2026\n\nRefer AEMO Electricity Market Notice 900002\n\nAt 2235 hrs all load was restored.');
+const VIC_OTHER = notice(900003, '12/12/2026     12:00:00', 'RECLASSIFY CONTINGENCY', 'Reclassification of a Non-Credible Contingency Event: line in VIC1 due to Lightning.', 'Reclassification due to Lightning.');
+
+const FILES = { 900001: TAS_TRIP, 900002: SA_LOSS, 900003: VIC_OTHER, 900004: TAS_BACK, 900005: SA_BACK };
+const LIST = '<html>' + Object.keys(FILES).map(id => `<a href="/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261212.R${id}">x</a>`).join('')
+  + '<a href="/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261025.R1">x</a></html>';
+function mock() {
+  cache.clear();
+  globalThis.fetch = async url => {
+    const m = String(url).match(/\.R(\d+)$/);
+    const body = String(url).endsWith('/Market_Notice/') ? LIST : m && FILES[m[1]];
+    return body ? { ok: true, status: 200, text: async () => body } : { ok: false, status: 404, text: async () => '' };
+  };
+}
+
+test('AEMO standard wording is read as no loss of supply; a reported disconnection as a loss', () => {
+  assert.equal(supplyStatement(parseNotice(TAS_TRIP).body).supply_lost, false);
+  const s = supplyStatement(parseNotice(SA_LOSS).body);
+  assert.equal(s.supply_lost, true); assert.equal(s.load_mw, 120);
+});
+
+test('a grid event without lost supply: supply_lost false, no outage length, restoration of the line noted', async () => {
+  mock();
+  const a = await answer({ node_or_zone: 'Tasmania', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
+  assert.equal(a.region, 'TAS1'); assert.equal(a.supply_lost, false); assert.equal(a.outage_hours, null); assert.equal(a.lasts_hours, null);
+  assert.equal(a.events.length, 1);
+  assert.equal(a.events[0].event_time_utc, '2026-12-12T00:48:00Z'); // 10:48 NEM time
+  assert.equal(a.events[0].equipment_restored_utc, '2026-12-12T03:04:00Z');
+  assert.equal(a.events[0].notices.length, 2);
+});
+
+test('a reported loss of supply gives an outage length from AEMO\'s own restoration notice', async () => {
+  mock();
+  const a = await answer({ node_or_zone: 'SA1', interval_start: '2026-12-12T08:00:00Z', window_hours: '4' });
+  assert.equal(a.supply_lost, true); assert.equal(a.load_lost_mw, 120);
+  assert.equal(a.events[0].event_time_utc, '2026-12-12T09:05:00Z');
+  assert.equal(a.outage_hours, 3.5); assert.equal(a.lasts_hours, 3.5); // 19:05 to 22:35 NEM time
+  assert.match(a.cause, /not known/);
+});
+
+test('a quiet region says so, and windows before AEMO\'s kept notices are refused', async () => {
+  mock();
+  const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
+  assert.equal(a.supply_lost, false); assert.equal(a.events.length, 0); // reclassification is not an event
+  await assert.rejects(answer({ node_or_zone: 'NSW1', interval_start: '2026-09-01T00:00:00Z' }), e => e.status === 404);
+  await assert.rejects(answer({ node_or_zone: 'Perth', interval_start: '2026-12-12T00:00:00Z' }), e => e.status === 404);
+});

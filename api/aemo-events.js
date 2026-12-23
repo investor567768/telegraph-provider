@@ -1,0 +1,230 @@
+import { resolveRegion, AnswerError, get, REGION_NAMES } from './aemo-price.js';
+
+// Australian grid supply events: was power actually lost on the NEM grid in this region and window?
+//
+// Question it answers: "In this NEM region, during this window, did AEMO report that electricity supply
+// to customers was lost (load shedding or disconnection of bulk electrical load), when, for how long,
+// what caused it, and which AEMO notice says so?"
+//
+// Evidence: AEMO's own market notices on NEMweb (Reports/Current/Market_Notice, about two months kept).
+//   Every grid emergency gets a POWER SYSTEM EVENTS notice that says in AEMO's standard words whether
+//   AEMO instructed load shedding and whether it was advised of any disconnection of bulk electrical
+//   load. Follow-up notices ("Update - ...", "Refer AEMO Electricity Market Notice N") report
+//   restoration. This endpoint quotes those sentences and never guesses beyond them.
+//
+// Scope, stated in every answer: this covers grid-level events AEMO reports. Local blackouts caused by
+// faults on the distribution network (a pole, a feeder, a storm in one suburb) are published by the
+// distributors, not AEMO, and are not covered. So supply_lost=false means "AEMO reported no grid-level
+// loss of supply", not "nobody anywhere lost power".
+//
+// Times: notices are written in NEM time (UTC+10, no daylight saving). Output is UTC.
+
+const BASE = 'https://nemweb.com.au/Reports/Current/Market_Notice/';
+const ORIGIN = 'https://nemweb.com.au';
+const NEM_MS = 10 * 3600 * 1000;
+const STATE = { NSW1: 'NSW', QLD1: 'QLD', VIC1: 'VIC', SA1: 'SA', TAS1: 'TAS' };
+const iso = d => d.toISOString().replace('.000Z', 'Z');
+const r2 = x => Math.round(x * 100) / 100;
+
+function parseStart(raw) {
+  if (!raw) throw new AnswerError(400, 'interval_start is required: the start of the window in UTC, for example 2026-12-18T06:00:00Z.');
+  const s = String(raw).trim(); const t = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
+  if (isNaN(t)) throw new AnswerError(400, `interval_start "${raw}" is not a date and time. Use ISO 8601 in UTC.`);
+  return t;
+}
+
+// dd/mm/yyyy + hhmm (NEM time) -> UTC Date
+function nemToUtc(dmy, hh, mm, ss = 0) {
+  const [d, m, y] = dmy.split('/').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - NEM_MS);
+}
+const nemDateKey = d => { const n = new Date(d.getTime() + NEM_MS); return `${n.getUTCFullYear()}${String(n.getUTCMonth() + 1).padStart(2, '0')}${String(n.getUTCDate()).padStart(2, '0')}`; };
+
+function field(text, name) {
+  const m = text.match(new RegExp(`^\\s*${name}\\s*:\\s*(.*)$`, 'mi'));
+  return m ? m[1].trim() : null;
+}
+
+// One AEMO market notice file -> structured notice
+function parseNotice(text, url) {
+  const t = String(text).replace(/\r/g, '');
+  const id = Number(field(t, 'Notice ID'));
+  const created = field(t, 'Creation Date');
+  const cm = created && created.match(/(\d{2}\/\d{2}\/\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
+  const reasonAt = t.search(/^\s*Reason\s*:/mi);
+  let body = reasonAt >= 0 ? t.slice(reasonAt).replace(/^\s*Reason\s*:\s*/i, '') : '';
+  body = body.replace(/-{10,}[\s\S]*$/, '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+  return {
+    notice_id: Number.isFinite(id) ? id : null,
+    type: field(t, 'Notice Type ID'),
+    title: field(t, 'External Reference'),
+    issue_date: field(t, 'Issue Date'),
+    created_utc: cm ? nemToUtc(cm[1], +cm[2], +cm[3], +cm[4]) : null,
+    body, url,
+  };
+}
+
+// Does this notice concern the region?
+function inRegion(n, region) {
+  const st = STATE[region];
+  const text = `${n.title || ''}\n${n.body}`;
+  return new RegExp(`\\b${st}\\s+region\\b|\\b${region}\\b`, 'i').test(text);
+}
+
+// What AEMO says about supply in one notice: true (lost), false (explicitly not lost), null (not stated)
+function supplyStatement(body) {
+  const b = body.replace(/\s+/g, ' ');
+  const noShed = /did not instruct (any )?load shedding/i.test(b);
+  const noDisc = /not been advised of any (disconnection|loss) of (bulk electrical )?load/i.test(b);
+  const shed = !noShed && /\b(instructed|directed|initiated) (the )?(load shedding|shedding of)\b/i.test(b);
+  const lostMw = b.match(/(\d+(?:\.\d+)?)\s*MW of (?:[a-z]+ ){0,3}load (?:was |has been )?(?:lost|shed|disconnected|interrupted)/i)
+    || b.match(/(?:disconnection|loss|shedding|interruption) of (?:approximately |about |around )?(\d+(?:\.\d+)?)\s*MW/i);
+  const disc = !noDisc && (/advised of (the |a )?(disconnection|loss) of (approximately |about )?\d/i.test(b) || !!lostMw);
+  const sentence = re => { const m = b.match(new RegExp(`[^.]*${re}[^.]*\\.`, 'i')); return m ? m[0].trim() : null; };
+  if (shed || disc) return { supply_lost: true, load_mw: lostMw ? Number(lostMw[1]) : null,
+    quote: sentence('load shedding|disconnection|MW of|loss of') };
+  if (noShed && noDisc) return { supply_lost: false, load_mw: 0, quote: sentence('did not instruct') + ' ' + sentence('not been advised') };
+  if (noShed) return { supply_lost: null, load_mw: null, quote: sentence('did not instruct') };
+  return { supply_lost: null, load_mw: null, quote: null };
+}
+
+// "At 0843 hrs ..." -> UTC, using the notice's issue date (or creation date)
+function eventTime(n) {
+  const m = n.body.match(/\bAt (\d{2})(\d{2}) ?hrs\b/i);
+  const dmy = (n.title && n.title.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || n.issue_date;
+  if (!m || !dmy) return null;
+  let t = nemToUtc(dmy, +m[1], +m[2]);
+  if (n.created_utc && t > n.created_utc) t = new Date(t.getTime() - 86400000); // event before midnight, notice after
+  return t;
+}
+const timeAfter = (n, re) => { // "At 1304 hrs the ... line was returned to service" / "load was restored"
+  const b = n.body.replace(/\s+/g, ' ');
+  const m = b.match(new RegExp(`At (\\d{2})(\\d{2}) ?hrs.{0,200}?(?:${re})`, 'i'));
+  if (!m) return null;
+  const dmy = n.issue_date || (n.title && (n.title.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1]);
+  return dmy ? nemToUtc(dmy, +m[1], +m[2]) : null;
+};
+const causeOf = b => { const s = b.replace(/\s+/g, ' ');
+  const m = s.match(/The cause of this[^.]*\./i) || s.match(/\bdue to ([^.]+)\./i);
+  return m ? m[0].trim() : null; };
+
+// Group an event's first notice with its updates (they cite its ID, or repeat its title after "Update -")
+function groupEvents(notices) {
+  const base = t => String(t || '').replace(/^\s*(update|correction|cancellation)\s*[-–]\s*/i, '').trim().toLowerCase();
+  const firsts = notices.filter(n => !/^\s*(update|correction)\b/i.test(n.title || '')).sort((a, b) => a.notice_id - b.notice_id);
+  const events = firsts.map(n => ({ first: n, updates: [] }));
+  for (const n of notices) {
+    if (firsts.includes(n)) continue;
+    const refs = (n.body.match(/Market Notice[s]?\s+([\d,\s]+)/i) || [, ''])[1].split(/[,\s]+/).map(Number).filter(Boolean);
+    const ev = events.find(e => refs.includes(e.first.notice_id)) || events.find(e => base(e.first.title) === base(n.title));
+    if (ev) ev.updates.push(n); else events.push({ first: n, updates: [] });
+  }
+  return events;
+}
+
+async function pool(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
+  return out;
+}
+
+async function answer(params) {
+  const region = resolveRegion(params.node_or_zone || params.region);
+  const start = parseStart(params.interval_start || params.window_start);
+  const hours = params.window_hours == null ? 24 : Number(params.window_hours);
+  if (!(hours >= 0.25 && hours <= 168)) throw new AnswerError(400, 'window_hours must be between 0.25 and 168.');
+  const end = new Date(start.getTime() + hours * 3600000);
+  if (start > new Date()) throw new AnswerError(400, 'interval_start is in the future.');
+
+  const listing = await get(BASE, 2 * 60000);
+  if (!listing) throw new AnswerError(502, 'AEMO market notice list is not available.');
+  const files = [...listing.matchAll(/href="([^"]*NEMITWEB1_MKTNOTICE_(\d{8})\.R(\d+))"/gi)].map(m => ({ href: m[1], day: m[2], seq: Number(m[3]) }));
+  if (!files.length) throw new AnswerError(502, 'AEMO market notice list could not be read.');
+  const earliest = files.reduce((a, f) => f.day < a ? f.day : a, '99999999');
+  // the window's NEM days, plus the next day for follow-up notices
+  const days = new Set();
+  for (let t = start.getTime(); t <= end.getTime() + 86400000; t += 3600000) days.add(nemDateKey(new Date(t)));
+  if ([...days][0] < earliest) throw new AnswerError(404, `AEMO keeps market notices here from ${earliest.slice(0, 4)}-${earliest.slice(4, 6)}-${earliest.slice(6)} (NEM time) onwards; this window starts before that.`);
+  const wanted = files.filter(f => days.has(f.day));
+
+  let failed = 0;
+  const notices = (await pool(wanted, 16, async f => {
+    const url = f.href.startsWith('http') ? f.href : ORIGIN + f.href;
+    try { const text = await get(url, 6 * 3600000); return text ? parseNotice(text, url) : null; }
+    catch (e) { failed++; return null; }
+  })).filter(Boolean);
+
+  const relevant = notices.filter(n => inRegion(n, region) && (/POWER SYSTEM EVENTS/i.test(n.type || '') || /load shedding|bulk electrical load|MW of (customer )?load/i.test(n.body)));
+  const events = groupEvents(relevant).map(({ first, updates }) => {
+    const all = [first, ...updates];
+    const at = eventTime(first) || first.created_utc;
+    const stated = all.map(n => supplyStatement(n.body));
+    const lost = stated.find(s => s.supply_lost === true);
+    const supply_lost = lost ? true : stated.some(s => s.supply_lost === false) ? false : null;
+    const loadMw = lost ? (stated.map(s => s.load_mw).filter(x => x != null).sort((a, b) => b - a)[0] ?? null) : (supply_lost === false ? 0 : null);
+    const equipmentBack = updates.map(n => timeAfter(n, 'returned to service|restored to service')).filter(Boolean).sort((a, b) => a - b)[0] || null;
+    const supplyBack = updates.map(n => timeAfter(n, '(?:load|supply|customers?)[^.]*restored|restor\\w+ (?:of )?(?:all )?(?:load|supply)')).filter(Boolean).sort((a, b) => a - b)[0] || null;
+    const outage = supply_lost === true && at && supplyBack && supplyBack > at ? r2((supplyBack - at) / 3600000) : null;
+    return {
+      notice_id: first.notice_id, title: first.title, type: first.type, event_time_utc: at ? iso(at) : null,
+      supply_lost, load_mw: loadMw, outage_hours: outage,
+      supply_restored_utc: supplyBack ? iso(supplyBack) : null, equipment_restored_utc: equipmentBack ? iso(equipmentBack) : null,
+      cause: all.map(n => causeOf(n.body)).filter(Boolean).pop() || null,
+      aemo_says: (lost || stated.find(s => s.quote) || {}).quote || null,
+      notices: all.map(n => ({ notice_id: n.notice_id, title: n.title, url: n.url })),
+    };
+  }).filter(e => e.event_time_utc && new Date(e.event_time_utc) >= start && new Date(e.event_time_utc) < end)
+    .sort((a, b) => a.event_time_utc.localeCompare(b.event_time_utc));
+
+  const lostEvents = events.filter(e => e.supply_lost === true);
+  const supply_lost = lostEvents.length ? true : events.some(e => e.supply_lost === null) ? null : false;
+  const knownOutages = lostEvents.map(e => e.outage_hours).filter(x => x != null);
+  const outage_hours = knownOutages.length ? Math.max(...knownOutages) : null;
+  const first = lostEvents[0];
+  const coverage = wanted.length ? (wanted.length - failed) / wanted.length : 0;
+  const name = REGION_NAMES[region];
+
+  let reason;
+  if (supply_lost === true) reason = `AEMO reported loss of supply in ${name} (${region}) at ${first.event_time_utc}${first.load_mw ? `, about ${first.load_mw} MW of load` : ''}: "${first.aemo_says}"`
+    + (outage_hours != null ? ` Supply was reported restored after ${outage_hours} h.` : ' AEMO notices in the window do not state when supply was restored, so outage_hours is null.');
+  else if (supply_lost === false) reason = events.length
+    ? `AEMO reported ${events.length} grid event${events.length > 1 ? 's' : ''} in ${name} (${region}) in the window and stated each time that it did not instruct load shedding and was not advised of any disconnection of bulk electrical load.`
+    : `AEMO published no grid emergency notice for ${name} (${region}) between ${iso(start)} and ${iso(end)} (${notices.length} notices checked). No grid-level loss of supply was reported.`;
+  else reason = `AEMO reported a grid event in ${name} (${region}) in the window but its notices do not say whether supply to customers was lost, so supply_lost is null.`;
+
+  return {
+    node_or_zone: region, region, state: STATE[region],
+    start_utc: iso(start), window: { start: iso(start), end: iso(end), hours },
+    supply_lost, outage_hours, lasts_hours: outage_hours,
+    load_lost_mw: lostEvents.length ? (lostEvents.map(e => e.load_mw).filter(x => x != null).reduce((a, b) => a + b, 0) || null) : (supply_lost === false ? 0 : null),
+    cause: first ? first.cause : null,
+    source_url: first ? first.notices[0].url : BASE,
+    events,
+    scope: 'Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.',
+    unknowns: [
+      'Local distribution outages (one suburb, one feeder) are not in AEMO notices.',
+      'How many customers lost power: AEMO reports megawatts, not customer numbers.',
+      ...(supply_lost === true && outage_hours == null ? ['When supply came back: not stated in the AEMO notices for this window.'] : []),
+    ],
+    notices_checked: notices.length, notice_days: [...days].sort(),
+    sources: { market_notices: BASE, notices: events.flatMap(e => e.notices.map(n => n.url)) },
+    attribution: 'Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.',
+    verdict: 'found', confidence: r2(coverage), reason, checked_at: iso(new Date()),
+  };
+}
+
+export const config = { maxDuration: 60 };
+
+export default async function handler(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const params = Object.fromEntries(url.searchParams.entries());
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('access-control-allow-origin', '*');
+  try { res.statusCode = 200; res.end(JSON.stringify(await answer(params))); }
+  catch (e) {
+    res.statusCode = e instanceof AnswerError ? e.status : 500;
+    res.end(JSON.stringify({ verdict: 'not_found', confidence: 0, error: e.message, reason: e.message, checked_at: iso(new Date()) }));
+  }
+}
+
+export { answer, parseNotice, supplyStatement, groupEvents, eventTime, inRegion };
