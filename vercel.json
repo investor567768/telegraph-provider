@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/aemo-exposure.js": { "maxDuration": 60 }
+  }
+}

@@ -84,7 +84,7 @@ async function get(url, ttlMs, binary) {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < ttlMs) return hit.body;
   let r;
-  try { r = await fetch(url, { headers: UA }); }
+  try { r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(15000) }); }
   catch (e) { throw new AnswerError(502, 'AEMO could not be reached. Try again shortly.'); }
   if (r.status === 404) return null;
   if (!r.ok) throw new AnswerError(502, `AEMO answered HTTP ${r.status}.`);

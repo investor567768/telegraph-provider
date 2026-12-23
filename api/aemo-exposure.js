@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import AES from '../lib/aes-electricity-2024-25.js';
 import {
   resolveRegion, zipEntries, audToUsd, AnswerError, get, parseCsvLine, nemKey, toNem, REGION_NAMES, priceRows,
 } from './aemo-price.js';
@@ -16,7 +16,7 @@ import {
 //   Normal price: the same 5-minute times of day over the baseline days before the window, so a
 //     normal evening peak is not mistaken for a disruption.
 //   Who uses the electricity: Australian Energy Statistics 2026, Table F (DCCEEW), electricity
-//     consumption by state and industry, 2024-25 (data/aes-electricity-2024-25.json).
+//     consumption by state and industry, 2024-25 (lib/aes-electricity-2024-25.js).
 //
 // What it does NOT claim: what any business actually paid (most buy on fixed contracts or hedges),
 // whether supply was interrupted (a price move is not a blackout), or anything about a named company.
@@ -26,7 +26,6 @@ const NEMWEB = 'https://nemweb.com.au';
 const DAILY_DIR = `${NEMWEB}/Reports/Current/Public_Prices/`;
 const MONTHLY_DIR = `${NEMWEB}/Reports/Archive/Public_Prices/`;
 const DISPATCH_DIR = `${NEMWEB}/Reports/Current/DispatchIS_Reports/`;
-const AES = JSON.parse(readFileSync(new URL('./data/aes-electricity-2024-25.json', import.meta.url), 'utf8'));
 const STATE_OF = { NSW1: 'NSW', QLD1: 'QLD', VIC1: 'VIC', SA1: 'SA', TAS1: 'TAS' };
 const MWH_PER_PJ = 1e9 / 3600; // 1 PJ = 277,777.78 MWh
 const HOURS_PER_YEAR = 8760;
@@ -129,7 +128,7 @@ async function answer(params) {
   const start = parseStart(params.interval_start || params.window_start);
   const hours = params.window_hours == null || params.window_hours === '' ? 1 : +params.window_hours;
   if (!(hours >= 0.25 && hours <= 168)) throw new AnswerError(400, 'window_hours must be between 0.25 and 168 (7 days).');
-  const baseDays = params.baseline_days == null || params.baseline_days === '' ? 28 : Math.round(+params.baseline_days);
+  const baseDays = params.baseline_days == null || params.baseline_days === '' ? 14 : Math.round(+params.baseline_days);
   if (!(baseDays >= 7 && baseDays <= 56)) throw new AnswerError(400, 'baseline_days must be between 7 and 56.');
   const end = new Date(start.getTime() + hours * 3600000);
   if (end.getTime() > Date.now() + STEP) throw new AnswerError(404, 'The window ends in the future; AEMO has not set those prices yet.');
