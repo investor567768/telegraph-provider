@@ -1,4 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
+import { answer as usAnswer, resolveLocation as usLocation } from './grid-price.js';
 
 // Australian electricity price miner for Telegraph: GRID_POWER_PRICE_GENERAL
 // Answers the National Electricity Market (NEM) 5-minute spot price for one region, read from
@@ -189,7 +190,28 @@ async function audToUsd(dateUtc) {
     method: `ECB reference rates on ${r.day}: USD per EUR ${r.usd} divided by AUD per EUR ${r.aud}` };
 }
 
+// The Intent is about power grids anywhere, so a question that names a US grid is answered from that operator's own
+// file, with the same code as our US miner (#6129), and the answer says so. Everything else is AEMO.
+// Returns true for a US question. Throws AEMO's or the US side's own refusal when neither covers it.
+const NAMES_US = /\b(CAISO|CAL ISO|CALIFORNIA|NYISO|NEW YORK|MISO|ERCOT|TEXAS|PJM|ISO ?NE|NEW ENGLAND|SPP)\b/;
+function isUsQuestion(raw) {
+  if (NAMES_US.test(norm(raw))) return true;
+  try { resolveRegion(raw); return false; }
+  catch (e) {
+    if (!/^Could not match/.test(e.message)) throw e;
+    try { usLocation(raw); return true; }
+    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} US grids answered here: CAISO, NYISO and MISO.`) : new AnswerError(u.status || 404, u.message); }
+  }
+}
+async function fromUsGrid(params) {
+  try {
+    const a = await usAnswer({ ...params, node_or_zone: params.node_or_zone || params.query });
+    return { ...a, answered_with: `${a.operator || 'US grid operator'} public price file, using the same code as our US grid miner (Telegraph #6129).` };
+  } catch (e) { throw e.status ? new AnswerError(e.status, e.message) : e; }
+}
+
 async function answer(params) {
+  if (isUsQuestion(params.node_or_zone || params.query)) return fromUsGrid(params);
   const region = resolveRegion(params.node_or_zone || params.query);
   if (params.market && /DAY/i.test(params.market))
     throw new AnswerError(404, 'The NEM has no day-ahead market. Every price here is the 5-minute real-time dispatch price.');
@@ -250,4 +272,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };
+export { answer, isUsQuestion, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };

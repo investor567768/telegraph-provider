@@ -155,6 +155,10 @@ Returns `lmp_usd_per_mwh`, `price_aud_per_mwh`, `usd_per_aud`, `fx_rate_date`, `
 (FIRM or not; confidence 0.9 when not firm), the AEMO file it came from, and attribution.
 Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
 
+The Intent covers power grids anywhere, so a question that names a US grid (CAISO, NYISO, MISO) is answered from that
+operator's own file with the same code as our US miner #6129, and `answered_with` says so. The new work here is Australia.
+The exposure and events endpoints stay Australia-only.
+
 ## Sources and licence
 
 - Prices: Australian Energy Market Operator (AEMO), NEMweb. AEMO material may be used with attribution.

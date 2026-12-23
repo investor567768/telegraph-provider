@@ -107,3 +107,25 @@ test('CAISO: still throttled after two retries gives a clear error, not a wrong 
   globalThis.fetch = async () => ({ ok: false, status: 429, arrayBuffer: async () => new ArrayBuffer(0) });
   await assert.rejects(answer({ node_or_zone: 'CAISO', interval_start: '2026-09-13T14:00:00Z' }), e => e.status === 503 && /still busy after two retries/.test(e.message));
 });
+
+test('the AEMO miner answers the Intent question about CAISO exactly as the US miner does, and says how', async () => {
+  const { answer: aemo } = await import('../api/aemo-price.js');
+  const ask = { node_or_zone: 'CAISO', interval_start: '2026-09-13T14:00:00Z' };
+  mock(zip('PRC_LMP.csv', CSV)); const us = await answer(ask);
+  mock(zip('PRC_LMP.csv', CSV)); const a = await aemo(ask);
+  for (const k of ['lmp_usd_per_mwh', 'node_or_zone', 'market', 'interval_start', 'currency']) assert.equal(a[k], us[k]);
+  assert.equal(a.lmp_usd_per_mwh, 38.09459); assert.match(a.answered_with, /CAISO.*#6129/);
+});
+test('Australian names stay Australian, US names go to the US file, the rest is refused', async () => {
+  const { isUsQuestion } = await import('../api/aemo-price.js');
+  for (const n of ['NSW1', 'Victoria', 'AEMO South Australia', 'VIC1', 'Tasmania', 'Sydney', 'QLD', 'aemo_nsw1', 'New South Wales']) assert.equal(isUsQuestion(n), false, n);
+  for (const n of ['CAISO', 'TH_SP15_GEN-APND', 'DLAP_PGAE-APND', 'N.Y.C.', 'NYISO zone J', 'MISO INDIANA.HUB', 'INDIANA.HUB', 'New York West', 'NP15']) assert.equal(isUsQuestion(n), true, n);
+  for (const [n, why] of [['HB_WEST', /ERCOT/], ['Perth', /WEM/], ['Darwin', /not part of the NEM/], ['Atlantis', /Could not match.*CAISO, NYISO and MISO/]])
+    assert.throws(() => isUsQuestion(n), e => e.status === 404 && why.test(e.message), n);
+  const { default: handler } = await import('../api/aemo-price.js');
+  for (const n of ['ERCOT Houston', 'PJM', 'HB_WEST', 'Atlantis']) {
+    const res = { setHeader() {}, end(b) { this.body = JSON.parse(b); } };
+    await handler({ url: '/x?node_or_zone=' + encodeURIComponent(n) }, res);
+    assert.equal(res.statusCode, 404, n); assert.equal(res.body.verdict, 'not_found');
+  }
+});
