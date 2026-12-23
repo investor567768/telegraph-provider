@@ -23,8 +23,8 @@ GET /api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&win
 | Parameter | Required | Meaning |
 |---|---|---|
 | `node_or_zone` | yes | A NEM region: `NSW1`, `QLD1`, `VIC1`, `SA1`, `TAS1`, or the state name (`Victoria`, `South Australia`...). WA and NT are not in the NEM and are refused. |
-| `interval_start` | yes | Start of the window, ISO 8601 in UTC. |
-| `window_hours` | no | 0.25 to 168, default 1. |
+| `interval_start` | no | Start of the window, ISO 8601 in UTC. Leave it out, or send `latest`, for the newest window AEMO has published (no need to guess the publishing lag). |
+| `window_hours` | no | 0.25 to 168. Default 3 for the latest window, 1 when you give `interval_start`. |
 | `baseline_days` | no | 7 to 56, default 14. "Normal" is the average price at the same times of day over these previous days. |
 
 ### What comes back (real answer, 23 Dec 2026, shortened)
@@ -72,6 +72,18 @@ GET /api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&win
 
 The full answer lists all nine sectors (they add up to the state total), the eight largest
 industries outside the power sector, and every AEMO file it read in `sources.prices`.
+
+### Ready for a graph
+
+`map.nodes` and `map.links` hold the same answer as a graph: one `grid:VIC1` node (`live_telemetry`) linked to
+`industry:VIC:C`-style nodes (`scenario_projection`: calculated, not measured). There are no links to named companies, because the data is by
+industry and state. If an app adds one, it should be labelled as the app's own link.
+
+### When AEMO is slow
+
+Complete answers are kept at the edge for 5 minutes, so repeat calls return at once. `checked_at` says when it was worked out.
+Each file is tried twice. One that still fails is skipped and counted in `window.downloads_failed`; gaps in the
+window lower `coverage_pct` and `confidence`. Only losing the whole window or the baseline is an error (502).
 
 ### How it is worked out
 
@@ -121,7 +133,7 @@ Main fields (made for contract and SLA calculators):
 
 | Field | Meaning |
 |---|---|
-| `supply_lost` | `true` if AEMO reported load shedding or disconnection of load; `false` if AEMO reported none; `null` if a notice exists but does not say |
+| `supply_lost` | `true` if AEMO reported load shedding or disconnection of load; `false` if AEMO reported none; `null` if a notice exists but does not say, or a notice could not be read (`notices_unread`) |
 | `outage_hours` / `lasts_hours` | From the event to AEMO's stated restoration of supply. `null` when AEMO does not state it (never guessed) |
 | `load_lost_mw` | Megawatts of load AEMO said were lost |
 | `load_lost_pct_of_region` | That load as a share of the region's demand in the same 5-minute interval (AEMO TOTALDEMAND); `null` for the current market day |

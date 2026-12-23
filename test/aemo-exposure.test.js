@@ -48,7 +48,34 @@ test('a normal window shows no change, and a window with no prices is refused', 
   assert.equal(a.price_aud_per_mwh.change_vs_normal, 0);
   assert.equal(a.exposure.total_spot_cost_change_aud, 0);
   await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2025-06-01T06:00:00Z', baseline_days: '7' }), /no published prices/);
-  await assert.rejects(answer({ node_or_zone: 'VIC1' }), /interval_start is required/);
   await assert.rejects(answer({ node_or_zone: 'Perth', interval_start: '2026-12-09T06:00:00Z' }), /Western Australia/);
   await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2026-12-09T06:00:00Z', window_hours: '500' }), /window_hours/);
+});
+
+const wrap = (test, fn) => { const real = globalThis.fetch; globalThis.fetch = async (url, o) => test(url) ? fn(url) : real(url, o); };
+const bad = async () => ({ ok: false, status: 503, text: async () => '' });
+test('no interval_start, or "latest", means the newest 3 hours AEMO has published', async () => {
+  // newest dispatch file: interval ending 19:00 NEM on 10 Dec = 09:00 UTC
+  wrap(u => u.endsWith('/DispatchIS_Reports/'), async () => ({ ok: true, status: 200, text: async () => 'PUBLIC_DISPATCHIS_202612101855_0000000000000001.zip PUBLIC_DISPATCHIS_202612101900_0000000000000002.zip' }));
+  for (const interval_start of [undefined, '', 'latest']) {
+    const a = await answer({ node_or_zone: 'VIC1', interval_start, baseline_days: '7' });
+    assert.equal(a.window.mode, 'latest'); assert.equal(a.window.start, '2026-12-10T06:00:00Z'); assert.equal(a.window.end, '2026-12-10T09:00:00Z');
+    assert.equal(a.price_aud_per_mwh.window_average, 400);
+  }
+});
+test('one AEMO file that fails twice is skipped and reported; losing the window itself is an error', async () => {
+  let n = 0; wrap(u => u.includes('PUBLIC_PRICES_202612050000'), u => { n++; return bad(); });
+  const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-10T06:00:00Z', window_hours: '3', baseline_days: '7' });
+  assert.equal(n, 2); assert.equal(a.window.downloads_failed, 1); assert.equal(a.price_aud_per_mwh.window_average, 400);
+  assert.ok(a.price_aud_per_mwh.baseline_intervals < 7 * 36);
+  cache.clear(); wrap(u => u.includes('PUBLIC_PRICES_202612100000'), bad);
+  await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2026-12-10T06:00:00Z', window_hours: '3', baseline_days: '7' }), e => e.status === 502);
+});
+test('the graph form links the region to industries, never to a named company', async () => {
+  const { map, exposure } = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-10T06:00:00Z', window_hours: '3', baseline_days: '7' });
+  const ids = new Set(map.nodes.map(x => x.id));
+  assert.equal(map.nodes[0].id, 'grid:VIC1'); assert.equal(map.nodes[0].metadata.total_spot_cost_change_aud, exposure.total_spot_cost_change_aud);
+  assert.equal(map.nodes[0].metadata.supply_lost, null);
+  assert.equal(ids.size, map.nodes.length); assert.ok(map.links.length > 5);
+  assert.ok(map.links.every(l => ids.has(l.from) && ids.has(l.to) && l.to.startsWith('industry:VIC:')));
 });

@@ -168,8 +168,10 @@ async function answer(params) {
   let failed = 0;
   const notices = (await pool(wanted, 16, async f => {
     const url = f.href.startsWith('http') ? f.href : ORIGIN + f.href;
-    try { const text = await get(url, 6 * 3600000); return text ? parseNotice(text, url) : null; }
-    catch (e) { failed++; return null; }
+    for (let k = 0; k < 2; k++) {
+      try { const text = await get(url, 6 * 3600000); return text ? parseNotice(text, url) : null; } catch (e) { /* try once more */ }
+    }
+    failed++; return null;
   })).filter(Boolean);
 
   const relevant = notices.filter(n => inRegion(n, region) && (/POWER SYSTEM EVENTS/i.test(n.type || '') || /load shedding|bulk electrical load|MW of (customer )?load/i.test(n.body)));
@@ -201,7 +203,8 @@ async function answer(params) {
 
   for (const e of events) if (e.supply_lost === true) e.region_share = await regionShare(region, new Date(e.event_time_utc), e.load_mw);
   const lostEvents = events.filter(e => e.supply_lost === true);
-  const supply_lost = lostEvents.length ? true : events.some(e => e.supply_lost === null) ? null : false;
+  // a notice that could not be read might be the one that matters, so never answer false with a gap
+  const supply_lost = lostEvents.length ? true : failed || events.some(e => e.supply_lost === null) ? null : false;
   const knownOutages = lostEvents.map(e => e.outage_hours).filter(x => x != null);
   const outage_hours = knownOutages.length ? Math.max(...knownOutages) : null;
   const first = lostEvents[0];
@@ -214,6 +217,7 @@ async function answer(params) {
   else if (supply_lost === false) reason = events.length
     ? `AEMO reported ${events.length} grid event${events.length > 1 ? 's' : ''} in ${name} (${region}) in the window and stated each time that it did not instruct load shedding and was not advised of any disconnection of bulk electrical load.`
     : `AEMO published no grid emergency notice for ${name} (${region}) between ${iso(start)} and ${iso(end)} (${notices.length} notices checked). No grid-level loss of supply was reported.`;
+  else if (failed) reason = `${failed} of ${wanted.length} AEMO notices for these days could not be read just now, so supply_lost is null. Try again shortly.`;
   else reason = `AEMO reported a grid event in ${name} (${region}) in the window but its notices do not say whether supply to customers was lost, so supply_lost is null.`;
 
   return {
@@ -233,7 +237,7 @@ async function answer(params) {
       'How many customers lost power: AEMO reports megawatts, not customer numbers.',
       ...(supply_lost === true && outage_hours == null ? ['When supply came back: not stated in the AEMO notices for this window.'] : []),
     ],
-    notices_checked: notices.length, notice_days: [...days].sort(),
+    notices_checked: notices.length, notices_unread: failed, notice_days: [...days].sort(),
     sources: { market_notices: BASE, notices: events.flatMap(e => e.notices.map(n => n.url)) },
     attribution: 'Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.',
     verdict: 'found', confidence: r2(coverage), reason, checked_at: iso(new Date()),

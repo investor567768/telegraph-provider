@@ -341,12 +341,13 @@
     <div class="card">
       <div class="chips">
         <button class="chip" data-x="VIC1|2026-12-22T07:00:00Z|3">Victoria, 22 Dec evening spike</button>
+        <button class="chip" data-x="VIC1||3">Victoria, latest 3 hours</button>
         <button class="chip" data-x="NSW1|2026-12-22T07:00:00Z|3">New South Wales, same 3 hours</button>
         <button class="chip" data-x="SA1|2026-12-22T07:00:00Z|3">South Australia, same 3 hours</button>
       </div>
       <form id="xf" class="form-route">
         <input id="xr" value="VIC1" aria-label="Region">
-        <input id="xt" value="2026-12-22T07:00:00Z" aria-label="Window start in UTC">
+        <input id="xt" value="2026-12-22T07:00:00Z" placeholder="start, UTC (empty = latest)" aria-label="Window start in UTC, empty for the latest">
         <input id="xh" value="3" aria-label="Window length in hours" style="max-width:90px">
         <button class="go" id="xgo">Measure the shock</button>
       </form>

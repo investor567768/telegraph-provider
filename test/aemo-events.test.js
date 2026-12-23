@@ -92,3 +92,10 @@ test('a quiet region says so, and windows before AEMO\'s kept notices are refuse
   await assert.rejects(answer({ node_or_zone: 'NSW1', interval_start: '2026-09-01T00:00:00Z' }), e => e.status === 404);
   await assert.rejects(answer({ node_or_zone: 'Perth', interval_start: '2026-12-12T00:00:00Z' }), e => e.status === 404);
 });
+
+test('an unreadable notice turns "no loss" into unknown', async () => {
+  mock(); const real = globalThis.fetch;
+  globalThis.fetch = async url => { if (String(url).endsWith('.R900003')) throw new Error('timeout'); return real(url); };
+  const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
+  assert.equal(a.supply_lost, null); assert.equal(a.notices_unread, 1); assert.match(a.reason, /could not be read/);
+});

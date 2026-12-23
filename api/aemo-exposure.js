@@ -1,6 +1,6 @@
 import AES from '../lib/aes-electricity-2024-25.js';
 import {
-  resolveRegion, zipEntries, audToUsd, AnswerError, get, parseCsvLine, nemKey, toNem, REGION_NAMES, priceRows,
+  resolveRegion, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES, priceRows,
 } from './aemo-price.js';
 
 // Australian grid disruption exposure: GRID_POWER_PRICE_GENERAL (window average) plus who is exposed.
@@ -79,7 +79,26 @@ async function dayPrices(day, region, listing) {
 }
 
 // Intervals of the current market day that have no daily file yet: one 5-minute dispatch file each.
-async function dispatchPrices(ends, region) {
+// One slow or missing AEMO file must not sink the whole answer: try twice, then carry on without it.
+// What is missing shows up in coverage_pct, baseline_intervals and downloads_failed.
+async function twice(fn, urls, failed) {
+  for (let k = 0; k < 2; k++) {
+    try { return await fn(); }
+    catch (e) { if (!(e instanceof AnswerError) || e.status !== 502) throw e; urls.forEach(u => cache.delete(u)); }
+  }
+  failed.push(...urls); return null;
+}
+
+// End of the newest 5-minute interval AEMO has published (dispatch files are named by interval end, NEM time).
+async function latestEnd() {
+  const html = await get(DISPATCH_DIR, 60000);
+  const keys = [...(html || '').matchAll(/PUBLIC_DISPATCHIS_(\d{12})_\d+\.zip/g)].map(m => m[1]).sort();
+  const k = keys[keys.length - 1];
+  if (!k) throw new AnswerError(502, 'AEMO published no current dispatch files. Try again shortly, or give interval_start.');
+  return new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10), +k.slice(10, 12)) - 10 * 3600000);
+}
+
+async function dispatchPrices(ends, region, failed) {
   if (!ends.length) return new Map();
   const html = await get(DISPATCH_DIR, 60000);
   const byKey = {};
@@ -88,8 +107,12 @@ async function dispatchPrices(ends, region) {
   async function worker() {
     while (i < ends.length) {
       const end = ends[i++]; const name = byKey[nemKey(end, true)]; if (!name) continue;
-      const buf = await get(DISPATCH_DIR + name, 3600000, true); if (!buf) continue;
-      const rows = priceRows(zipEntries(buf)[0].read().toString('utf8')).filter(r => r.REGIONID === region);
+      const all = await twice(async () => {
+        const buf = await get(DISPATCH_DIR + name, 3600000, true);
+        return buf ? priceRows(zipEntries(buf)[0].read().toString('utf8')) : null;
+      }, [DISPATCH_DIR + name], failed);
+      if (!all) continue;
+      const rows = all.filter(r => r.REGIONID === region);
       const row = rows.find(r => r.INTERVENTION === '0') || rows[0];
       if (row && isFinite(+row.RRP)) out.set(nemStamp(end), { rrp: +row.RRP, demand: null, status: row.PRICE_STATUS });
     }
@@ -103,20 +126,22 @@ async function pricesFor(region, firstEnd, lastEnd) {
   const listing = await dailyListing();
   const ends = []; for (let t = firstEnd.getTime(); t <= lastEnd.getTime(); t += STEP) ends.push(new Date(t));
   const days = [...new Set(ends.map(tradingDay))];
-  const got = new Map(); const sources = []; const missingDays = [];
+  const got = new Map(); const sources = []; const missingDays = []; const failed = [];
+  const newestDay = Object.keys(listing).sort().pop() || '';
   await Promise.all(days.map(async day => {
-    const d = await dayPrices(day, region, listing);
+    // the running market day has no daily file yet, so do not go looking for it in the monthly archive
+    const d = newestDay && day > newestDay ? null
+      : await twice(() => dayPrices(day, region, listing), listing[day] ? [DAILY_DIR + listing[day]] : [`${MONTHLY_DIR}PUBLIC_PRICES_${day.slice(0, 6)}01.zip`], failed);
     if (d) { for (const [k, v] of d.rows) got.set(k, v); sources.push(d.url); } else missingDays.push(day);
   }));
   const todo = ends.filter(e => !got.has(nemStamp(e)) && missingDays.includes(tradingDay(e)));
-  const live = await dispatchPrices(todo, region);
+  const live = await dispatchPrices(todo, region, failed);
   for (const [k, v] of live) got.set(k, v);
   if (live.size) sources.push(`${DISPATCH_DIR} (${live.size} five-minute files)`);
-  return { ends, got, sources };
+  return { ends, got, sources, failed };
 }
 
 function parseStart(raw) {
-  if (!raw) throw new AnswerError(400, 'interval_start is required: the start of the disruption window in UTC, for example 2026-12-18T06:00:00Z.');
   const s = String(raw).trim(); const t = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
   if (isNaN(t)) throw new AnswerError(400, `interval_start "${raw}" is not a date and time. Use ISO 8601 in UTC.`);
   return new Date(Math.floor(t.getTime() / STEP) * STEP);
@@ -125,20 +150,24 @@ function parseStart(raw) {
 async function answer(params) {
   const region = resolveRegion(params.node_or_zone || params.region);
   const state = STATE_OF[region];
-  const start = parseStart(params.interval_start || params.window_start);
-  const hours = params.window_hours == null || params.window_hours === '' ? 1 : +params.window_hours;
+  const asked = String(params.interval_start || params.window_start || '').trim();
+  const latest = !asked || /^latest$/i.test(asked);
+  const hours = params.window_hours == null || params.window_hours === '' ? (latest ? 3 : 1) : +params.window_hours;
   if (!(hours >= 0.25 && hours <= 168)) throw new AnswerError(400, 'window_hours must be between 0.25 and 168 (7 days).');
   const baseDays = params.baseline_days == null || params.baseline_days === '' ? 14 : Math.round(+params.baseline_days);
   if (!(baseDays >= 7 && baseDays <= 56)) throw new AnswerError(400, 'baseline_days must be between 7 and 56.');
+  const start = latest ? new Date(Math.round(((await latestEnd()).getTime() - hours * 3600000) / STEP) * STEP) : parseStart(asked);
   const end = new Date(start.getTime() + hours * 3600000);
   if (end.getTime() > Date.now() + STEP) throw new AnswerError(404, 'The window ends in the future; AEMO has not set those prices yet.');
 
   // Window intervals end at start+5min ... end; baseline covers the baseline days before the window.
   const firstEnd = new Date(start.getTime() + STEP);
   const baseFirstEnd = new Date(start.getTime() - baseDays * 86400000 + STEP);
-  const { ends, got, sources } = await pricesFor(region, baseFirstEnd, end);
+  const { ends, got, sources, failed } = await pricesFor(region, baseFirstEnd, end);
   const win = ends.filter(e => e >= firstEnd);
   const winVals = win.map(e => got.get(nemStamp(e))).filter(Boolean);
+  const slow = 'AEMO did not deliver enough of its price files just now. Try again shortly.';
+  if (!winVals.length && failed.length) throw new AnswerError(502, slow);
   if (!winVals.length) throw new AnswerError(404, `AEMO has no published prices for ${region} in that window. NEMWeb keeps 5-minute prices for roughly the last 13 months.`);
   const coverage = winVals.length / win.length;
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
@@ -149,6 +178,7 @@ async function answer(params) {
   // Normal price: the same times of day on the baseline days.
   const mods = new Set(win.map(minuteOfDay));
   const baseVals = ends.filter(e => e < firstEnd && mods.has(minuteOfDay(e))).map(e => got.get(nemStamp(e))).filter(Boolean).map(v => v.rrp);
+  if (baseVals.length < 20 && failed.length) throw new AnswerError(502, slow);
   if (baseVals.length < 20) throw new AnswerError(404, 'Not enough published prices before the window to say what normal looks like.');
   const baseMean = mean(baseVals);
   const premium = winMean - baseMean;
@@ -182,6 +212,25 @@ async function answer(params) {
     + top.map(t => `${t.sector.split(' (')[0].toLowerCase()} (${t.share_of_state_pct}%, A$${fmt(t.spot_cost_change_aud)})`).join(', ')
     + '. This is the value of the price move at spot prices, not what any business actually paid.';
 
+  // Graph form for Cascade desks (shape agreed with Anthony, Countersign): the region, and the industries its price reaches.
+  // The industry figures are a calculation, not a measurement, so they carry his scenario_projection class.
+  const src = 'Chrysolite494 / AEMO Grid Exposure (/api/aemo-exposure)';
+  const gridId = `grid:${region}`, secId = x => `industry:${state}:${x.anzsic}`;
+  const costed = rows.filter(x => x.spot_cost_change_aud != null);
+  const map = {
+    nodes: [
+      { id: gridId, type: 'grid', name: `AEMO NEM ${region} (${state})`, evidence_class: 'live_telemetry', source: src,
+        metadata: { region, state, window_start_utc: iso(start), window_hours: hours, window_average_aud_mwh: r2(winMean), window_peak_aud_mwh: r2(winMax),
+          normal_aud_mwh: r2(baseMean), change_vs_normal_pct: baseMean ? r2(100 * premium / Math.abs(baseMean)) : null,
+          total_spot_cost_change_aud: totalCost, supply_lost: null, outage_hours: null } },
+      ...costed.map(x => ({ id: secId(x), type: 'industry', name: `${x.sector.split(' (')[0]} (${state})`, evidence_class: 'scenario_projection', source: src,
+        metadata: { state, anzsic: x.anzsic, share_of_state_pct: x.share_of_state_pct, spot_cost_change_aud: x.spot_cost_change_aud } })),
+    ],
+    links: costed.map(x => ({ from: gridId, to: secId(x), relation: `uses ${x.share_of_state_pct}% of ${state} electricity; price change worth A$${x.spot_cost_change_aud} at spot prices, not a bill and not a blackout`,
+      order: 1, evidence_class: 'scenario_projection', source: src })),
+    note: 'No links to named companies: the data is by industry and state, so it cannot show that a given company was affected.',
+  };
+
   return {
     lmp_usd_per_mwh: usd(winMean),
     node_or_zone: region,
@@ -193,7 +242,7 @@ async function answer(params) {
     market: `AEMO NEM real-time 5-minute regional price, average over the window`,
     interval_start: iso(start),
     currency: 'USD',
-    window: { start: iso(start), end: iso(end), hours, intervals_expected: win.length, intervals_found: winVals.length, coverage_pct: r2(100 * coverage) },
+    window: { mode: latest ? 'latest' : 'requested', start: iso(start), end: iso(end), hours, intervals_expected: win.length, intervals_found: winVals.length, coverage_pct: r2(100 * coverage), downloads_failed: failed.length },
     price_aud_per_mwh: { window_average: r2(winMean), window_peak: r2(winMax), normal_same_times_of_day: r2(baseMean), change_vs_normal: r2(premium),
       change_vs_normal_pct: baseMean ? r2(100 * premium / Math.abs(baseMean)) : null, intervals_above_300: winVals.filter(v => v.rrp > 300).length,
       baseline_days: baseDays, baseline_intervals: baseVals.length },
@@ -204,6 +253,7 @@ async function answer(params) {
       sectors: rows, largest_subsectors: detail,
       largest_subsectors_note: 'Largest electricity-using industries outside the power sector itself (generators and networks using their own electricity are left out of this list).',
     },
+    map,
     unknowns: [
       'What any business actually paid: most buy electricity on fixed contracts or hedges, so the spot figures show the size of the price shock, not their bills.',
       'Whether supply was interrupted: a price move is not an outage. AEMO market notices or network outage reports are needed for that.',
@@ -228,10 +278,15 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
   try {
+    const a = await answer(params);
+    // Let Vercel's edge keep complete answers for 5 minutes, so apps with short timeouts get them at once.
+    const whole = !a.window.downloads_failed && a.window.coverage_pct === 100;
+    res.setHeader('cache-control', whole ? 'public, s-maxage=300, stale-while-revalidate=600' : 'public, s-maxage=20');
     res.statusCode = 200;
-    res.end(JSON.stringify(await answer(params)));
+    res.end(JSON.stringify(a));
   } catch (e) {
     res.statusCode = e instanceof AnswerError ? e.status : 500;
+    res.setHeader('cache-control', 'no-store');
     res.end(JSON.stringify({ verdict: 'not_found', confidence: 0, error: e.message, reason: e.message, checked_at: iso(new Date()) }));
   }
 }
