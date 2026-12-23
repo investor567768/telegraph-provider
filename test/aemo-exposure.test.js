@@ -79,3 +79,16 @@ test('the graph form links the region to industries, never to a named company', 
   assert.equal(ids.size, map.nodes.length); assert.ok(map.links.length > 5);
   assert.ok(map.links.every(l => ids.has(l.from) && ids.has(l.to) && l.to.startsWith('industry:VIC:')));
 });
+
+test('for the running day it reads only the five-minute files the window needs', async () => {
+  // daily file for 10 Dec not published yet: the window comes from dispatch files, one per interval
+  const zip = Buffer.from(FIXTURES[Object.keys(FIXTURES).find(k => /^PUBLIC_DISPATCHIS_\d{12}_/.test(k))], 'base64');
+  const names = []; for (let m = 245; m <= 1140; m += 5) names.push(`PUBLIC_DISPATCHIS_20261210${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}_0000000000000001.zip`);
+  let read = 0, open = 0, most = 0;
+  wrap(u => u.endsWith('/Public_Prices/'), async () => ({ ok: true, status: 200, text: async () => LISTING.split('\n').filter(l => !l.includes('_202612100000_')).join('\n') }));
+  wrap(u => u.endsWith('/DispatchIS_Reports/'), async () => ({ ok: true, status: 200, text: async () => names.join(' ') }));
+  wrap(u => /DISPATCHIS_\d{12}_/.test(u), async () => { read++; most = Math.max(most, ++open); await new Promise(r => setTimeout(r, 1)); open--; return { ok: true, status: 200, arrayBuffer: async () => zip }; });
+  const a = await answer({ node_or_zone: 'VIC1', baseline_days: '7' });
+  assert.equal(a.window.mode, 'latest'); assert.equal(a.window.coverage_pct, 100);
+  assert.equal(read, 36); assert.ok(most <= 8); // not all 180 files since 04:05
+});

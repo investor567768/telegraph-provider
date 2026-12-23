@@ -82,11 +82,23 @@ async function dayPrices(day, region, listing) {
 // One slow or missing AEMO file must not sink the whole answer: try twice, then carry on without it.
 // What is missing shows up in coverage_pct, baseline_intervals and downloads_failed.
 async function twice(fn, urls, failed) {
+  let why = '';
   for (let k = 0; k < 2; k++) {
     try { return await fn(); }
-    catch (e) { if (!(e instanceof AnswerError) || e.status !== 502) throw e; urls.forEach(u => cache.delete(u)); }
+    catch (e) {
+      if (!(e instanceof AnswerError) || e.status !== 502) throw e;
+      why = e.message; urls.forEach(u => cache.delete(u));
+      if (!k) await new Promise(go => setTimeout(go, RETRY_MS));
+    }
   }
-  failed.push(...urls); return null;
+  failed.push({ url: urls[0], why }); return null;
+}
+const RETRY_MS = 500;
+const AT_ONCE = 8; // AEMO is asked for at most this many files at a time
+
+async function eachOf(items, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
 // End of the newest 5-minute interval AEMO has published (dispatch files are named by interval end, NEM time).
@@ -103,37 +115,34 @@ async function dispatchPrices(ends, region, failed) {
   const html = await get(DISPATCH_DIR, 60000);
   const byKey = {};
   for (const m of (html || '').matchAll(/PUBLIC_DISPATCHIS_(\d{12})_\d+\.zip/g)) byKey[m[1]] = m[0];
-  const out = new Map(); let i = 0;
-  async function worker() {
-    while (i < ends.length) {
-      const end = ends[i++]; const name = byKey[nemKey(end, true)]; if (!name) continue;
+  const out = new Map();
+  await eachOf(ends, async end => {
+      const name = byKey[nemKey(end, true)]; if (!name) return;
       const all = await twice(async () => {
         const buf = await get(DISPATCH_DIR + name, 3600000, true);
         return buf ? priceRows(zipEntries(buf)[0].read().toString('utf8')) : null;
       }, [DISPATCH_DIR + name], failed);
-      if (!all) continue;
+      if (!all) return;
       const rows = all.filter(r => r.REGIONID === region);
       const row = rows.find(r => r.INTERVENTION === '0') || rows[0];
       if (row && isFinite(+row.RRP)) out.set(nemStamp(end), { rrp: +row.RRP, demand: null, status: row.PRICE_STATUS });
-    }
-  }
-  await Promise.all(Array.from({ length: 12 }, worker));
+  });
   return out;
 }
 
-// Prices for every 5-minute interval END in [firstEnd, lastEnd].
-async function pricesFor(region, firstEnd, lastEnd) {
+// Prices for the 5-minute interval ENDs in [firstEnd, lastEnd] that `needed` picks (the window, and its times of day before it).
+async function pricesFor(region, firstEnd, lastEnd, needed) {
   const listing = await dailyListing();
-  const ends = []; for (let t = firstEnd.getTime(); t <= lastEnd.getTime(); t += STEP) ends.push(new Date(t));
+  const ends = []; for (let t = firstEnd.getTime(); t <= lastEnd.getTime(); t += STEP) { const e = new Date(t); if (needed(e)) ends.push(e); }
   const days = [...new Set(ends.map(tradingDay))];
   const got = new Map(); const sources = []; const missingDays = []; const failed = [];
   const newestDay = Object.keys(listing).sort().pop() || '';
-  await Promise.all(days.map(async day => {
+  await eachOf(days, async day => {
     // the running market day has no daily file yet, so do not go looking for it in the monthly archive
     const d = newestDay && day > newestDay ? null
       : await twice(() => dayPrices(day, region, listing), listing[day] ? [DAILY_DIR + listing[day]] : [`${MONTHLY_DIR}PUBLIC_PRICES_${day.slice(0, 6)}01.zip`], failed);
     if (d) { for (const [k, v] of d.rows) got.set(k, v); sources.push(d.url); } else missingDays.push(day);
-  }));
+  });
   const todo = ends.filter(e => !got.has(nemStamp(e)) && missingDays.includes(tradingDay(e)));
   const live = await dispatchPrices(todo, region, failed);
   for (const [k, v] of live) got.set(k, v);
@@ -163,10 +172,11 @@ async function answer(params) {
   // Window intervals end at start+5min ... end; baseline covers the baseline days before the window.
   const firstEnd = new Date(start.getTime() + STEP);
   const baseFirstEnd = new Date(start.getTime() - baseDays * 86400000 + STEP);
-  const { ends, got, sources, failed } = await pricesFor(region, baseFirstEnd, end);
+  const mods = new Set(); for (let t = firstEnd.getTime(); t <= end.getTime(); t += STEP) mods.add(minuteOfDay(new Date(t)));
+  const { ends, got, sources, failed } = await pricesFor(region, baseFirstEnd, end, e => mods.has(minuteOfDay(e)));
   const win = ends.filter(e => e >= firstEnd);
   const winVals = win.map(e => got.get(nemStamp(e))).filter(Boolean);
-  const slow = 'AEMO did not deliver enough of its price files just now. Try again shortly.';
+  const slow = `AEMO did not deliver enough of its price files just now. Try again shortly. (${failed.length} files failed; last one: ${(failed[failed.length - 1] || {}).why})`;
   if (!winVals.length && failed.length) throw new AnswerError(502, slow);
   if (!winVals.length) throw new AnswerError(404, `AEMO has no published prices for ${region} in that window. NEMWeb keeps 5-minute prices for roughly the last 13 months.`);
   const coverage = winVals.length / win.length;
@@ -176,7 +186,6 @@ async function answer(params) {
   const demands = winVals.map(v => v.demand).filter(v => v != null);
 
   // Normal price: the same times of day on the baseline days.
-  const mods = new Set(win.map(minuteOfDay));
   const baseVals = ends.filter(e => e < firstEnd && mods.has(minuteOfDay(e))).map(e => got.get(nemStamp(e))).filter(Boolean).map(v => v.rrp);
   if (baseVals.length < 20 && failed.length) throw new AnswerError(502, slow);
   if (baseVals.length < 20) throw new AnswerError(404, 'Not enough published prices before the window to say what normal looks like.');
