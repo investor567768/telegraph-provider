@@ -87,6 +87,14 @@
   .out { background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:16px; min-height:64px; font-size:.95rem; margin-top:10px; overflow-wrap:anywhere; }
   .out .big { font:800 1.9rem/1.1 'Geist',sans-serif; letter-spacing:-.025em; margin-bottom:4px; }
   .out .err { color:var(--bad); }
+  .out .bars { margin:12px 0 4px; display:grid; gap:7px; }
+  .out .bar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; font-size:.88rem; }
+  .out .bar i { grid-column:1 / -1; display:block; height:6px; border-radius:3px; background:var(--accent); }
+  .out .bar span:last-of-type { font-variant-numeric:tabular-nums; }
+  .out .status { font:700 1.15rem/1.3 'Geist',sans-serif; margin:2px 0 6px; }
+  .out .status.lost { color:var(--bad); } .out .status.ok { color:var(--live); }
+  .out ul { margin:8px 0 0; padding-left:18px; } .out li { margin:4px 0; }
+  .out a { color:var(--accent); }
   .out details { margin-top:10px; }
   .out summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
   .out pre { margin:8px 0 0; white-space:pre-wrap; word-break:break-word; font:400 .76rem/1.5 'Geist Mono',monospace; color:var(--muted); }
@@ -290,7 +298,9 @@
   </section>
 
   <section class="block" data-view="aemo" id="aemo">
-    <h2>Australian grid prices: try it</h2>
+    <h2>Australian grid: prices, price shocks and outages</h2>
+    <p class="muted">Three free, keyless endpoints for Telegraph Cascade that tie a physical event on Australia's power grid to its economic consequences. Jump to <a href="#aemo-shock" class="jump">the price shock</a> or <a href="#aemo-out" class="jump">whether the power went out</a>. Docs: <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">cascade-grid.md</a>.</p>
+    <h3>Grid price at one interval</h3>
     <div class="tag"><b>GRID_POWER_PRICE_GENERAL</b><span>AEMO NEM</span><span>registration pending</span></div>
     <p class="muted">The official 5-minute wholesale electricity price for any region of Australia's National Electricity Market, read from AEMO's own dispatch files. Latest interval or any interval in about the last 12 months. Answered in USD per MWh as the Intent asks, with the original AUD price, the European Central Bank rate used and whether AEMO has made the price firm. Data: Australian Energy Market Operator (AEMO).</p>
     <div class="card">
@@ -309,6 +319,42 @@
       <div class="out" id="aout" aria-live="polite"><span class="muted">Pick an example above, or type a region (NSW1, QLD1, VIC1, SA1, TAS1 or a state or city name) and, if you like, a time such as 2026-12-01T03:00:00Z.</span></div>
       <p class="note"><b>Not covered:</b> Western Australia and the Northern Territory (they are not part of the NEM), day-ahead prices (the NEM has none) and intervals older than about 12 months. These are refused with a reason.</p>
     </div>
+
+    <h3 id="aemo-shock">Price shock: who pays when the grid spikes</h3>
+    <p class="muted">Pick a region and a window. It compares AEMO's price in that window with normal for the same times of day over the previous two weeks, then splits the extra cost across every industry in that state using Australian Energy Statistics 2024-25. It shows the size of the shock at spot prices, not anyone's bill.</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-x="VIC1|2026-12-22T07:00:00Z|3">Victoria, 22 Dec evening spike</button>
+        <button class="chip" data-x="NSW1|2026-12-22T07:00:00Z|3">New South Wales, same 3 hours</button>
+        <button class="chip" data-x="SA1|2026-12-22T07:00:00Z|3">South Australia, same 3 hours</button>
+      </div>
+      <form id="xf" class="form-route">
+        <input id="xr" value="VIC1" aria-label="Region">
+        <input id="xt" value="2026-12-22T07:00:00Z" aria-label="Window start in UTC">
+        <input id="xh" value="3" aria-label="Window length in hours" style="max-width:90px">
+        <button class="go" id="xgo">Measure the shock</button>
+      </form>
+      <div class="out" id="xout" aria-live="polite"><span class="muted">Pick an example above. The first answer can take up to 30 seconds while it reads two weeks of AEMO files.</span></div>
+      <p class="note"><b>Not covered:</b> what any business actually paid (most buy on contracts or hedges), named companies (the data is by industry and state) and whether power was cut. A price spike is not a blackout; the box below answers that.</p>
+    </div>
+
+    <h3 id="aemo-out">Did the power actually go out?</h3>
+    <p class="muted">Reads AEMO's own grid emergency notices for the region and window. Every grid emergency gets a notice saying whether AEMO instructed load shedding and whether any bulk electrical load was disconnected. The answer quotes AEMO and links to the notice.</p>
+    <div class="card">
+      <div class="chips">
+        <button class="chip" data-ev="VIC1|2026-12-22T00:00:00Z|24">Victoria, 22 Dec</button>
+        <button class="chip" data-ev="QLD1|2026-12-22T00:00:00Z|24">Queensland, 22 Dec</button>
+        <button class="chip" data-ev="TAS1|2026-12-22T00:00:00Z|24">Tasmania, 22 Dec</button>
+      </div>
+      <form id="of" class="form-route">
+        <input id="or" value="VIC1" aria-label="Region">
+        <input id="ot" value="2026-12-22T00:00:00Z" aria-label="Window start in UTC">
+        <input id="oh" value="24" aria-label="Window length in hours" style="max-width:90px">
+        <button class="go" id="ogo">Check AEMO notices</button>
+      </form>
+      <div class="out" id="oout" aria-live="polite"><span class="muted">Pick an example above. It reads every AEMO notice from those days, so allow up to 40 seconds the first time.</span></div>
+      <p class="note"><b>Not covered:</b> local blackouts from faults on the distribution network (one suburb, one feeder). Distributors publish those, not AEMO. Figures are region-wide and never say whether a particular site went dark. AEMO keeps about two months of notices.</p>
+    </div>
   </section>
 
   <footer data-view="home grid route hash aemo">
@@ -321,6 +367,8 @@
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/route-eta?origin=Lagos&amp;destination=Accra</code><button class="copy" type="button" id="copyEp2">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/hashprice?block_height=latest</code><button class="copy" type="button" id="copyEp4">Copy</button></div>
     <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1</code><button class="copy" type="button" id="copyEp5">Copy</button></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&amp;interval_start=2026-12-22T07:00:00Z&amp;window_hours=3</code></div>
+    <div class="ep"><code>https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&amp;interval_start=2026-12-22T00:00:00Z&amp;window_hours=24</code></div>
     <p>Built by Chrysolite for Telegraph Hackathon Season II, Miners track.</p>
   </footer>
 </main>
@@ -481,6 +529,60 @@
     document.getElementById('ar').value = reg; document.getElementById('at').value = t;
     runAemo();
   }));
+
+  /* Australian grid: price shock (aemo-exposure) and outages (aemo-events) */
+  const GAPI = 'https://telegraph-provider.vercel.app/api/';
+  const audf = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
+  const signf = n => (Number(n) >= 0 ? '+' : '−') + audf(Math.abs(Number(n)));
+  async function askG(path, out, btn, wait) {
+    btn.disabled = true; out.innerHTML = '<span class="muted">' + wait + '</span>';
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 65000);
+    try { const r = await fetch(GAPI + path, { signal: c.signal }); const j = await r.json(); return { ok: r.ok, j }; }
+    catch (e) { out.innerHTML = '<span class="err">No answer in time. AEMO may be slow; try again (the second try is faster).</span>'; return null; }
+    finally { clearTimeout(t); btn.disabled = false; }
+  }
+  const rawj = j => `<details><summary>Raw answer</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
+  const xr = document.getElementById('xr'), xt = document.getElementById('xt'), xh = document.getElementById('xh');
+  const xout = document.getElementById('xout'), xgo = document.getElementById('xgo');
+  async function runShock() {
+    const p = new URLSearchParams({ node_or_zone: xr.value.trim(), interval_start: xt.value.trim(), window_hours: xh.value.trim() });
+    const res = await askG('aemo-exposure?' + p, xout, xgo, 'Reading two weeks of AEMO prices…'); if (!res) return;
+    const j = res.j;
+    if (!res.ok) { xout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>` + rawj(j); return; }
+    const pr = j.price_aud_per_mwh, ex = j.exposure;
+    const rows = ex.sectors.filter(s => s.spot_cost_change_aud != null);
+    const max = Math.max(...rows.map(s => Math.abs(s.spot_cost_change_aud)), 1);
+    xout.innerHTML = `<div class="big">${signf(ex.total_spot_cost_change_aud)}</div>`
+      + `<div class="muted">price shock across all electricity used in ${esc(ex.state)}, ${esc(j.window.hours)} h from ${esc(String(j.window.start).slice(0, 16).replace('T', ' '))} UTC</div>`
+      + `<div class="bd">Average ${audf(pr.window_average)}/MWh against a normal ${audf(pr.normal_same_times_of_day)}/MWh (${pr.change_vs_normal_pct > 0 ? '+' : ''}${esc(pr.change_vs_normal_pct)}%), peak ${audf(pr.window_peak)}, ${esc(pr.intervals_above_300)} intervals above A$300.</div>`
+      + `<div class="bars">` + rows.map(s => `<div class="bar"><span>${esc(s.sector.split(' (')[0])} · ${esc(s.share_of_state_pct)}%</span><span>${signf(s.spot_cost_change_aud)}</span><i style="width:${(100 * Math.abs(s.spot_cost_change_aud) / max).toFixed(1)}%"></i></div>`).join('') + `</div>`
+      + `<div class="muted" style="margin-top:8px">Largest industries: ${(ex.largest_subsectors || []).slice(0, 5).map(s => esc(s.sector) + ' ' + signf(s.spot_cost_change_aud)).join(' · ')}</div>`
+      + `<ul class="muted">${(j.unknowns || []).map(u => `<li>${esc(u)}</li>`).join('')}</ul>`
+      + `<div class="muted">${esc(j.attribution)} · coverage ${esc(j.window.coverage_pct)}%</div>` + rawj(j);
+  }
+  document.getElementById('xf').addEventListener('submit', e => { e.preventDefault(); runShock(); });
+  document.querySelectorAll('.chip[data-x]').forEach(b => b.addEventListener('click', () => { const [r, t, h] = b.dataset.x.split('|'); xr.value = r; xt.value = t; xh.value = h; runShock(); }));
+
+  const orr = document.getElementById('or'), ot = document.getElementById('ot'), oh = document.getElementById('oh');
+  const oout = document.getElementById('oout'), ogo = document.getElementById('ogo');
+  async function runOut() {
+    const p = new URLSearchParams({ node_or_zone: orr.value.trim(), interval_start: ot.value.trim(), window_hours: oh.value.trim() });
+    const res = await askG('aemo-events?' + p, oout, ogo, 'Reading AEMO\'s notices for those days…'); if (!res) return;
+    const j = res.j;
+    if (!res.ok) { oout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>` + rawj(j); return; }
+    const head = j.supply_lost === true ? `<div class="status lost">AEMO reported lost supply${j.load_lost_mw ? `: about ${esc(j.load_lost_mw)} MW` : ''}${j.load_lost_pct_of_region != null ? ` (${esc(j.load_lost_pct_of_region)}% of the region)` : ''}</div>`
+      : j.supply_lost === false ? `<div class="status ok">No grid-level loss of supply reported</div>`
+      : `<div class="status">Grid event reported; AEMO does not say whether supply was lost</div>`;
+    const dur = j.supply_lost === true ? `<div class="bd">${j.outage_hours != null ? 'Outage length from AEMO\'s restoration notice: ' + esc(j.outage_hours) + ' h' : 'AEMO has not stated when supply came back, so no outage length is given.'}</div>` : '';
+    const evs = (j.events || []).map(e => `<li><b>${esc(String(e.event_time_utc).slice(0, 16).replace('T', ' '))} UTC</b> · ${esc(e.title)}${e.aemo_says ? ` · <i>“${esc(e.aemo_says)}”</i>` : ''}${e.cause ? ` · ${esc(e.cause)}` : ''} · ${e.notices.map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">notice ${esc(n.notice_id)}</a>`).join(', ')}</li>`).join('');
+    oout.innerHTML = head + dur + `<div class="bd">${esc(j.reason)}</div>`
+      + (evs ? `<ul>${evs}</ul>` : '')
+      + `<div class="muted" style="margin-top:8px">${esc(j.notices_checked)} AEMO notices checked · ${esc(j.site_note)}</div>`
+      + `<div class="muted">${esc(j.attribution)}</div>` + rawj(j);
+  }
+  document.getElementById('of').addEventListener('submit', e => { e.preventDefault(); runOut(); });
+  document.querySelectorAll('.chip[data-ev]').forEach(b => b.addEventListener('click', () => { const [r, t, h] = b.dataset.ev.split('|'); orr.value = r; ot.value = t; oh.value = h; runOut(); }));
+  document.querySelectorAll('a.jump').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); }));
   /* live readouts in the hero: the same public endpoints as the try-it boxes */
   (function () {
     const BASE = 'https://telegraph-provider.vercel.app/api/';

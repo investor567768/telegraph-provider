@@ -45,7 +45,10 @@ const SA_BACK = notice(900005, '12/12/2026     23:00:00', 'POWER SYSTEM EVENTS',
   'Update - Non-credible contingency event - SA region - 12/12/2026\n\nRefer AEMO Electricity Market Notice 900002\n\nAt 2235 hrs all load was restored.');
 const VIC_OTHER = notice(900003, '12/12/2026     12:00:00', 'RECLASSIFY CONTINGENCY', 'Reclassification of a Non-Credible Contingency Event: line in VIC1 due to Lightning.', 'Reclassification due to Lightning.');
 
-const FILES = { 900001: TAS_TRIP, 900002: SA_LOSS, 900003: VIC_OTHER, 900004: TAS_BACK, 900005: SA_BACK };
+// Real pattern seen live on 23 Dec 2026: a follow-up about an earlier day's event, with no time in it.
+const VIC_OLD_UPDATE = notice(900006, '12/12/2026     15:48:59', 'POWER SYSTEM EVENTS', 'Update - Non-credible contingency event - VIC region - 11/12/2026',
+  'Update - Non-credible contingency event - VIC region - 11/12/2026\n\nRefer AEMO Electricity Market Notice 899990\n\nThe cause of this non-credible contingency event has been identified and AEMO is satisfied that another occurrence of this event is unlikely under the current circumstances.');
+const FILES = { 900006: VIC_OLD_UPDATE, 900001: TAS_TRIP, 900002: SA_LOSS, 900003: VIC_OTHER, 900004: TAS_BACK, 900005: SA_BACK };
 const LIST = '<html>' + Object.keys(FILES).map(id => `<a href="/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261212.R${id}">x</a>`).join('')
   + '<a href="/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261025.R1">x</a></html>';
 function mock() {
@@ -85,7 +88,7 @@ test('a reported loss of supply gives an outage length from AEMO\'s own restorat
 test('a quiet region says so, and windows before AEMO\'s kept notices are refused', async () => {
   mock();
   const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
-  assert.equal(a.supply_lost, false); assert.equal(a.events.length, 0); // reclassification is not an event
+  assert.equal(a.supply_lost, false); assert.equal(a.events.length, 0); // reclassification and an earlier day's follow-up are not events in this window
   await assert.rejects(answer({ node_or_zone: 'NSW1', interval_start: '2026-09-01T00:00:00Z' }), e => e.status === 404);
   await assert.rejects(answer({ node_or_zone: 'Perth', interval_start: '2026-12-12T00:00:00Z' }), e => e.status === 404);
 });

@@ -160,7 +160,9 @@ async function answer(params) {
   // the window's NEM days, plus the next day for follow-up notices
   const days = new Set();
   for (let t = start.getTime(); t <= end.getTime() + 86400000; t += 3600000) days.add(nemDateKey(new Date(t)));
-  if ([...days][0] < earliest) throw new AnswerError(404, `AEMO keeps market notices here from ${earliest.slice(0, 4)}-${earliest.slice(4, 6)}-${earliest.slice(6)} (NEM time) onwards; this window starts before that.`);
+  const windowDays = new Set(); for (let t = start.getTime(); t < end.getTime(); t += 3600000) windowDays.add(nemDateKey(new Date(t))); windowDays.add(nemDateKey(new Date(end.getTime() - 1)));
+  days.add(nemDateKey(new Date(start.getTime() - 86400000)));
+  if ([...days].sort()[0] < earliest && nemDateKey(start) < earliest) throw new AnswerError(404, `AEMO keeps market notices here from ${earliest.slice(0, 4)}-${earliest.slice(4, 6)}-${earliest.slice(6)} (NEM time) onwards; this window starts before that.`);
   const wanted = files.filter(f => days.has(f.day));
 
   let failed = 0;
@@ -171,7 +173,12 @@ async function answer(params) {
   })).filter(Boolean);
 
   const relevant = notices.filter(n => inRegion(n, region) && (/POWER SYSTEM EVENTS/i.test(n.type || '') || /load shedding|bulk electrical load|MW of (customer )?load/i.test(n.body)));
-  const events = groupEvents(relevant).map(({ first, updates }) => {
+  const titleDay = n => { const m = (n.title || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + m[2] + m[1] : null; };
+  const events = groupEvents(relevant).filter(({ first }) => {
+    // a follow-up whose first notice was not found: keep it only if its event day is inside the window
+    if (!/^\s*(update|correction)\b/i.test(first.title || '')) return true;
+    const d = titleDay(first); return d ? windowDays.has(d) && !!eventTime(first) : false;
+  }).map(({ first, updates }) => {
     const all = [first, ...updates];
     const at = eventTime(first) || first.created_utc;
     const stated = all.map(n => supplyStatement(n.body));
