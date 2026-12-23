@@ -80,14 +80,14 @@ function supplyStatement(body) {
   const shed = !noShed && /\b(instructed|directed|initiated) (the )?(load shedding|shedding of)\b/i.test(b);
   const lostMw = b.match(/(\d+(?:\.\d+)?)\s*MW of (?:[a-z]+ ){0,3}load (?:was |has been )?(?:lost|shed|disconnected|interrupted)/i)
     || b.match(/(?:disconnection|loss|shedding|interruption) of (?:approximately |about |around )?(\d+(?:\.\d+)?)\s*MW/i);
-  const disc = !noDisc && (/advised of (the |a )?(disconnection|loss) of (approximately |about )?\d/i.test(b) || !!lostMw);
+  const disc = !noDisc && (/(?<!not )been advised (of )?(the |a |any )?(disconnection|loss)\b/i.test(b) || !!lostMw);
   // whole sentences; a decimal point ("28.5 MW") does not end one
   const lines = body.split(/\n+/).flatMap(l => l.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/)).map(x => x.trim()).filter(Boolean);
   const sentence = (...res) => { for (const re of res) { const hit = lines.find(l => re.test(l)); if (hit) return hit; } return null; };
   const LOAD = /disconnect|lost|loss|shed|interrupt/i;
   const lossLine = () => lines.find(l => /\d\s*MW/i.test(l) && LOAD.test(l) && /load|supply|customer/i.test(l) && !/did not instruct|not been advised/i.test(l));
   if (shed || disc) return { supply_lost: true, load_mw: lostMw ? Number(lostMw[1]) : null,
-    quote: lossLine() || (shed ? sentence(/(instructed|directed|initiated) (the )?(load shedding|shedding of)/i) : null) || sentence(/been advised of (the |a )?(disconnection|loss)/i) };
+    quote: lossLine() || (shed ? sentence(/(instructed|directed|initiated) (the )?(load shedding|shedding of)/i) : null) || sentence(/(?<!not )been advised (of )?(the |a |any )?(disconnection|loss)\b/i) };
   if (noShed && noDisc) return { supply_lost: false, load_mw: 0, quote: [sentence(/did not instruct/i), sentence(/not been advised/i)].filter((x, i, a) => x && a.indexOf(x) === i).join(' ') };
   if (noShed) return { supply_lost: null, load_mw: null, quote: sentence(/did not instruct/i) };
   return { supply_lost: null, load_mw: null, quote: null };
@@ -110,7 +110,9 @@ const timeAfter = (n, re) => { // "At 1304 hrs the ... line was returned to serv
   return dmy ? nemToUtc(dmy, +m[1], +m[2]) : null;
 };
 const causeOf = b => { const s = b.replace(/\s+/g, ' ');
-  const m = s.match(/The cause of this[^.]*\./i) || s.match(/\bdue to ([^.]+)\./i);
+  const due = s.match(/\bdue to ([^.]+)\./i); if (due) return due[0].trim();
+  if (/The cause of this[^.]*has been identified/i.test(s)) return 'AEMO says the cause has been identified but does not name it.';
+  const m = s.match(/The cause of this[^.]*\./i);
   return m ? m[0].trim() : null; };
 
 // Group an event's first notice with its updates (they cite its ID, or repeat its title after "Update -")
@@ -148,6 +150,8 @@ async function regionShare(region, at, loadMw) {
   } catch (e) { return null; }
 }
 
+const PAUSE_MS = 1000, BUDGET_MS = 30000;
+
 async function answer(params) {
   const region = resolveRegion(params.node_or_zone || params.region);
   const start = parseStart(params.interval_start || params.window_start);
@@ -169,15 +173,21 @@ async function answer(params) {
   if ([...days].sort()[0] < earliest && nemDateKey(start) < earliest) throw new AnswerError(404, `AEMO keeps market notices here from ${earliest.slice(0, 4)}-${earliest.slice(4, 6)}-${earliest.slice(6)} (NEM time) onwards; this window starts before that.`);
   const wanted = files.filter(f => days.has(f.day));
 
-  let failed = 0;
-  const notices = (await pool(wanted, 8, async f => {
-    const url = f.href.startsWith('http') ? f.href : ORIGIN + f.href;
-    for (let k = 0; k < 2; k++) {
-      try { const text = await get(url, 6 * 3600000); if (text) return parseNotice(text, url); } catch (e) { /* try once more */ }
-      if (!k) await new Promise(go => setTimeout(go, 500));
-    }
-    failed++; return null;
-  })).filter(Boolean);
+  // Quick first pass, then slower and gentler passes for whatever AEMO dropped, inside a time budget.
+  const began = Date.now(), read = new Map(); let why = null, left = wanted;
+  for (const [atOnce, pause] of [[8, 0], [4, PAUSE_MS], [2, 3 * PAUSE_MS]]) {
+    if (!left.length || Date.now() - began > BUDGET_MS) break;
+    if (pause) await new Promise(go => setTimeout(go, pause));
+    await pool(left, atOnce, async f => {
+      if (Date.now() - began > BUDGET_MS) return;
+      const url = f.href.startsWith('http') ? f.href : ORIGIN + f.href;
+      try { const text = await get(url, 6 * 3600000); if (text) read.set(f, parseNotice(text, url)); else why = 'AEMO answered 404 for a notice it lists.'; }
+      catch (e) { why = e.message; }
+    });
+    left = left.filter(f => !read.has(f));
+  }
+  const failed = left.length;
+  const notices = wanted.map(f => read.get(f)).filter(Boolean);
 
   const relevant = notices.filter(n => inRegion(n, region) && (/POWER SYSTEM EVENTS/i.test(n.type || '') || /load shedding|bulk electrical load|MW of (customer )?load/i.test(n.body)));
   const titleDay = n => { const m = (n.title || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + m[2] + m[1] : null; };
@@ -243,7 +253,7 @@ async function answer(params) {
       'How many customers lost power: AEMO reports megawatts, not customer numbers.',
       ...(supply_lost === true && outage_hours == null ? ['When supply came back: not stated in the AEMO notices for this window.'] : []),
     ],
-    notices_checked: notices.length, notices_unread: failed, notice_days: [...days].sort(),
+    notices_checked: notices.length, notices_unread: failed, unread_reason: failed ? why || 'Ran out of time.' : null, notice_days: [...days].sort(),
     sources: { market_notices: BASE, notices: events.flatMap(e => e.notices.map(n => n.url)) },
     attribution: 'Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.',
     verdict: 'found', confidence: r2(coverage), reason, checked_at: iso(new Date()),
@@ -260,7 +270,9 @@ export default async function handler(req, res) {
   try {
     const a = await answer(params);
     // only complete answers are kept at the edge, so a bad moment is never repeated to the next caller
-    res.setHeader('cache-control', a.notices_unread || !a.notices_checked ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600');
+    // A window that ended over a week ago does not change (follow-ups come within days), so keep it a day.
+    const settled = Date.now() - new Date(a.window.end) > 7 * 86400000;
+    res.setHeader('cache-control', a.notices_unread || !a.notices_checked ? 'no-store' : settled ? 'public, s-maxage=86400' : 'public, s-maxage=300, stale-while-revalidate=600');
     res.statusCode = 200; res.end(JSON.stringify(a));
   } catch (e) {
     res.setHeader('cache-control', 'no-store');

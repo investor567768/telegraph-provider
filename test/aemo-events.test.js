@@ -97,7 +97,7 @@ test('an unreadable notice turns "no loss" into unknown', async () => {
   mock(); const real = globalThis.fetch;
   globalThis.fetch = async url => { if (String(url).endsWith('.R900003')) throw new Error('timeout'); return real(url); };
   const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
-  assert.equal(a.supply_lost, null); assert.equal(a.notices_unread, 1); assert.match(a.reason, /could not be read/);
+  assert.equal(a.supply_lost, null); assert.equal(a.notices_unread, 1); assert.match(a.reason, /could not be read/); assert.ok(a.unread_reason);
 });
 
 test('no notice readable is unknown, never "no loss" (reported by Go Hard Sensei: SA1, week from 6 Nov)', async () => {
@@ -118,4 +118,22 @@ test('the quote is the sentence about the load that was lost, even beside "did n
   }
   const none = q(no, 'AEMO has not been advised of any disconnection of bulk electrical load.');
   assert.equal(none.supply_lost, false); assert.match(none.quote, /did not instruct.*not been advised/);
+});
+
+test('the wording AEMO really used for SA on 12 Nov 2026 (notices 146290 and 146292) is read as a loss', () => {
+  const a = supplyStatement('AEMO did not instruct load shedding.\nAEMO has been advised disconnection of 28MW bulk electrical load.');
+  assert.equal(a.supply_lost, true); assert.equal(a.load_mw, 28); assert.equal(a.quote, 'AEMO has been advised disconnection of 28MW bulk electrical load.');
+  const b = supplyStatement('AEMO did not instruct load shedding.\nAEMO has been advised of disconnection of bulk electrical load.');
+  assert.equal(b.supply_lost, true); assert.equal(b.load_mw, null); // a loss with no size given is still a loss
+});
+
+test('notices AEMO drops in a burst are read on the gentler passes', async () => {
+  mock(); const real = globalThis.fetch; let open = 0; const tries = {};
+  globalThis.fetch = async url => {
+    if (!/\.R\d+$/.test(String(url))) return real(url);
+    tries[url] = (tries[url] || 0) + 1; open++; await new Promise(r => setTimeout(r, 2)); const busy = open > 4; open--;
+    return busy || tries[url] === 1 ? { ok: false, status: 403, text: async () => '' } : real(url);
+  };
+  const a = await answer({ node_or_zone: 'SA1', interval_start: '2026-12-12T08:00:00Z', window_hours: '4' });
+  assert.equal(a.notices_unread, 0); assert.equal(a.supply_lost, true); assert.equal(a.unread_reason, null);
 });
