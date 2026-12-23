@@ -92,3 +92,9 @@ test('for the running day it reads only the five-minute files the window needs',
   assert.equal(a.window.mode, 'latest'); assert.equal(a.window.coverage_pct, 100);
   assert.equal(read, 36); assert.ok(most <= 8); // not all 180 files since 04:05
 });
+
+test('an old window downloads its month file once, not once per day', async () => {
+  let n = 0; wrap(u => u.includes('/Archive/'), async () => { n++; await new Promise(r => setTimeout(r, 5)); return { ok: false, status: 404, text: async () => '' }; });
+  await assert.rejects(answer({ node_or_zone: 'VIC1', interval_start: '2026-08-20T06:00:00Z', baseline_days: '7' }), /no published prices/);
+  assert.equal(n, 1);
+});

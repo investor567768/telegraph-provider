@@ -62,6 +62,7 @@ async function dailyListing() {
   return map;
 }
 
+const onTheWay = new Map(); // month files being downloaded right now
 // All settled prices for one trading day and region, from the daily file or that month's archive.
 async function dayPrices(day, region, listing) {
   const name = listing[day];
@@ -70,7 +71,9 @@ async function dayPrices(day, region, listing) {
     if (buf) return { rows: dregion(zipEntries(buf)[0].read().toString('utf8'), region), url: DAILY_DIR + name };
   }
   const monthUrl = `${MONTHLY_DIR}PUBLIC_PRICES_${day.slice(0, 6)}01.zip`;
-  const outer = await get(monthUrl, 24 * 3600000, true);
+  // days of one month are asked for side by side: download that (8 MB) month file once and share it
+  if (!onTheWay.has(monthUrl)) onTheWay.set(monthUrl, get(monthUrl, 24 * 3600000, true).finally(() => onTheWay.delete(monthUrl)));
+  const outer = await onTheWay.get(monthUrl);
   if (!outer) return null;
   const inner = zipEntries(outer).find(e => e.name.includes(`PUBLIC_PRICES_${day}`));
   if (!inner) return null;
@@ -215,7 +218,7 @@ async function answer(params) {
   const top = rows.filter(r => r.anzsic !== 'D' && r.spot_cost_change_aud != null).slice(0, 3);
   const dir = premium >= 0 ? 'above' : 'below';
   const fmt = n => Math.abs(n).toLocaleString('en-AU');
-  const reason = `In ${REGION_NAMES[region]} (${region}) the AEMO price averaged A$${r2(winMean)}/MWh over the ${r2(coveredHours)} h from ${iso(start)}, `
+  const reason = `In ${REGION_NAMES[region]} (${region}) the AEMO price averaged ${winMean < 0 ? '-' : ''}A$${Math.abs(r2(winMean))}/MWh over the ${r2(coveredHours)} h from ${iso(start)}, `
     + `A$${fmt(r2(premium))}/MWh ${dir} the normal A$${r2(baseMean)}/MWh at the same times of day over the previous ${baseDays} days (peak A$${r2(winMax)}). `
     + `At spot prices that ${premium >= 0 ? 'adds' : 'saves'} about A$${fmt(totalCost)} across all electricity used in ${state}; the largest users are `
     + top.map(t => `${t.sector.split(' (')[0].toLowerCase()} (${t.share_of_state_pct}%, A$${fmt(t.spot_cost_change_aud)})`).join(', ')
@@ -235,7 +238,7 @@ async function answer(params) {
       ...costed.map(x => ({ id: secId(x), type: 'industry', name: `${x.sector.split(' (')[0]} (${state})`, evidence_class: 'scenario_projection', source: src,
         metadata: { state, anzsic: x.anzsic, share_of_state_pct: x.share_of_state_pct, spot_cost_change_aud: x.spot_cost_change_aud } })),
     ],
-    links: costed.map(x => ({ from: gridId, to: secId(x), relation: `uses ${x.share_of_state_pct}% of ${state} electricity; price change worth A$${x.spot_cost_change_aud} at spot prices, not a bill and not a blackout`,
+    links: costed.map(x => ({ from: gridId, to: secId(x), relation: `uses ${x.share_of_state_pct}% of ${state} electricity; price ${premium >= 0 ? 'rise adds' : 'fall saves'} about A$${fmt(x.spot_cost_change_aud)} at spot prices, not a bill and not a blackout`,
       order: 1, evidence_class: 'scenario_projection', source: src })),
     note: 'No links to named companies: the data is by industry and state, so it cannot show that a given company was affected.',
   };

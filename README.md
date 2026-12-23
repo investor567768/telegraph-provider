@@ -30,20 +30,22 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 
 **What we do not claim:** no ranking, earnings or passed evaluation for these miners yet. The price shock is the
 size of the move at spot prices, not what any business paid. Supply events cover what AEMO reports, not local
-faults in one suburb. AEMO has reported no lost supply in the windows we tried, so the "power lost" path is
-tested only with a notice we wrote ourselves, labelled as synthetic in [the test](test/aemo-events.test.js).
+faults in one suburb. An outage length is given only when AEMO says when supply came back. No real notice has done that
+yet, so that step is tested only with a notice we wrote ourselves, labelled as synthetic in [the test](test/aemo-events.test.js).
 
 **Built with other builders:** Anthony's [Cascade Desk](https://countersign.ink/cascade.html) reads the price shock endpoint live and shows it
 beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/countersign-miners/commits)). On his suggestion it
-now answers for the latest window by default and returns a ready-made graph. Go Hard Sensei reviewed the output for his contract cost miner (#7040). On his
-suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the
+now answers for the latest window by default and returns a ready-made graph. Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
+for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia:
+12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice
+could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the
 share of the region affected.
 
 **Also done in Part 2:** the daily accuracy check of the Part 1 grid miner was repaired on 18 Dec (upkeep, not
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (90 tests, offline).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (94 tests, offline).
 
 ---
 
@@ -71,7 +73,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (90 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (94 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

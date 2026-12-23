@@ -81,11 +81,15 @@ function supplyStatement(body) {
   const lostMw = b.match(/(\d+(?:\.\d+)?)\s*MW of (?:[a-z]+ ){0,3}load (?:was |has been )?(?:lost|shed|disconnected|interrupted)/i)
     || b.match(/(?:disconnection|loss|shedding|interruption) of (?:approximately |about |around )?(\d+(?:\.\d+)?)\s*MW/i);
   const disc = !noDisc && (/advised of (the |a )?(disconnection|loss) of (approximately |about )?\d/i.test(b) || !!lostMw);
-  const sentence = re => { const m = b.match(new RegExp(`[^.]*${re}[^.]*\\.`, 'i')); return m ? m[0].trim() : null; };
+  // whole sentences; a decimal point ("28.5 MW") does not end one
+  const lines = body.split(/\n+/).flatMap(l => l.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/)).map(x => x.trim()).filter(Boolean);
+  const sentence = (...res) => { for (const re of res) { const hit = lines.find(l => re.test(l)); if (hit) return hit; } return null; };
+  const LOAD = /disconnect|lost|loss|shed|interrupt/i;
+  const lossLine = () => lines.find(l => /\d\s*MW/i.test(l) && LOAD.test(l) && /load|supply|customer/i.test(l) && !/did not instruct|not been advised/i.test(l));
   if (shed || disc) return { supply_lost: true, load_mw: lostMw ? Number(lostMw[1]) : null,
-    quote: sentence('load shedding|disconnection|MW of|loss of') };
-  if (noShed && noDisc) return { supply_lost: false, load_mw: 0, quote: sentence('did not instruct') + ' ' + sentence('not been advised') };
-  if (noShed) return { supply_lost: null, load_mw: null, quote: sentence('did not instruct') };
+    quote: lossLine() || (shed ? sentence(/(instructed|directed|initiated) (the )?(load shedding|shedding of)/i) : null) || sentence(/been advised of (the |a )?(disconnection|loss)/i) };
+  if (noShed && noDisc) return { supply_lost: false, load_mw: 0, quote: [sentence(/did not instruct/i), sentence(/not been advised/i)].filter((x, i, a) => x && a.indexOf(x) === i).join(' ') };
+  if (noShed) return { supply_lost: null, load_mw: null, quote: sentence(/did not instruct/i) };
   return { supply_lost: null, load_mw: null, quote: null };
 }
 
@@ -166,10 +170,11 @@ async function answer(params) {
   const wanted = files.filter(f => days.has(f.day));
 
   let failed = 0;
-  const notices = (await pool(wanted, 16, async f => {
+  const notices = (await pool(wanted, 8, async f => {
     const url = f.href.startsWith('http') ? f.href : ORIGIN + f.href;
     for (let k = 0; k < 2; k++) {
-      try { const text = await get(url, 6 * 3600000); return text ? parseNotice(text, url) : null; } catch (e) { /* try once more */ }
+      try { const text = await get(url, 6 * 3600000); if (text) return parseNotice(text, url); } catch (e) { /* try once more */ }
+      if (!k) await new Promise(go => setTimeout(go, 500));
     }
     failed++; return null;
   })).filter(Boolean);
@@ -204,7 +209,7 @@ async function answer(params) {
   for (const e of events) if (e.supply_lost === true) e.region_share = await regionShare(region, new Date(e.event_time_utc), e.load_mw);
   const lostEvents = events.filter(e => e.supply_lost === true);
   // a notice that could not be read might be the one that matters, so never answer false with a gap
-  const supply_lost = lostEvents.length ? true : failed || events.some(e => e.supply_lost === null) ? null : false;
+  const supply_lost = lostEvents.length ? true : failed || !notices.length || events.some(e => e.supply_lost === null) ? null : false;
   const knownOutages = lostEvents.map(e => e.outage_hours).filter(x => x != null);
   const outage_hours = knownOutages.length ? Math.max(...knownOutages) : null;
   const first = lostEvents[0];
@@ -217,6 +222,7 @@ async function answer(params) {
   else if (supply_lost === false) reason = events.length
     ? `AEMO reported ${events.length} grid event${events.length > 1 ? 's' : ''} in ${name} (${region}) in the window and stated each time that it did not instruct load shedding and was not advised of any disconnection of bulk electrical load.`
     : `AEMO published no grid emergency notice for ${name} (${region}) between ${iso(start)} and ${iso(end)} (${notices.length} notices checked). No grid-level loss of supply was reported.`;
+  else if (!wanted.length) reason = 'AEMO lists no notices at all for these days, which is not normal, so supply_lost is null rather than false. Try again shortly.';
   else if (failed) reason = `${failed} of ${wanted.length} AEMO notices for these days could not be read just now, so supply_lost is null. Try again shortly.`;
   else reason = `AEMO reported a grid event in ${name} (${region}) in the window but its notices do not say whether supply to customers was lost, so supply_lost is null.`;
 
@@ -251,8 +257,13 @@ export default async function handler(req, res) {
   const params = Object.fromEntries(url.searchParams.entries());
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
-  try { res.statusCode = 200; res.end(JSON.stringify(await answer(params))); }
-  catch (e) {
+  try {
+    const a = await answer(params);
+    // only complete answers are kept at the edge, so a bad moment is never repeated to the next caller
+    res.setHeader('cache-control', a.notices_unread || !a.notices_checked ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600');
+    res.statusCode = 200; res.end(JSON.stringify(a));
+  } catch (e) {
+    res.setHeader('cache-control', 'no-store');
     res.statusCode = e instanceof AnswerError ? e.status : 500;
     res.end(JSON.stringify({ verdict: 'not_found', confidence: 0, error: e.message, reason: e.message, checked_at: iso(new Date()) }));
   }

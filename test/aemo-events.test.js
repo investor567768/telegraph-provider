@@ -99,3 +99,23 @@ test('an unreadable notice turns "no loss" into unknown', async () => {
   const a = await answer({ node_or_zone: 'VIC1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
   assert.equal(a.supply_lost, null); assert.equal(a.notices_unread, 1); assert.match(a.reason, /could not be read/);
 });
+
+test('no notice readable is unknown, never "no loss" (reported by Go Hard Sensei: SA1, week from 6 Nov)', async () => {
+  for (const fail of [async () => { throw new Error('timeout'); }, async () => ({ ok: false, status: 404, text: async () => '' }), async () => ({ ok: false, status: 503, text: async () => '' })]) {
+    mock(); const real = globalThis.fetch;
+    globalThis.fetch = async url => /\.R\d+$/.test(String(url)) ? fail() : real(url);
+    const a = await answer({ node_or_zone: 'SA1', interval_start: '2026-12-12T00:00:00Z', window_hours: '24' });
+    assert.equal(a.supply_lost, null); assert.equal(a.notices_checked, 0); assert.equal(a.confidence, 0); assert.ok(a.notices_unread > 0);
+  }
+});
+test('the quote is the sentence about the load that was lost, even beside "did not instruct load shedding"', () => {
+  const q = (...l) => supplyStatement(l.join('\n'));
+  const no = 'AEMO did not instruct load shedding.';
+  for (const loss of ['AEMO has been advised of the disconnection of approximately 28 MW of bulk electrical load.', 'AEMO has been advised of the disconnection of 28.5 MW of bulk electrical load.',
+    'Approximately 30 MW of load was lost.', 'AEMO has been advised of the loss of about 30 MW.\u0020of load'.replace('.\u0020', ' ') + '.']) {
+    const a = q('At 0843 hrs the line tripped.', no, loss, 'The cause is not known at this stage.');
+    assert.equal(a.supply_lost, true, loss); assert.equal(a.quote, loss); assert.ok(a.load_mw >= 28);
+  }
+  const none = q(no, 'AEMO has not been advised of any disconnection of bulk electrical load.');
+  assert.equal(none.supply_lost, false); assert.match(none.quote, /did not instruct.*not been advised/);
+});
