@@ -212,3 +212,9 @@ test('long windows read at most 12 hours of gusts, states 5 per town', async () 
   seen = web({ [MET]: met(), nomads: gusts(8) }); await answer({ location: 'Queensland' }, T0); assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 20);
   seen = web({ [MET]: met(), nomads: gusts(8) }); await answer({ location: 'Adelaide', window_hours: '1' }, T0); assert.equal(seen.filter(x => /nomads/.test(x.url)).length, 1);
 });
+
+test('storm regions are answered by several towns, never by a village of the same name', () => {
+  const names = q => { const r = findPlace(q); return r && r.points.map(p => p.name).join(); };
+  assert.equal(names('US Gulf Coast'), 'Houston,New Orleans,Mobile,Tampa'); assert.match(names('Luzon, Philippines'), /^Manila,Tuguegarao/); assert.match(names('the Caribbean'), /San Juan,Kingston/); assert.match(names('South Florida'), /^Miami/);
+  assert.equal(names('Southern California'), 'Los Angeles,San Diego,San Bernardino'); assert.equal(findPlace('North Carolina coast').label, 'North Carolina, United States'); assert.equal(findPlace('southern Texas').label, 'Texas, United States'); assert.equal(findPlace('Northern Territory').label, 'Northern Territory, Australia'); assert.match(findPlace('Hai Phong').label, /Vietnam/);
+});

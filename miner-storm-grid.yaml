@@ -1,0 +1,117 @@
+version: "1"
+kind: miner
+id: 7319210
+slug: chrysolite-storm-fire-grid
+protocol: generic
+name: Storm, Fire and Power Grid Risk
+description: >-
+  Storm and severe weather risk for any place on earth, for the next 1 to 240 hours: a 0 to 1
+  risk score, a LOW, MODERATE, HIGH or SEVERE grade, the strongest wind gust in km/h and total
+  precipitation in mm. In the United States it also reads the National Weather Service's active
+  hurricane, tornado, wind, flood and winter storm alerts. In New South Wales, Australia it adds
+  the Rural Fire Service's live fire incidents and the distance from each fire to the nearest
+  power line, substation and power station. It reports what is near and what is forecast, never
+  that something is damaged. Forecasts: MET Norway and NOAA GFS. Built for Telegraph Hackathon
+  Season II Part 2 and Telegraph Cascade.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /storm-grid
+    external_path: /api/storm-grid
+    method: GET
+    description: >-
+      Storm risk for one place over a window that starts now and runs 1 to 240 hours ahead.
+      Returns risk_score (0 to 1), risk_level, peak_gust_kmh, precipitation_mm and the window
+      assessed. Places it cannot find return HTTP 404 with a reason.
+    intents: [STORM_ALERT_GENERAL]
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: >-
+              The place only, with its state or country when known: "Miami, FL", "Manila,
+              Philippines", "Sydney, NSW". A state or country ("Florida"), a New South Wales
+              power station ("Bayswater power station") or decimal coordinates
+              ("25.77,-80.19") also work.
+        optional:
+          - name: window_hours
+            type: integer
+            intents: ["*"]
+            description: >-
+              Hours ahead to assess, a whole number from 1 to 240. Use 48 for two days and 168
+              for a week. Default 24.
+
+intent_mapping:
+  STORM_ALERT_GENERAL:
+    endpoint: /storm-grid
+    input:
+      location:
+        from: location
+        how: >-
+          The place named in the question, with its state or country, and nothing else. For
+          "Is a hurricane heading for Tampa, Florida?" send "Tampa, Florida".
+      window_hours:
+        from: window_hours
+        how: >-
+          The number of hours ahead as a whole number, for example 72 for "the next three
+          days". Leave it out when the question gives no period.
+    output:
+      location: { path: location }
+      risk_score: { path: risk_score }
+      risk_level: { path: risk_level }
+      peak_gust_kmh: { path: peak_gust_kmh }
+      precipitation_mm: { path: precipitation_mm }
+      window: { path: window }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: risk_level
+    reason_field: reason
+  supported_intents:
+    - STORM_ALERT_GENERAL
+
+input_schema:
+  type: object
+  required: [location]
+  properties:
+    location:
+      type: string
+      description: A town with its state or country, a state or country, or decimal coordinates. For example "Miami, FL" or "25.77,-80.19".
+    window_hours:
+      type: integer
+      description: Optional hours ahead to assess, 1 to 240. Default 24.
+
+output_schema:
+  type: object
+  properties:
+    location: { type: string }
+    risk_score: { type: number }
+    risk_level: { type: string }
+    peak_gust_kmh: { type: number }
+    precipitation_mm: { type: number }
+    window: { type: string }
+    matched: { type: object }
+    detail: { type: object }
+    how_scored: { type: object }
+    official_alerts: { type: object }
+    nearby_fires: { type: object }
+    attribution: { type: string }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    checked_at: { type: string }
