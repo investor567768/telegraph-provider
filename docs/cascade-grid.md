@@ -1,0 +1,125 @@
+# Australian grid intelligence for Telegraph Cascade
+
+Two keyless endpoints that connect a physical event on the Australian power grid to its economic
+consequences: what the price did, and which industries in that state carry the cost.
+Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackathon Season II Part 2.
+
+| Endpoint | What it answers | Telegraph |
+|---|---|---|
+| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (pending evaluation) |
+| `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
+
+Base URL: `https://telegraph-provider.vercel.app`. No key, no sign-in. CORS open.
+
+## Grid disruption exposure: `/api/aemo-exposure`
+
+### Ask it
+
+```
+GET /api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&window_hours=3
+```
+
+| Parameter | Required | Meaning |
+|---|---|---|
+| `node_or_zone` | yes | A NEM region: `NSW1`, `QLD1`, `VIC1`, `SA1`, `TAS1`, or the state name (`Victoria`, `South Australia`...). WA and NT are not in the NEM and are refused. |
+| `interval_start` | yes | Start of the window, ISO 8601 in UTC. |
+| `window_hours` | no | 0.25 to 168, default 1. |
+| `baseline_days` | no | 7 to 56, default 14. "Normal" is the average price at the same times of day over these previous days. |
+
+### What comes back (real answer, 23 Dec 2026, shortened)
+
+```json
+{
+  "lmp_usd_per_mwh": 254.21,
+  "node_or_zone": "VIC1",
+  "region": "VIC1",
+  "start_utc": "2026-12-22T07:00:00Z",
+  "supply_lost": false,
+  "outage_hours": null,
+  "window": { "start": "2026-12-22T07:00:00Z", "end": "2026-12-22T10:00:00Z", "hours": 3,
+              "intervals_expected": 36, "intervals_found": 36, "coverage_pct": 100 },
+  "price_aud_per_mwh": { "window_average": 391.37, "window_peak": 2783.1,
+                         "normal_same_times_of_day": 110.94, "change_vs_normal": 280.43,
+                         "change_vs_normal_pct": 252.78, "intervals_above_300": 11,
+                         "baseline_days": 14, "baseline_intervals": 504 },
+  "demand_mw_window_average": 9470.92,
+  "exposure": {
+    "state": "VIC", "year": "2024-25",
+    "total_spot_cost_change_aud": 5016969, "total_spot_cost_change_usd": 3258682.62,
+    "sectors": [
+      { "sector": "Households", "anzsic": "RES", "share_of_state_pct": 30.28, "window_use_mwh": 5417, "spot_cost_change_aud": 1518974 },
+      { "sector": "Commercial and services (retail, wholesale, offices, hospitality, health, education, government)", "anzsic": "F-H,J-S", "share_of_state_pct": 28.89, "spot_cost_change_aud": 1449159 },
+      { "sector": "Manufacturing", "anzsic": "C", "share_of_state_pct": 18.97, "spot_cost_change_aud": 951656 }
+    ],
+    "largest_subsectors": [
+      { "sector": "Food, beverage and tobacco manufacturing", "share_of_state_pct": 3.35, "spot_cost_change_aud": 168066 },
+      { "sector": "Rail transport", "share_of_state_pct": 2.69, "spot_cost_change_aud": 134907 }
+    ]
+  },
+  "unknowns": [
+    "What any business actually paid: most buy electricity on fixed contracts or hedges, so the spot figures show the size of the price shock, not their bills.",
+    "Whether supply was interrupted: a price move is not an outage. AEMO market notices or network outage reports are needed for that.",
+    "When each sector actually uses electricity: the figures assume use is spread evenly over the year, so night-time or seasonal users are approximate.",
+    "Named companies: the data is by sector and state, not by business."
+  ],
+  "usd_per_aud": 0.649532, "fx_rate_date": "2026-12-22",
+  "verdict": "found", "confidence": 1,
+  "reason": "In Victoria (VIC1) the AEMO price averaged A$391.37/MWh over the 3 h from 2026-12-22T07:00:00Z, A$280.43/MWh above the normal A$110.94/MWh at the same times of day over the previous 14 days (peak A$2783.1). At spot prices that adds about A$5,016,969 across all electricity used in VIC; ...",
+  "checked_at": "2026-12-23T13:42:32.233Z"
+}
+```
+
+The full answer lists all nine sectors (they add up to the state total), the eight largest
+industries outside the power sector, and every AEMO file it read in `sources.prices`.
+
+### How it is worked out
+
+1. **Prices.** AEMO's published daily price files (`PUBLIC_PRICES`, NEMweb) for the window and the
+   baseline days, topped up from the 5-minute dispatch files for today. Each interval is the
+   regional reference price (RRP) of the non-intervention run.
+2. **Normal.** The average over the same 5-minute times of day across the baseline days, so an
+   evening spike is compared with ordinary evenings, not with the whole day.
+3. **Who uses the electricity.** Australian Energy Statistics 2026, Table F (DCCEEW), financial year
+   2024-25: electricity used in each state by ANZSIC industry, in petajoules.
+4. **Exposure.** Each sector's yearly use, spread evenly over the year, times the hours covered,
+   times the change in price. Sectors add up to the state total.
+5. **USD.** ECB reference rates (USD and AUD against the euro), latest day on or before the window.
+
+### Use it correctly
+
+- **This is the value of the price move at spot prices, not what anyone paid.** Most buyers are on
+  fixed contracts or hedges. Show it as "size of the price shock", never as a loss.
+- **A price spike is not a blackout.** `supply_lost` is always `false` and `outage_hours` is
+  always `null` here. Never feed `window.hours` into an outage or SLA calculation.
+- **Sector, not company.** It says how exposed Victorian food manufacturing is, not Woolworths.
+- `confidence` equals the share of 5-minute intervals found. Below 1 means some prices were missing.
+
+### Errors
+
+| Status | When |
+|---|---|
+| 400 | Unknown region, WA or NT, bad date, window or baseline out of range |
+| 404 | No prices published for that window yet, or not enough history for a baseline |
+| 502 | AEMO or the ECB could not be reached; try again |
+
+## Grid price: `/api/aemo-price`
+
+```
+GET /api/aemo-price?node_or_zone=SA1&interval_start=2026-12-22T07:00:00Z
+```
+
+Returns `lmp_usd_per_mwh`, `price_aud_per_mwh`, `usd_per_aud`, `fx_rate_date`, `price_status`
+(FIRM or not; confidence 0.9 when not firm), the AEMO file it came from, and attribution.
+Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
+
+## Sources and licence
+
+- Prices: Australian Energy Market Operator (AEMO), NEMweb. AEMO material may be used with attribution.
+- Industry use: Australian Energy Statistics 2026, Table F, Department of Climate Change, Energy, the Environment and Water.
+- Exchange rates: European Central Bank reference rates.
+
+## Tests
+
+`npm test` runs offline against saved AEMO and ECB files: region names, NEM time (UTC+10,
+interval-end stamps, market day 04:05 to 04:00), the baseline, sectors adding up to the state
+total, the power sector left out of the largest-users list, and `supply_lost` staying false.

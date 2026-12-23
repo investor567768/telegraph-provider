@@ -185,6 +185,11 @@ async function answer(params) {
   return {
     lmp_usd_per_mwh: usd(winMean),
     node_or_zone: region,
+    region: region,
+    start_utc: iso(start),
+    supply_lost: false,
+    outage_hours: null,
+    outage_note: 'This answer measures prices only. A price spike is not a blackout: supply_lost stays false and outage_hours stays null because nothing here shows that power was cut. Do not use window.hours as an outage length.',
     market: `AEMO NEM real-time 5-minute regional price, average over the window`,
     interval_start: iso(start),
     currency: 'USD',

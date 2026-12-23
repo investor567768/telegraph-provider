@@ -8,6 +8,15 @@
 
 A Telegraph miner for `GRID_POWER_PRICE_GENERAL` that answers wholesale electricity prices for **three US grid operators (CAISO, NYISO and MISO)** straight from each operator's own public price file. It never estimates: when it cannot answer, it says why.
 
+## Part 2: Australian grid intelligence for Telegraph Cascade
+
+Two keyless endpoints that tie a physical event on Australia's power grid to its economic
+consequences: the AEMO price at any 5-minute interval (Miner #6895, `GRID_POWER_PRICE_GENERAL`),
+and how far prices moved above normal over a window plus the extra cost that puts on each
+industry in that state. Real example: Victoria, 22 Dec 2026 07:00-10:00 UTC, average A$391/MWh
+against a normal A$111, about A$5.0 million across all electricity used in the state.
+Full docs, inputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md).
+
 ## How this entry answers the judging rubric (Miners / Providers, 100 points)
 
 Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/season-2/rules), section 6, read on 26 Nov 2026. Winning needs 70/100 and at least 24 of the 35 quality points. Each row says what we can show and, where it applies, what we do not claim.
