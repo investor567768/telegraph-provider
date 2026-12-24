@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/storm-alert",
+      "destination": "/api/storm-grid?view=brief"
+    }
+  ],
   "functions": {
     "api/aemo-exposure.js": {
       "maxDuration": 60

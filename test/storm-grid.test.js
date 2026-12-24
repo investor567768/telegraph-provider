@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache } from '../api/storm-grid.js';
+import { answer, brief, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache } from '../api/storm-grid.js';
 import handler from '../api/storm-grid.js';
 import { readGrib, corner } from '../api/gfs-gust.js';
 import { findPlace, km } from '../lib/places.js';
@@ -239,4 +239,39 @@ test('on Vercel, a broken shared forecast falls back to MET Norway directly', as
   try { web({ 'met-forecast': 500, [MET]: met(), 'gfs-gust': 500 }); const a = await answer({ location: 'Adelaide' }, T0); assert.equal(a.risk_level, 'LOW');
     web({ 'met-forecast': 500, [MET]: 500, 'gfs-gust': 500 }); await assert.rejects(answer({ location: 'Adelaide' }, T0), e => e.status === 502); }
   finally { delete process.env.VERCEL; }
+});
+
+const alertsAre = (...events) => ({ features: events.map(event => ({ properties: { event, status: 'Actual', onset: at(0), ends: at(40), senderName: 'NWS' } })) });
+test('short answer: the direct reply comes first and fits what an evaluator reads', async () => {
+  web({ [MET]: met({ wind: 9.5, rain: 0.2 }), 'alerts/active': { features: [] }, '/points/': 500 });
+  const a = brief(await answer({ location: 'Miami, FL', window_hours: '48' }, T0));
+  assert.equal(Object.keys(a)[0], 'answer');
+  assert.match(a.answer, /^Storm risk for Miami, Florida.* over the next 2 days is (LOW|MODERATE)/);
+  assert.match(a.answer, /No hurricane, tornado, severe thunderstorm, high wind, flood or winter storm warning, watch or advisory/);
+  for (const k of ['location', 'risk_score', 'risk_level', 'peak_gust_kmh', 'precipitation_mm', 'window']) assert.ok(a[k] != null, k);
+  assert.ok(a.answer.length < 700, `${a.answer.length}`); assert.ok(JSON.stringify(a).length < 1700, `${JSON.stringify(a).length}`);
+});
+test('short answer: names the alert in force and never denies it', async () => {
+  web({ [MET]: met(), 'alerts/active': alertsAre('Hurricane Warning', 'Flood Watch'), '/points/': 500 });
+  const a = brief(await answer({ location: 'Miami' }, T0));
+  assert.match(a.answer, /In force.*Hurricane Warning, Flood Watch\./); assert.match(a.answer, /No tornado, severe thunderstorm/); assert.doesNotMatch(a.answer, /No [^.]*(hurricane|flood)/);
+  assert.deepEqual(a.official_alerts, ['Hurricane Warning', 'Flood Watch']); assert.equal(a.risk_level, 'SEVERE');
+});
+test('short answer: alerts not read, or not covered, are never "none"', async () => {
+  web({ [MET]: met(), 'api.weather.gov': 503 });
+  let a = brief(await answer({ location: 'Miami' }, T0)); assert.match(a.answer, /cannot be ruled out/); assert.equal(a.official_alerts, null); assert.doesNotMatch(a.answer, /\bNo hurricane/);
+  web({ [MET]: met(), nomads: gusts(8) }); a = brief(await answer({ location: 'Manila, Philippines' }, T0)); assert.match(a.answer, /United States only/); assert.equal(a.official_alerts, null);
+});
+test('short answer: a state is answered as the state, with alerts from every town checked', async () => {
+  web({ [MET]: met(), 'alerts/active': u => /point=25\.7/.test(u) ? alertsAre('Tornado Watch') : { features: [] }, '/points/': 500 });
+  const a = brief(await answer({ location: 'Florida' }, T0));
+  assert.match(a.location, /^Florida/); assert.match(a.answer, /Tornado Watch/); assert.match(a.answer, /highest risk is around/);
+  web({ [MET]: met(), 'alerts/active': u => /point=25\.7/.test(u) ? 503 : { features: [] }, '/points/': 500 });
+  assert.match(brief(await answer({ location: 'Florida' }, T0)).answer, /cannot be ruled out/);
+});
+test('/api/storm-alert and ?view=brief give the short answer; /api/storm-grid stays full', async () => {
+  const get = async url => { web({ [MET]: met(), nomads: gusts(8) }); let body; await handler({ url }, { setHeader() {}, end: b => { body = JSON.parse(b); } }); return body; };
+  assert.ok((await get('/api/storm-alert?location=Adelaide')).answer); assert.ok((await get('/api/storm-grid?view=brief&location=Adelaide')).answer);
+  const full = await get('/api/storm-grid?location=Adelaide'); assert.equal(full.answer, undefined); assert.ok(full.how_scored);
+  assert.ok((await get('/api/storm-alert')).error);
 });

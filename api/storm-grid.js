@@ -377,7 +377,7 @@ async function answer(params, now = Date.now()) {
     precipitation_mm: r1(w.rain_mm),
     window: `${iso(Math.floor(from / 60000) * 60000)} to ${iso(Math.floor(to / 60000) * 60000)} (${hours} h)`,
     matched: { kind: place.kind, place: place.label, lat: pt.lat, lon: pt.lon, note: [place.note, windowNote].filter(Boolean).join(' ') || null, other_places_with_this_name: place.others,
-      ...(place.kind === 'region' ? { checked: ok.map(o => ({ place: o.pt.label, risk_score: o.risk, risk_level: levelOf(o.risk) })), not_reached: got.length - ok.length } : {}) },
+      ...(place.kind === 'region' ? { checked: ok.map(o => ({ place: o.pt.label, risk_score: o.risk, risk_level: levelOf(o.risk), alerts: o.usAsked ? (o.alerts ? o.alerts.map(x => x.event) : null) : undefined })), not_reached: got.length - ok.length } : {}) },
     detail: { peak_gust_basis: top.basis, strongest_wind_kmh: r1(w.wind_kmh), strongest_wind_at: iso(w.wind_at), wettest_24h_mm: r1(w.wettest_24h_mm), thunderstorms_forecast: w.thunder,
       hours_covered: r1(covered), forecast_updated: w.updated },
     how_scored: { parts: top.parts, rule: 'Wind, rain and thunder are each scored 0 to 1 and combined as 1 - (1-wind)(1-rain)(1-thunder). An official US alert sets a floor.',
@@ -408,21 +408,52 @@ async function answer(params, now = Date.now()) {
   return out;
 }
 
+// The same answer in a few lines, plain words first, for readers that only take in the start of a reply: /api/storm-alert.
+// Telegraph's evaluators read about 512 tokens, question and reference included, so the full answer's reason was never reached.
+const MEANS = { LOW: 'Disruption from wind or rain is unlikely.', MODERATE: 'Some local disruption to travel or power is possible.', HIGH: 'Disruption to travel and power is likely enough to plan for.', SEVERE: 'Dangerous conditions are possible; follow official instructions.' };
+const span = h => h % 24 === 0 && h > 24 ? `${h / 24} days` : `${h} hours`;
+const listOf = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} or ${a[a.length - 1]}`;
+function brief(a) {
+  const region = a.matched.kind === 'region', hours = Number(/\((\d+) h\)$/.exec(a.window)[1]), place = region ? a.matched.place : a.location;
+  const checked = a.matched.checked || [], worst = region ? ` The highest risk is around ${a.location}.` : '';
+  // Official alerts: for a wide area, those at every town checked. One town that could not be read makes "none" unprovable.
+  const us = !!a.official_alerts.source, read = us && (region ? checked.every(c => c.alerts) : a.official_alerts.checked);
+  const events = us ? [...new Set(region ? checked.flatMap(c => c.alerts || []) : a.official_alerts.list.map(x => x.event))] : [];
+  const none = [['hurricane', /hurricane|tropical/i], ['tornado', /tornado/i], ['severe thunderstorm', /thunderstorm/i], ['high wind', /wind|gale/i], ['flood', /flood/i], ['winter storm', /winter|blizzard|ice|snow/i]].filter(([, re]) => !events.some(e => re.test(e))).map(([n]) => n);
+  const until = !region && a.official_alerts.list[0] && a.official_alerts.list[0].ends ? ` until ${iso(Date.parse(a.official_alerts.list[0].ends)).slice(0, 16).replace('T', ' ')} UTC` : '';
+  const where = region ? ' at the towns checked' : '';
+  const official = !us ? 'Official warnings are read for the United States only, so check the national weather service for warnings here.'
+    : events.length ? `In force from the US National Weather Service${where}: ${events.slice(0, 4).join(', ')}${events.length === 1 ? until : ''}.${read && none.length ? ` No ${listOf(none)} warning, watch or advisory is in force${where || ' there'}.` : ''}`
+    : read ? `No ${listOf(none)} warning, watch or advisory from the US National Weather Service is in force${where}.` : 'US National Weather Service alerts could not be read just now, so a warning cannot be ruled out.';
+  const est = /^estimated/.test(a.detail.peak_gust_basis) ? ' (estimated)' : '';
+  const outlook = `Storm risk for ${place} over the next ${span(hours)} is ${a.risk_level} (${a.risk_score} on a 0 to 1 scale).`;
+  const numbers = `The strongest gust expected is about ${Math.round(a.peak_gust_kmh)} km/h (${Math.round(a.peak_gust_kmh / 1.609344)} mph)${est}, with ${a.precipitation_mm} mm (${(a.precipitation_mm / 25.4).toFixed(1)} in) of rain or melted snow${a.detail.thunderstorms_forecast ? ' and thunderstorms' : ' and no thunderstorms forecast'}.`;
+  const F = a.nearby_fires, fire = F.checked && F.count ? ` ${F.count} bushfire${F.count > 1 ? 's are' : ' is'} also listed within ${F.radius_km} km.` : '';
+  return {
+    answer: [a.matched.note, outlook + worst, official, numbers + fire, MEANS[a.risk_level]].filter(Boolean).join(' '),
+    location: place, risk_score: a.risk_score, risk_level: a.risk_level, peak_gust_kmh: a.peak_gust_kmh, precipitation_mm: a.precipitation_mm, window: a.window,
+    official_alerts: us ? (read || events.length ? events : null) : null,
+    confidence: a.confidence, checked_at: a.checked_at, sources: a.attribution.split(' Fires:')[0],
+    full_answer: `${SITE}/api/storm-grid?${new URLSearchParams({ location: place, window_hours: hours })}`,
+  };
+}
+
 export const config = { maxDuration: 30 };
 
 export default async function handler(req, res) {
-  const params = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams.entries());
+  const url = new URL(req.url, 'http://localhost'), params = Object.fromEntries(url.searchParams.entries());
+  const short = /storm-alert/.test(url.pathname) || params.view === 'brief';
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
   try {
     const a = await answer(params);
     const whole = !/^estimated/.test(a.detail.peak_gust_basis) && (!a.official_alerts.source || a.official_alerts.checked) && (!a.power_network || a.nearby_fires.checked);
     res.setHeader('cache-control', whole ? 'public, s-maxage=120' : 'no-store');
-    res.statusCode = 200; res.end(JSON.stringify(a));
+    res.statusCode = 200; res.end(JSON.stringify(short ? brief(a) : a));
   } catch (e) {
     res.statusCode = e instanceof AnswerError ? e.status : 500; res.setHeader('cache-control', 'no-store');
     res.end(JSON.stringify({ verdict: 'not_found', confidence: 0, error: e.message, reason: e.message, checked_at: iso(Date.now()) }));
   }
 }
 
-export { answer, assess, gustHours, gfsGust, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };
+export { answer, brief, assess, gustHours, gfsGust, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };

@@ -9,7 +9,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 | `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (first check not passed 23 Dec; widened on 24 Dec to plain grid names, California real-time and Great Britain) |
 | `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
-| `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (first check not passed 23 Dec, fixed and re-submitted 24 Dec) |
+| `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (checks not passed 23 and 24 Dec, fixed and re-submitted 24 Dec) |
 
 Base URL: `https://telegraph-provider.vercel.app`. No key, no sign-in. CORS open.
 
@@ -168,6 +168,8 @@ The exposure and events endpoints stay Australia-only.
 | `window_hours` | no | 1 to 240, default 24. "3 days" and "72h" work too; anything longer is cut to 240 and the answer says so |
 
 Try it: `https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24`
+
+**Short version:** `/api/storm-alert` takes the same inputs and gives the plain answer first, then the storm fields. It says which official US warnings are in force, or that none is. This is the one Telegraph calls.
 
 **Storm fields, for any place:** `risk_score` (0 to 1), `risk_level`, `peak_gust_kmh`, `precipitation_mm`, `window`.
 Wind, rain and thunder are each scored 0 to 1 and combined as `1 - (1-wind)(1-rain)(1-thunder)`. Gusts of 90 km/h score 0.5 and
