@@ -18,7 +18,7 @@ import { findPlace, norm, km, AU_STATE } from '../lib/places.js';
 const UA = 'telegraph-provider/1.0 (+https://github.com/investor567768/telegraph-provider; memphisc404@gmail.com)';
 const SITE = 'https://telegraph-provider.vercel.app';
 const RFS_FEED = 'https://www.rfs.nsw.gov.au/feeds/majorIncidents.json';
-const HOUR = 3600000;
+const HOUR = 3600000, GUST_MS = 5500;
 const GUST_FACTOR = 1.52; // only when no gust forecast can be read. 3-second gust over 10-minute mean near a coast: Harper, Kepert and Ginger, Table 1 (1.66 inland, 1.38 over water)
 const FIRE_RADIUS_KM = 50, GRID_RADIUS_KM = 25;
 const iso = d => new Date(d).toISOString().replace('.000Z', 'Z');
@@ -50,9 +50,13 @@ async function getJson(url, { ttl = 0, headers = {}, what, timeout = 9000 } = {}
 // /api/met-forecast, whose answers the edge keeps for three hours, so repeat questions do not reach MET again.
 async function forecast(pt) {
   const q = `lat=${pt.lat.toFixed(2)}&lon=${pt.lon.toFixed(2)}`;
-  const o = { ttl: 3 * HOUR, what: 'MET Norway' };
-  if (process.env.VERCEL) { try { return await getJson(`${SITE}/api/met-forecast?${q}`, o); } catch { /* ask MET directly */ } }
-  return getJson(`https://api.met.no/weatherapi/locationforecast/2.0/complete?${q}`, o);
+  const o = { ttl: 3 * HOUR, what: 'MET Norway', timeout: 4500 };
+  const direct = () => getJson(`https://api.met.no/weatherapi/locationforecast/2.0/complete?${q}`, o);
+  if (!process.env.VERCEL) return direct();
+  // If the shared copy is slow or down, MET is asked directly as well, and the first good answer wins.
+  let t; const ours = getJson(`${SITE}/api/met-forecast?${q}`, o);
+  const backup = new Promise((res, rej) => { const go = () => direct().then(res, rej); t = setTimeout(go, 2500); ours.catch(() => { clearTimeout(t); go(); }); });
+  try { return await Promise.any([ours, backup]); } catch (e) { throw (e.errors && e.errors[1]) || e; } finally { clearTimeout(t); }
 }
 
 // Strongest wind, rain total, wettest 24 hours and thunder for a window. Hourly steps first, six-hour steps later on.
@@ -92,6 +96,7 @@ function gustHours(run, from, to, fc, limit) {
   const step = to - from <= 12 * HOUR ? 1 : 3, out = [];
   for (let f = 0; f <= 384; f += (f >= 120 ? 3 : step)) { const t = run + f * HOUR; if (t >= from && t <= to) out.push(f); }
   if (out.length <= limit) return out;
+  if (!fc) { const every = out.length / limit; return Array.from({ length: limit }, (_, i) => out[Math.floor(i * every)]); }
   const ts = fc.properties.timeseries.map(x => ({ t: Date.parse(x.time), w: ((x.data.instant || {}).details || {}).wind_speed ?? 0 }));
   const windAt = f => { const t = run + f * HOUR; let b = ts[0]; for (const x of ts) if (Math.abs(x.t - t) < Math.abs(b.t - t)) b = x; return b.w; };
   return out.map(f => ({ f, w: windAt(f) })).sort((a, b) => b.w - a.w || a.f - b.f).slice(0, limit).map(x => x.f).sort((a, b) => a - b);
@@ -217,6 +222,7 @@ const NOT_LANDSCAPE = /structure|house|building|vehicle|car |mva|motor|transport
 const PLANNED = /hazard reduction|burn off|pile burn|planned|prescribed/i;
 
 function readFires(j) {
+  if (j === 'late') throw new AnswerError(502, 'NSW Rural Fire Service did not answer in time.');
   if (!j || !Array.isArray(j.features)) throw new AnswerError(502, 'The NSW RFS feed layout changed.');
   const out = [];
   for (const f of j.features) {
@@ -249,7 +255,7 @@ async function nswPart(pt) {
   const network = { radius_km: GRID_RADIUS_KM, power_stations: near.stations.length, substations: near.substations.length, power_lines: near.lines.length,
     generation_mw_listed: near.stations.reduce((s, x) => s + (x.capacity_mw || 0), 0), generation_mw_missing_for: near.stations.filter(x => x.capacity_mw == null).length,
     nearest: { power_stations: near.stations.slice(0, 5).map(tidy), substations: near.substations.slice(0, 5).map(tidy), power_lines: near.lines.slice(0, 5).map(tidy) } };
-  let all; try { all = readFires(await getJson(RFS_FEED, { ttl: 5 * 60000, what: 'NSW Rural Fire Service', timeout: 8000 })); }
+  let all; try { all = readFires(await within(getJson(RFS_FEED, { ttl: 5 * 60000, what: 'NSW Rural Fire Service', timeout: 4000 }), GUST_MS, 'late')); }
   catch (e) { return { network, fires: { checked: false, why: e.message, radius_km: FIRE_RADIUS_KM, count: null, list: [] } }; }
   const hits = all.map(f => ({ f, km: fireToPoint(f, pt) })).filter(x => x.km <= FIRE_RADIUS_KM).sort((a, b) => a.km - b.km);
   const list = hits.slice(0, 5).map(({ f, km: d }) => {
@@ -271,7 +277,8 @@ function findAsset(raw) {
   if (/substation|switch/i.test(text)) { const s = g.substations.find(x => strip(x[1]) === strip(text)); if (s) return mk(s[1], 'substation', s[4], s[5], s[6]); }
   return null;
 }
-function findLocality(raw) {
+function findLocality(raw, onlyIfNsw) {
+  if (onlyIfNsw && (!/\b(nsw|new south wales)\b/i.test(raw) || !(findPlace(raw) || {}).wider)) return null;
   const k = norm(String(raw).replace(/,?\s*(nsw|new south wales|australia)\b/gi, '')); if (!k || /,/.test(k)) return null;
   const s = grid().substations.find(x => x[4] === 'NSW' && norm(x[3]) === k); if (!s) return null;
   return { kind: 'locality', label: `${raw} (placed at its substation, ${s[1]})`, points: [{ name: raw, label: raw, lat: s[6], lon: s[5], cc: 'AU', a1: '02' }], others: [] };
@@ -279,10 +286,22 @@ function findLocality(raw) {
 
 /* ---------- answer ---------- */
 
-function parseWindow(v) { if (v == null || v === '') return 24; const n = Number(String(v).replace(/\s*(h|hrs?|hours?)$/i, '')); if (!Number.isFinite(n)) throw new AnswerError(400, `window_hours "${v}" is not a number of hours.`); if (n < 1 || n > 240) throw new AnswerError(400, 'window_hours must be between 1 and 240.'); return Math.round(n); }
+// Reads "72", "72h", "3 days", "next 48 hours", "a week". Out of range is brought into range and said, not refused.
+function parseWindow(v) {
+  if (v == null || String(v).trim() === '') return { hours: 24, note: null };
+  const t = String(v).toLowerCase(), m = t.match(/-?\d+(?:\.\d+)?/), unit = /week/.test(t) ? 168 : /day|\d\s*d\b/.test(t) ? 24 : 1;
+  const n = m ? Number(m[0]) * unit : /\b(a|one|next|this) week\b/.test(t) ? 168 : /tomorrow/.test(t) ? 48 : /weekend/.test(t) ? 72 : NaN;
+  if (!Number.isFinite(n) || n <= 0) return { hours: 24, note: `window_hours "${String(v).slice(0, 40)}" was not a usable number of hours, so 24 was used.` };
+  const hours = Math.min(240, Math.max(1, Math.round(n)));
+  return { hours, note: n > 240 ? `Forecasts reach about 10 days, so ${Math.round(n)} hours was cut to 240.` : null };
+}
+const within = (p, ms, otherwise) => { let t; return Promise.race([p, new Promise(res => { t = setTimeout(() => res(otherwise), ms); })]).finally(() => clearTimeout(t)); };
 
 async function onePoint(pt, from, to, gustLimit) {
-  const [fcR, usR] = await Promise.allSettled([forecast(pt), US.has(pt.cc) ? usOfficial(pt, from, to) : Promise.resolve(null)]);
+  // Everything is asked at once, and the slower extras have a time limit: a late gust becomes an estimate, never a missing answer.
+  const isUs = US.has(pt.cc), fcP = forecast(pt), early = !isUs && to - from <= 36 * HOUR;
+  const gP = isUs ? null : within((early ? gfsGust(pt, from, to, null, gustLimit) : fcP.then(f => gfsGust(pt, from, to, f, gustLimit))).catch(() => null), GUST_MS, null);
+  const [fcR, usR] = await Promise.allSettled([fcP, isUs ? within(usOfficial(pt, from, to), 4000, null) : Promise.resolve(null)]);
   if (fcR.status === 'rejected') throw fcR.reason;
   const w = assess(fcR.value, from, to); if (!w) throw new AnswerError(502, 'MET Norway returned no forecast for that window.');
   const us = usR.status === 'fulfilled' ? usR.value : null;
@@ -290,7 +309,7 @@ async function onePoint(pt, from, to, gustLimit) {
   if (us && us.gust_kmh != null) { gust = Math.max(us.gust_kmh, w.wind_kmh); basis = 'forecast gust, US National Weather Service'; }
   else if (w.gust_kmh != null) { gust = w.gust_kmh; basis = 'forecast gust, MET Norway'; }
   else {
-    const g = await gfsGust(pt, from, to, fcR.value, gustLimit).catch(() => null);
+    const g = await (gP || within(gfsGust(pt, from, to, fcR.value, gustLimit).catch(() => null), 2500, null));
     if (g) { gust = Math.max(g.kmh, w.wind_kmh); basis = `forecast gust, NOAA GFS run of ${g.run}, strongest of ${g.read} forecast times` + (g.kmh < w.wind_kmh ? `; raised from ${r1(g.kmh)} km/h to MET Norway's strongest average wind, since a gust cannot be lower` : ''); }
     else { gust = w.wind_kmh * GUST_FACTOR; basis = `estimated: no gust forecast could be read, so MET Norway's strongest 10-minute wind (${r1(w.wind_kmh)} km/h) is multiplied by ${GUST_FACTOR}. The true figure can be higher inland and lower on the coast`; }
   }
@@ -299,24 +318,27 @@ async function onePoint(pt, from, to, gustLimit) {
 }
 
 async function answer(params, now = Date.now()) {
-  const raw = params.location || params.query || params.place;
+  const first = (...k) => k.map(x => params[x]).find(v => v != null && String(v).trim() !== '');
+  const raw = first('location', 'place', 'city', 'region', 'address', 'query', 'question', 'q') ?? (first('lat', 'latitude') != null && first('lon', 'lng', 'longitude') != null ? `${first('lat', 'latitude')},${first('lon', 'lng', 'longitude')}` : null);
   if (!String(raw || '').trim()) throw new AnswerError(400, 'location is required, for example "Miami, FL", "Dubbo NSW", "Bayswater power station" or "-31.39,148.52".');
-  if (String(raw).length > 200) throw new AnswerError(400, 'location is too long.');
-  const hours = parseWindow(params.window_hours);
-  const place = findAsset(raw) || findPlace(raw) || findLocality(raw);
+  if (String(raw).length > 400) throw new AnswerError(400, 'location is too long.');
+  const inText = String(raw).match(/\b(?:next|within|over|in)\s+(?:the\s+)?(?:next\s+)?(\d{1,3}\s*(?:h|hrs?|hours?|days?))\b/i);
+  const { hours, note: windowNote } = parseWindow(first('window_hours', 'hours', 'window') ?? (inText ? inText[1] : null));
+  const place = findAsset(raw) || findLocality(raw, true) || findPlace(raw) || findLocality(raw);
   if (!place) throw new AnswerError(404, `Could not find "${raw}". Use a town with its state or country ("Miami, FL"), or coordinates ("25.76,-80.19"). Postcodes are not supported.`);
   const from = now, to = now + hours * HOUR;
 
+  const nswOf = p => { const st = p.cc === 'AU' ? AU_STATE[p.a1] || null : null; return st === 'NSW' || st === 'ACT' ? nswPart(p) : null; };
+  const nswEarly = place.points.length === 1 ? nswOf(place.points[0]) : null; if (nswEarly) nswEarly.catch(() => {});
   const got = await Promise.allSettled(place.points.map(p => onePoint(p, from, to, place.points.length > 1 ? 5 : 12)));
   const ok = got.filter(x => x.status === 'fulfilled').map(x => x.value);
   if (!ok.length) throw got[0].reason;
   const top = ok.sort((a, b) => b.risk - a.risk || b.gust - a.gust)[0], { pt, w } = top;
-  const state = pt.cc === 'AU' ? AU_STATE[pt.a1] || null : null;
-  const nsw = state === 'NSW' || state === 'ACT' ? await nswPart(pt) : null;
+  const nsw = await (nswEarly || nswOf(pt));
   const level = levelOf(top.risk), covered = Math.min(hours, (w.until - from) / HOUR);
 
   const where = place.kind === 'region' ? `${place.label} (checked at ${ok.length} of its largest towns; the highest is ${pt.name})` : place.label;
-  const says = [`Storm risk for ${where} over the next ${hours} h is ${level} (${top.risk} on a 0 to 1 scale): strongest gust about ${Math.round(top.gust)} km/h${/^estimated/.test(top.basis) ? ' (estimated)' : ''}, ${r1(w.rain_mm)} mm of rain${w.thunder ? ', thunderstorms forecast' : ''}.`];
+  const says = [...(place.wider && place.note ? [place.note] : []), `Storm risk for ${where} over the next ${hours} h is ${level} (${top.risk} on a 0 to 1 scale): strongest gust about ${Math.round(top.gust)} km/h${/^estimated/.test(top.basis) ? ' (estimated)' : ''}, ${r1(w.rain_mm)} mm of rain${w.thunder ? ', thunderstorms forecast' : ''}.`];
   if (top.alerts && top.alerts.length) says.push(`Official alert in force: ${top.alerts[0].event} (${top.alerts[0].issued_by}).`);
   else if (top.usAsked) says.push(top.alerts ? 'No official US storm alert covers this point in the window.' : 'Official US alerts could not be read just now.');
   if (nsw) {
@@ -354,7 +376,7 @@ async function answer(params, now = Date.now()) {
     peak_gust_kmh: r1(top.gust),
     precipitation_mm: r1(w.rain_mm),
     window: `${iso(Math.floor(from / 60000) * 60000)} to ${iso(Math.floor(to / 60000) * 60000)} (${hours} h)`,
-    matched: { kind: place.kind, place: place.label, lat: pt.lat, lon: pt.lon, note: place.note || null, other_places_with_this_name: place.others,
+    matched: { kind: place.kind, place: place.label, lat: pt.lat, lon: pt.lon, note: [place.note, windowNote].filter(Boolean).join(' ') || null, other_places_with_this_name: place.others,
       ...(place.kind === 'region' ? { checked: ok.map(o => ({ place: o.pt.label, risk_score: o.risk, risk_level: levelOf(o.risk) })), not_reached: got.length - ok.length } : {}) },
     detail: { peak_gust_basis: top.basis, strongest_wind_kmh: r1(w.wind_kmh), strongest_wind_at: iso(w.wind_at), wettest_24h_mm: r1(w.wettest_24h_mm), thunderstorms_forecast: w.thunder,
       hours_covered: r1(covered), forecast_updated: w.updated },
@@ -379,7 +401,7 @@ async function answer(params, now = Date.now()) {
     attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '') + (/GFS/.test(top.basis) ? ' Gusts: NOAA GFS.' : '')
       + (nsw ? ' Fires: NSW Rural Fire Service (CC BY 4.0). Power network: Geoscience Australia (CC BY 4.0), with names and voltages from OpenStreetMap contributors; adapted: closed stations removed.' : ''),
     verdict: 'found',
-    confidence: r2(Math.max(0.3, (/^estimated/.test(top.basis) ? 0.75 : 0.9) - (hours > 72 ? 0.15 : 0) - (place.kind === 'region' ? 0.1 : 0) - (top.usAsked && !top.alerts ? 0.15 : 0))),
+    confidence: r2(Math.max(0.3, (/^estimated/.test(top.basis) ? 0.75 : 0.9) - (hours > 72 ? 0.15 : 0) - (place.kind === 'region' ? 0.1 : 0) - (place.wider ? 0.2 : 0) - (top.usAsked && !top.alerts ? 0.15 : 0))),
     reason: says.join(' '),
     checked_at: iso(now),
   };

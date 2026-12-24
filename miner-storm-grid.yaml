@@ -43,10 +43,10 @@ endpoints:
             type: string
             intents: ["*"]
             description: >-
-              The place only, with its state or country when known: "Miami, FL", "Manila,
-              Philippines", "Sydney, NSW". A state or country ("Florida"), a New South Wales
-              power station ("Bayswater power station") or decimal coordinates
-              ("25.77,-80.19") also work.
+              The place in the question, with its state or country when known: "Miami, FL",
+              "Manila, Philippines", "Sydney, NSW". States and countries ("Florida", "Taiwan"),
+              storm regions ("Gulf Coast", "US Midwest", "Caribbean"), seas ("Gulf of Mexico"),
+              airports, New South Wales power stations and coordinates ("25.77,-80.19") also work.
         optional:
           - name: window_hours
             type: integer

@@ -152,7 +152,7 @@ test('places: states, namesakes, coordinates, and refusals', () => {
   assert.equal(l('Miami, Florida, USA'), 'Miami, Florida, United States'); assert.equal(l('Miami Florida'), l('Miami')); assert.equal(l('Portland, ME'), 'Portland, Maine, United States');
   assert.match(l('Washington, D.C.'), /District of Columbia/); assert.match(l('Washington DC'), /District of Columbia/); assert.match(l('São Paulo'), /Brazil/); assert.equal(l('Sao Paulo'), l('São Paulo'));
   assert.equal(l('Newcastle'), 'Newcastle, New South Wales, Australia'); assert.match(l('Newcastle, UK'), /upon Tyne/); assert.equal(findPlace('Florida').kind, 'region'); assert.equal(findPlace('Jamaica').label, 'Jamaica');
-  assert.equal(findPlace('-31.39, 148.52').points[0].a1, '02'); assert.equal(findPlace('Fakeville, FL'), null); assert.equal(findPlace('95,200'), null); assert.equal(findPlace(''), null);
+  assert.equal(findPlace('-31.39, 148.52').points[0].a1, '02'); assert.equal(findPlace('Fakeville, FL').wider, true); assert.match(findPlace('Fakeville, FL').note, /not in the place list/); assert.equal(findPlace('95,200'), null); assert.equal(findPlace(''), null);
 });
 
 test('a state is answered by its riskiest large town, and says so', async () => {
@@ -160,11 +160,26 @@ test('a state is answered by its riskiest large town, and says so', async () => 
   const a = await answer({ location: 'Florida' }, T0); assert.match(a.location, /^Miami/); assert.match(a.reason, /checked at 4/); assert.equal(a.matched.checked.length, 4);
 });
 
-test('bad input is refused with a reason', async () => {
-  web({ [MET]: met() });
-  await assert.rejects(answer({}, T0), e => e.status === 400); await assert.rejects(answer({ location: 'Miami', window_hours: '0' }, T0), e => e.status === 400);
-  await assert.rejects(answer({ location: 'Miami', window_hours: 'abc' }, T0), e => e.status === 400); await assert.rejects(answer({ location: 'Zzqqxx' }, T0), e => e.status === 404);
+test('odd input still gets an answer; only a place nobody can find is refused', async () => {
+  web({ [MET]: met(), nomads: gusts(8), 'api.weather.gov': 503 });
+  const w = async v => (await answer({ location: 'Adelaide', window_hours: v }, T0)).window.match(/\((\d+) h\)/)[1];
+  assert.deepEqual([await w('3 days'), await w('72h'), await w('next 48 hours'), await w('0'), await w('abc'), await w('336'), await w('12.4'), await w('1 week')], ['72', '72', '48', '24', '24', '240', '12', '168']);
+  assert.match((await answer({ location: 'Adelaide', window_hours: '336' }, T0)).matched.note, /cut to 240/);
+  const q = await answer({ question: 'Is a hurricane likely to hit Miami, Florida in the next 72 hours?' }, T0); assert.match(q.location, /^Miami/); assert.match(q.window, /\(72 h\)/);
+  assert.match((await answer({ lat: '-34.93', lon: '138.6' }, T0)).location, /-34.93/);
+  const f = await answer({ location: 'Fakeville, FL' }, T0); assert.match(f.reason, /^"Fakeville" is not in the place list/); assert.ok(f.confidence < 0.7);
+  await assert.rejects(answer({}, T0), e => e.status === 400); await assert.rejects(answer({ location: 'Zzqqxx' }, T0), e => e.status === 404);
   web({ [MET]: 503 }); await assert.rejects(answer({ location: 'Adelaide' }, T0), e => e.status === 502);
+});
+
+test('a slow gust source cannot hold up the answer', async () => {
+  cache.clear(); globalThis.fetch = (u, o) => /nomads/.test(u) ? new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason))) : Promise.resolve(new Response(JSON.stringify(met())));
+  const s = Date.now(), a = await answer({ location: 'Adelaide' }, T0); assert.ok(Date.now() - s < 6500, `${Date.now() - s}`); assert.match(a.detail.peak_gust_basis, /^estimated/);
+});
+
+test('places people really ask about in storm questions', () => {
+  for (const q of ['FL', 'MIA', "O'Hare International Airport, Chicago", '25.76N, 80.19W', '25.7617° N, 80.1918° W', 'lat 25.76, lon -80.19', 'Dallas-Fort Worth', 'Dallas/Fort Worth, TX', 'US Midwest', 'Great Lakes', 'Mindanao', 'Strait of Hormuz', 'Harris County, TX', 'Hong Kong SAR', 'Pacific Northwest', 'Maui']) assert.ok(findPlace(q), q);
+  const l = q => findPlace(q).label; assert.match(l('Washington, DC metro'), /District of Columbia/); assert.match(l('San Juan'), /Puerto Rico/); assert.match(l('Scotland'), /Scotland/); assert.match(l('Cornwall'), /England/); assert.doesNotMatch(l('Midwest'), /Oklahoma/);
 });
 
 test('MET Norway gets a real User-Agent and is asked once for repeat questions', async () => {
@@ -217,4 +232,11 @@ test('storm regions are answered by several towns, never by a village of the sam
   const names = q => { const r = findPlace(q); return r && r.points.map(p => p.name).join(); };
   assert.equal(names('US Gulf Coast'), 'Houston,New Orleans,Mobile,Tampa'); assert.match(names('Luzon, Philippines'), /^Manila,Tuguegarao/); assert.match(names('the Caribbean'), /San Juan,Kingston/); assert.match(names('South Florida'), /^Miami/);
   assert.equal(names('Southern California'), 'Los Angeles,San Diego,San Bernardino'); assert.equal(findPlace('North Carolina coast').label, 'North Carolina, United States'); assert.equal(findPlace('southern Texas').label, 'Texas, United States'); assert.equal(findPlace('Northern Territory').label, 'Northern Territory, Australia'); assert.match(findPlace('Hai Phong').label, /Vietnam/);
+});
+
+test('on Vercel, a broken shared forecast falls back to MET Norway directly', async () => {
+  process.env.VERCEL = '1';
+  try { web({ 'met-forecast': 500, [MET]: met(), 'gfs-gust': 500 }); const a = await answer({ location: 'Adelaide' }, T0); assert.equal(a.risk_level, 'LOW');
+    web({ 'met-forecast': 500, [MET]: 500, 'gfs-gust': 500 }); await assert.rejects(answer({ location: 'Adelaide' }, T0), e => e.status === 502); }
+  finally { delete process.env.VERCEL; }
 });
