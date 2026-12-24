@@ -418,11 +418,12 @@
         <li><h3>Did the power go out?</h3><p class="when">Last 24 hours</p><div class="out" id="cs2"><span class="muted">Pick a state above.</span></div></li>
         <li><h3>What did power cost?</h3><p class="when">Latest 3 hours with published prices</p><div class="out" id="cs3"><span class="muted">Pick a state above.</span></div></li>
       </ol>
+      <p class="bd" style="margin:14px 0">Quiet everywhere today? <button class="chip" type="button" id="cseg">See a real power loss: South Australia, 12 Nov 2026</button></p>
       <p class="note"><b>Read them side by side, not as proof.</b> The three answers come from separate sources and cover different hours. Nothing here says the weather caused a price rise or an outage. Fires are covered in New South Wales only.</p>
     </div>
     <h3>Used in other Cascade apps</h3>
     <p class="muted">Other builders already read this data in their own apps, through the same free endpoints.</p>
-    <a class="p2row" href="https://adversarialeval.vercel.app/cascade" target="_blank" rel="noopener"><b>Rita's Cascade app</b><span>The Australian power price card, under My Footprint. Rita tested it before adding it: “Tested Victoria live, 36 of 36 prices found.”</span><em>opens her site</em></a>
+    <a class="p2row" href="https://adversarialeval.vercel.app/cascade" target="_blank" rel="noopener"><b>Rita's Cascade app</b><span>The Australian power price and storm cards, under My Footprint. Rita tested the price card before adding it: “Tested Victoria live, 36 of 36 prices found.”</span><em>opens her site</em></a>
     <a class="p2row" href="https://countersign.ink/cascade.html" target="_blank" rel="noopener"><b>Anthony's Cascade Desk</b><span>Reads the price shock live and shows it beside his port data</span><em>opens his site</em></a>
     <p class="muted" style="margin-top:18px">Rita also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 December 2026: “917 ha, under control, it matches.” Building a Cascade app? The inputs, outputs and limits are in <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">the docs</a>.</p>
   </section>
@@ -603,7 +604,7 @@
 
   /* Australian grid: price shock (aemo-exposure) and outages (aemo-events) */
   const GAPI = 'https://telegraph-provider.vercel.app/api/';
-  const audf = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
+  const audf = n => { const v = Math.round(Number(n)); return (v < 0 ? '-A$' : 'A$') + Math.abs(v).toLocaleString('en-AU'); };
   const signf = n => (Number(n) >= 0 ? '+' : '−') + audf(Math.abs(Number(n)));
   async function askG(path, out, btn, wait) {
     btn.disabled = true; out.innerHTML = '<span class="muted">' + wait + '</span>';
@@ -670,22 +671,30 @@
     finally { clearTimeout(t); }
     if (run === csRun) out.innerHTML = html;
   }
+  // "2026-12-23T09:10:00Z" reads as "2026-12-23 09:10 UTC"
+  const utcw = s => String(s || '').replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z/g, '$1 $2 UTC');
   function runCascade(reg, name) {
     const run = ++csRun, from = new Date(Math.floor(Date.now() / 600000) * 600000 - 86400000).toISOString().replace('.000Z', 'Z');
     document.querySelectorAll('.chip[data-cs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cs.startsWith(reg + '|') ? 'true' : 'false'));
-    csAsk('storm-grid?' + new URLSearchParams({ location: name, window_hours: 48 }), csOut[0], run, 'Reading the forecast for the largest towns…', j => {
+    csAsk('storm-grid?' + new URLSearchParams({ location: name, window_hours: 48 }), csOut[0], run, 'Reading the forecast for towns across the state…', j => {
       const f = j.nearby_fires, one = f.list && f.list[0], a = one && one.nearest_power_assets.slice().sort((x, y) => x.distance_km - y.distance_km)[0], town = String(j.location).split(',')[0];
       return `<div class="status${/HIGH|SEVERE/.test(j.risk_level) ? ' lost' : j.risk_level === 'LOW' ? ' ok' : ''}">${esc(j.risk_level)} storm risk, highest around ${esc(town)}</div>`
-        + `<div class="bd">Strongest gust ${esc(Math.round(j.peak_gust_kmh))} km/h${/^estimated/.test(j.detail.peak_gust_basis) ? ' (estimated)' : ''}, ${esc(j.precipitation_mm)} mm of rain${j.detail.thunderstorms_forecast ? ', thunderstorms forecast' : ''}. Checked at ${esc((j.matched.checked || []).length || 1)} of the largest towns.</div>`
+        + `<div class="bd">Strongest gust ${esc(Math.round(j.peak_gust_kmh))} km/h${/^estimated/.test(j.detail.peak_gust_basis) ? ' (estimated)' : ''}, ${esc(j.precipitation_mm)} mm of rain${j.detail.thunderstorms_forecast ? ', thunderstorms forecast' : ''}. Checked at ${esc((j.matched.checked || []).length || 1)} towns spread across the state.</div>`
         + (reg !== 'NSW1' ? '' : !f.checked ? '<div class="bd">The fire list could not be read just now, so fires are unknown.</div>' : f.count ? `<div class="bd">${esc(f.count)} fire${f.count > 1 ? 's' : ''} listed within ${esc(f.radius_km)} km of ${esc(town)}. The closest is ${esc(one.name)}, ${esc(one.status ? one.status.toLowerCase() : 'status not stated')}${a ? `, ${esc(kmf(a.distance_km))} from ${assetf(a)}` : ''}. Close does not mean damaged.</div>` : `<div class="bd">No fire listed within ${esc(f.radius_km)} km of ${esc(town)}.</div>`);
     });
     csAsk('aemo-events?' + new URLSearchParams({ node_or_zone: reg, interval_start: from, window_hours: 24 }), csOut[1], run, 'Reading the market operator\'s notices. This can take up to 40 seconds…', j =>
-      `<div class="status${j.supply_lost === true ? ' lost' : j.supply_lost === false ? ' ok' : ''}">${j.supply_lost === true ? 'AEMO reported lost supply' + (j.load_lost_mw ? ': about ' + esc(j.load_lost_mw) + ' MW' : '') : j.supply_lost === false ? 'No grid-level loss of supply reported' : 'Unknown: AEMO does not say, or its notices could not all be read'}</div><div class="bd">${esc(j.reason)}</div><div class="muted">Local faults in one suburb are not covered.</div>`);
+      `<div class="status${j.supply_lost === true ? ' lost' : j.supply_lost === false ? ' ok' : ''}">${j.supply_lost === true ? 'AEMO reported lost supply' + (j.load_lost_mw ? ': about ' + esc(j.load_lost_mw) + ' MW' : '') : j.supply_lost === false ? 'No grid-level loss of supply reported' : 'Unknown: AEMO does not say, or its notices could not all be read'}</div><div class="bd">${esc(utcw(j.reason))}</div><div class="muted">Local faults in one suburb are not covered.</div>`);
     csAsk('aemo-exposure?' + new URLSearchParams({ node_or_zone: reg, window_hours: 3 }), csOut[2], run, 'Comparing prices with the last two weeks…', j => {
       const p = j.price_aud_per_mwh, t = j.exposure.total_spot_cost_change_aud;
-      return `<div class="status">${audf(Math.abs(t))} ${t >= 0 ? 'more' : 'less'} than normal</div><div class="bd">Average ${audf(p.window_average)}/MWh against a normal ${audf(p.normal_same_times_of_day)}/MWh, from ${esc(String(j.window.start).slice(0, 16).replace('T', ' '))} UTC. That is across all electricity used in the state, at spot prices. It is not anyone's bill.</div>`; });
+      return `<div class="status">${audf(Math.abs(t))} ${t >= 0 ? 'more' : 'less'} than normal</div><div class="bd">Average ${audf(p.window_average)}/MWh against a normal ${audf(p.normal_same_times_of_day)}/MWh, from ${esc(String(j.window.start).slice(0, 16).replace('T', ' '))} UTC. That is across all electricity used in the state, at spot prices. It is not anyone's bill.${p.window_average < 0 ? ' A price below zero means generators were paying to keep supplying power.' : ''}</div>`; });
   }
   document.querySelectorAll('.chip[data-cs]').forEach(b => b.addEventListener('click', () => { const [r, n] = b.dataset.cs.split('|'); runCascade(r, n); }));
+
+  document.getElementById('cseg').addEventListener('click', () => {
+    document.querySelector('#nav [data-go="aemo"]').click();
+    document.querySelector('.chip[data-ev^="SA1|"]').click();
+    document.getElementById('of').scrollIntoView();
+  });
 
   const orr = document.getElementById('or'), ot = document.getElementById('ot'), oh = document.getElementById('oh');
   const oout = document.getElementById('oout'), ogo = document.getElementById('ogo');

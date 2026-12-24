@@ -44,7 +44,8 @@ beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/co
 now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly.
 Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4)
 to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on
-[her Cascade page](https://adversarialeval.vercel.app/cascade). That project is hers; our part is the card. She also checked a fire
+[her Cascade page](https://adversarialeval.vercel.app/cascade). The storm card followed in
+[pull request #7](https://github.com/Ritapossible/AdversarialEval/pull/7), merged by her on 24 Dec. That project is hers; our part is the two cards. She also checked a fire
 reported by the storm miner against the Rural Fire Service's own feed on 23 Dec: "917 ha, under control, it matches." Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events
 for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia:
 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice

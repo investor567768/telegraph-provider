@@ -337,7 +337,7 @@ async function answer(params, now = Date.now()) {
   const nsw = await (nswEarly || nswOf(pt));
   const level = levelOf(top.risk), covered = Math.min(hours, (w.until - from) / HOUR);
 
-  const where = place.kind === 'region' ? `${place.label} (checked at ${ok.length} of its largest towns; the highest is ${pt.name})` : place.label;
+  const where = place.kind === 'region' ? `${place.label} (checked at ${ok.length} towns spread across it; the highest is ${pt.name})` : place.label;
   const says = [...(place.wider && place.note ? [place.note] : []), `Storm risk for ${where} over the next ${hours} h is ${level} (${top.risk} on a 0 to 1 scale): strongest gust about ${Math.round(top.gust)} km/h${/^estimated/.test(top.basis) ? ' (estimated)' : ''}, ${r1(w.rain_mm)} mm of rain${w.thunder ? ', thunderstorms forecast' : ''}.`];
   if (top.alerts && top.alerts.length) says.push(`Official alert in force: ${top.alerts[0].event} (${top.alerts[0].issued_by}).`);
   else if (top.usAsked) says.push(top.alerts ? 'No official US storm alert covers this point in the window.' : 'Official US alerts could not be read just now.');
