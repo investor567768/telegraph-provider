@@ -3,6 +3,10 @@
     {
       "source": "/api/storm-alert",
       "destination": "/api/storm-grid?view=brief"
+    },
+    {
+      "source": "/api/sec-brief",
+      "destination": "/api/sec-filings?view=brief"
     }
   ],
   "functions": {

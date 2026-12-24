@@ -29,11 +29,12 @@ errors:
 
 endpoints:
   - path: /sec-filings
-    external_path: /api/sec-filings
+    external_path: /api/sec-brief
     method: GET
     description: >-
-      Filings a company has made on SEC EDGAR, newest first: form, filing date, the time EDGAR
-      accepted it, the period it covers, accession number and sec.gov link, plus the count.
+      Filings a company has made on SEC EDGAR: a direct answer in plain words first (form, filing
+      date, the time EDGAR accepted it, the period covered and what it says), then the count, the
+      newest five filings, one line each, and their sec.gov links.
       With a form and no period it returns the latest one. A quarter, month or year is matched
       by the period a 10-K, 10-Q, 20-F or 40-F covers, and by filing date for every other form.
       A name that fits two registrants returns HTTP 422 with the options; an unknown company
@@ -88,25 +89,23 @@ semantics:
   signal_mapping:
     confidence_field: confidence
     label_field: verdict
-    reason_field: reason
+    reason_field: answer
   supported_intents:
     - REGULATORY_FILING_MONITOR_GENERAL
 
 output_schema:
   type: object
   properties:
+    answer: { type: string }
     entity: { type: string }
-    cik: { type: string }
-    tickers: { type: array }
+    ticker: { type: string }
     filing_count: { type: number }
     filings: { type: array }
     urls: { type: array }
     form: { type: string }
-    period: { type: object }
-    truncated: { type: boolean }
-    source_url: { type: string }
-    sources: { type: array }
+    period: { type: string }
     verdict: { type: string }
     confidence: { type: number }
-    reason: { type: string }
+    source: { type: string }
+    full_answer: { type: string }
     checked_at: { type: string }

@@ -360,6 +360,35 @@ async function answer(params) {
   };
 }
 
+// The short answer Telegraph reads (/api/sec-brief): plain words first, then the scored fields as single lines.
+// The full answer, with every figure and its XBRL source, stays at /api/sec-filings.
+const SITE = 'https://telegraph-provider.vercel.app';
+const clock = t => `${t.slice(0, 10)} at ${t.slice(11, 16)} UTC`;
+function brief(a, params = {}) {
+  const [f, ...older] = a.filings, name = a.entity, form = a.form, dated = !!a.period;
+  const what = x => /^8-K/.test(x.form) && x.item_meanings?.length ? x.item_meanings.filter(i => i.item !== '9.01' || x.item_meanings.length === 1).map(i => `Item ${i.item}, ${i.meaning}`).join('; ') : '';
+  let text;
+  if (!f) text = `No. SEC EDGAR lists no ${form ? form + ' ' : ''}filing by ${name}${dated ? ` for ${a.period.label}` : ''}.`;
+  else {
+    const latest = !dated || a.period.to >= a.checked_at.slice(0, 10) ? 'latest ' : '';
+    text = `Yes. ${name} filed its ${latest}${f.form} on ${f.filing_date}${f.accepted ? `; SEC EDGAR accepted it on ${clock(f.accepted)}` : ''}.${f.report_date && PERIODIC.includes(f.form) ? ` It covers the period ending ${f.report_date}.` : ''}`;
+    if (what(f)) text += ` It reports: ${what(f)}.`;
+    const fig = figuresText(f.key_figures);
+    if (fig) text += ` ${fig}`;
+    if (a.filing_count > 1) text += ` EDGAR lists ${a.filing_count} ${form ? form + ' filings' : 'major filings'} for ${dated ? a.period.label : 'the last 90 days'}.`;
+  }
+  const note = / The period "[^"]*" could not be read as a date[^.]*\./.exec(a.reason);
+  if (note) text += note[0];
+  const line = x => `${x.filing_date} ${x.form}${what(x) ? `: ${what(x)}` : x.report_date && PERIODIC.includes(x.form) ? ` for the period ending ${x.report_date}` : ''}`;
+  const top = f ? [f, ...older.slice(0, 4)] : [];
+  return {
+    answer: text, entity: name, filing_count: a.filing_count, filings: top.map(line), urls: top.map(x => x.url),
+    ticker: a.tickers[0] || null, form, period: a.period ? a.period.label : null,
+    verdict: a.verdict, confidence: a.confidence, source: 'SEC EDGAR', checked_at: a.checked_at,
+    full_answer: `${SITE}/api/sec-filings?${new URLSearchParams(Object.entries(params).filter(([k]) => ['entity', 'company', 'period', 'form'].includes(k)))}`,
+  };
+}
+
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const params = Object.fromEntries(url.searchParams.entries());
@@ -369,7 +398,7 @@ export default async function handler(req, res) {
     const out = await answer(params);
     console.log('[sec-q] ' + JSON.stringify(params) + ' -> 200 count=' + out.filing_count + ' entity=' + out.entity + ' reason=' + String(out.reason || '').slice(0, 200));
     res.statusCode = 200;
-    res.end(JSON.stringify(out));
+    res.end(JSON.stringify(/sec-brief/.test(url.pathname) || params.view === 'brief' ? brief(out, params) : out));
   } catch (e) {
     const status = e instanceof AnswerError ? e.status : 500;
     console.log('[sec-q] ' + JSON.stringify(params) + ' -> ' + status + ' ' + e.message);
@@ -378,4 +407,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache, pickFact, itemMeanings };
+export { answer, brief, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache, pickFact, itemMeanings };
