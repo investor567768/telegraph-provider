@@ -363,7 +363,12 @@ async function answer(params) {
 // The short answer Telegraph reads (/api/sec-brief): plain words first, then the scored fields as single lines.
 // The full answer, with every figure and its XBRL source, stays at /api/sec-filings.
 const SITE = 'https://telegraph-provider.vercel.app';
-const clock = t => `${t.slice(0, 10)} at ${t.slice(11, 16)} UTC`;
+// EDGAR dates its own acceptance stamps in US Eastern time, so an evening filing can already be the next day in UTC.
+function clock(t) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  const day = `${p.year}-${p.month}-${p.day}`, utc = t.slice(0, 10);
+  return `${day} at ${p.hour}:${p.minute} US Eastern time (${utc === day ? '' : utc + ' '}${t.slice(11, 16)} UTC)`;
+}
 function brief(a, params = {}) {
   const [f, ...older] = a.filings, name = a.entity, form = a.form, dated = !!a.period;
   const what = x => /^8-K/.test(x.form) && x.item_meanings?.length ? x.item_meanings.filter(i => i.item !== '9.01' || x.item_meanings.length === 1).map(i => `Item ${i.item}, ${i.meaning}`).join('; ') : '';
