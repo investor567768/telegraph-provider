@@ -127,7 +127,8 @@ notice stating whether AEMO instructed load shedding and whether bulk electrical
 GET /api/aemo-events?node_or_zone=TAS1&interval_start=2026-12-12T00:00:00Z&window_hours=24
 ```
 
-`node_or_zone` and `interval_start` as above; `window_hours` 0.25 to 168, default 24. AEMO keeps about
+`node_or_zone` and `interval_start` as above; `window_hours` 0.25 to 168, default 24. Several regions can be asked at once
+(`node_or_zone=NSW1,VIC1,SA1`): the reply then has one full answer per region in `regions[]`, from one reading of the notices. AEMO keeps about
 two months of notices on NEMweb; older windows are refused with 404.
 
 Main fields (made for contract and SLA calculators):

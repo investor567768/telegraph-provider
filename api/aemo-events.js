@@ -152,7 +152,7 @@ async function regionShare(region, at, loadMw) {
 
 const PAUSE_MS = 1000, BUDGET_MS = 30000;
 
-async function answer(params) {
+async function answer(params, began = Date.now()) {
   const region = resolveRegion(params.node_or_zone || params.region);
   const start = parseStart(params.interval_start || params.window_start);
   const hours = params.window_hours == null ? 24 : Number(params.window_hours);
@@ -174,7 +174,7 @@ async function answer(params) {
   const wanted = files.filter(f => days.has(f.day));
 
   // Quick first pass, then slower and gentler passes for whatever AEMO dropped, inside a time budget.
-  const began = Date.now(), read = new Map(); let why = null, left = wanted;
+  const read = new Map(); let why = null, left = wanted;
   for (const [atOnce, pause] of [[8, 0], [4, PAUSE_MS], [2, 3 * PAUSE_MS]]) {
     if (!left.length || Date.now() - began > BUDGET_MS) break;
     if (pause) await new Promise(go => setTimeout(go, pause));
@@ -211,7 +211,7 @@ async function answer(params) {
       supply_restored_utc: supplyBack ? iso(supplyBack) : null, equipment_restored_utc: equipmentBack ? iso(equipmentBack) : null,
       cause: all.map(n => causeOf(n.body)).filter(Boolean).pop() || null,
       aemo_says: (lost || stated.find(s => s.quote) || {}).quote || null,
-      notices: all.map(n => ({ notice_id: n.notice_id, title: n.title, url: n.url })),
+      notices: all.map(n => ({ notice_id: n.notice_id, title: n.title, url: n.url, published_utc: n.created_utc ? iso(n.created_utc) : null })),
     };
   }).filter(e => e.event_time_utc && new Date(e.event_time_utc) >= start && new Date(e.event_time_utc) < end)
     .sort((a, b) => a.event_time_utc.localeCompare(b.event_time_utc));
@@ -260,6 +260,23 @@ async function answer(params) {
   };
 }
 
+// Several regions in one question: "NSW1,VIC1,SA1". AEMO's notices cover the whole grid, so they are read once and
+// every region is answered from the same set, inside one time budget.
+async function answerMany(params) {
+  const asked = [...new Set(String(params.node_or_zone || params.region).split(',').map(x => x.trim()).filter(Boolean).map(resolveRegion))];
+  const began = Date.now(), regions = [];
+  for (const region of asked) regions.push(await answer({ ...params, node_or_zone: region }, began));
+  const lost = regions.filter(a => a.supply_lost === true);
+  return {
+    regions, window: regions[0].window,
+    supply_lost: lost.length ? true : regions.some(a => a.supply_lost === null) ? null : false,
+    regions_with_loss: lost.map(a => a.region),
+    notices_checked: regions[0].notices_checked, notices_unread: Math.max(...regions.map(a => a.notices_unread)),
+    site_note: regions[0].site_note, scope: regions[0].scope, attribution: regions[0].attribution,
+    verdict: 'found', confidence: Math.min(...regions.map(a => a.confidence)), reason: regions.map(a => a.reason).join(' '), checked_at: iso(new Date()),
+  };
+}
+
 export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
@@ -268,7 +285,8 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
   try {
-    const a = await answer(params);
+    const many = String(params.node_or_zone || params.region || '').includes(',');
+    const a = many ? await answerMany(params) : await answer(params);
     // only complete answers are kept at the edge, so a bad moment is never repeated to the next caller
     // A window that ended over a week ago does not change (follow-ups come within days), so keep it a day.
     const settled = Date.now() - new Date(a.window.end) > 7 * 86400000;
@@ -281,4 +299,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, parseNotice, supplyStatement, groupEvents, eventTime, inRegion };
+export { answer, answerMany, parseNotice, supplyStatement, groupEvents, eventTime, inRegion };

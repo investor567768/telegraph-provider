@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, parseNotice, supplyStatement } from '../api/aemo-events.js';
+import handler, { answer, answerMany, parseNotice, supplyStatement } from '../api/aemo-events.js';
 import { cache } from '../api/aemo-price.js';
 
 const notice = (id, created, type, title, reason) => `-------------------------------------------------------------------
@@ -136,4 +136,18 @@ test('notices AEMO drops in a burst are read on the gentler passes', async () =>
   };
   const a = await answer({ node_or_zone: 'SA1', interval_start: '2026-12-12T08:00:00Z', window_hours: '4' });
   assert.equal(a.notices_unread, 0); assert.equal(a.supply_lost, true); assert.equal(a.unread_reason, null);
+});
+
+test('several regions in one question: each answered as if asked alone, notices downloaded once', async () => {
+  mock(); const real = globalThis.fetch; let downloads = 0; globalThis.fetch = u => { if (/\.R\d+$/.test(String(u))) downloads++; return real(u); };
+  const window = { interval_start: '2026-12-11T14:00:00Z', window_hours: '24' };
+  const many = await answerMany({ node_or_zone: 'TAS1, SA1, Tasmania', ...window });
+  assert.deepEqual(many.regions.map(a => a.region), ['TAS1', 'SA1']); assert.equal(many.supply_lost, true); assert.deepEqual(many.regions_with_loss, ['SA1']);
+  assert.equal(downloads, new Set(Object.keys(FILES)).size);
+  const alone = await answer({ node_or_zone: 'SA1', ...window }), same = ({ checked_at, ...x }) => x;
+  assert.deepEqual(same(many.regions[1]), same(alone));
+  assert.match(many.regions[1].events[0].notices[0].published_utc, /^2026-12-12T09:20:00Z$/);
+  let body; const res = { setHeader() {}, end: b => { body = JSON.parse(b); } };
+  await handler({ url: '/api/aemo-events?node_or_zone=TAS1,SA1&interval_start=2026-12-11T14:00:00Z' }, res); assert.equal(body.regions.length, 2);
+  await handler({ url: '/api/aemo-events?node_or_zone=SA1,WA&interval_start=2026-12-11T14:00:00Z' }, res); assert.ok(res.statusCode >= 400 && body.error);
 });
