@@ -1,0 +1,342 @@
+[
+ {
+  "node_or_zone": "SA1",
+  "region": "SA1",
+  "state": "SA",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-13T02:00:00Z",
+   "hours": 36
+  },
+  "supply_lost": true,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 28,
+  "cause": "AEMO says the cause has been identified but does not name it.",
+  "load_lost_pct_of_region": 4.68,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+  "events": [
+   {
+    "notice_id": 146290,
+    "title": "Non-credible contingency event - SA region - 12/11/2026",
+    "type": "POWER SYSTEM EVENTS",
+    "event_time_utc": "2026-11-12T04:22:00Z",
+    "supply_lost": true,
+    "load_mw": 28,
+    "outage_hours": null,
+    "supply_restored_utc": null,
+    "equipment_restored_utc": "2026-11-12T06:28:00Z",
+    "cause": "AEMO says the cause has been identified but does not name it.",
+    "aemo_says": "AEMO has been advised disconnection of 28MW bulk electrical load.",
+    "notices": [
+     {
+      "notice_id": 146290,
+      "title": "Non-credible contingency event - SA region - 12/11/2026",
+      "url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+      "published_utc": "2026-11-12T05:48:50Z"
+     },
+     {
+      "notice_id": 146292,
+      "title": "Update - Non-credible contingency event - SA region - 12/11/2026",
+      "url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146292",
+      "published_utc": "2026-11-12T06:46:23Z"
+     }
+    ],
+    "region_share": {
+     "region_demand_mw": 571,
+     "load_lost_pct_of_region": 4.68,
+     "basis": "Lost load against regional demand in the 5-minute interval ending 2026-11-12T04:25:00Z (AEMO PUBLIC_PRICES, TOTALDEMAND, plus the lost load).",
+     "source_url": "https://nemweb.com.au/Reports/Current/Public_Prices/PUBLIC_PRICES_202611120000_20261113040507.zip"
+    }
+   }
+  ],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers.",
+   "When supply came back: not stated in the AEMO notices for this window."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": [
+    "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+    "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146292"
+   ]
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO reported loss of supply in South Australia (SA1) at 2026-11-12T04:22:00Z, about 28 MW of load: \"AEMO has been advised disconnection of 28MW bulk electrical load.\" AEMO notices in the window do not state when supply was restored, so outage_hours is null.",
+  "checked_at": "2026-12-24T17:15:00.560Z"
+ },
+ {
+  "node_or_zone": "SA1",
+  "region": "SA1",
+  "state": "SA",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-12T14:00:00Z",
+   "hours": 24
+  },
+  "supply_lost": true,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 28,
+  "cause": "AEMO says the cause has been identified but does not name it.",
+  "load_lost_pct_of_region": 4.68,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+  "events": [
+   {
+    "notice_id": 146290,
+    "title": "Non-credible contingency event - SA region - 12/11/2026",
+    "type": "POWER SYSTEM EVENTS",
+    "event_time_utc": "2026-11-12T04:22:00Z",
+    "supply_lost": true,
+    "load_mw": 28,
+    "outage_hours": null,
+    "supply_restored_utc": null,
+    "equipment_restored_utc": "2026-11-12T06:28:00Z",
+    "cause": "AEMO says the cause has been identified but does not name it.",
+    "aemo_says": "AEMO has been advised disconnection of 28MW bulk electrical load.",
+    "notices": [
+     {
+      "notice_id": 146290,
+      "title": "Non-credible contingency event - SA region - 12/11/2026",
+      "url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+      "published_utc": "2026-11-12T05:48:50Z"
+     },
+     {
+      "notice_id": 146292,
+      "title": "Update - Non-credible contingency event - SA region - 12/11/2026",
+      "url": "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146292",
+      "published_utc": "2026-11-12T06:46:23Z"
+     }
+    ],
+    "region_share": {
+     "region_demand_mw": 571,
+     "load_lost_pct_of_region": 4.68,
+     "basis": "Lost load against regional demand in the 5-minute interval ending 2026-11-12T04:25:00Z (AEMO PUBLIC_PRICES, TOTALDEMAND, plus the lost load).",
+     "source_url": "https://nemweb.com.au/Reports/Current/Public_Prices/PUBLIC_PRICES_202611120000_20261113040507.zip"
+    }
+   }
+  ],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers.",
+   "When supply came back: not stated in the AEMO notices for this window."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": [
+    "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146290",
+    "https://nemweb.com.au/Reports/CURRENT/Market_Notice/NEMITWEB1_MKTNOTICE_20261112.R146292"
+   ]
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO reported loss of supply in South Australia (SA1) at 2026-11-12T04:22:00Z, about 28 MW of load: \"AEMO has been advised disconnection of 28MW bulk electrical load.\" AEMO notices in the window do not state when supply was restored, so outage_hours is null.",
+  "checked_at": "2026-12-24T17:15:01.790Z"
+ },
+ {
+  "node_or_zone": "NSW1",
+  "region": "NSW1",
+  "state": "NSW",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-12T14:00:00Z",
+   "hours": 24
+  },
+  "supply_lost": false,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 0,
+  "cause": null,
+  "load_lost_pct_of_region": null,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+  "events": [],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": []
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO published no grid emergency notice for New South Wales (NSW1) between 2026-11-11T14:00:00Z and 2026-11-12T14:00:00Z (104 notices checked). No grid-level loss of supply was reported.",
+  "checked_at": "2026-12-24T17:15:01.795Z"
+ },
+ {
+  "node_or_zone": "VIC1",
+  "region": "VIC1",
+  "state": "VIC",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-12T14:00:00Z",
+   "hours": 24
+  },
+  "supply_lost": false,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 0,
+  "cause": null,
+  "load_lost_pct_of_region": null,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+  "events": [],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": []
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO published no grid emergency notice for Victoria (VIC1) between 2026-11-11T14:00:00Z and 2026-11-12T14:00:00Z (104 notices checked). No grid-level loss of supply was reported.",
+  "checked_at": "2026-12-24T17:15:01.799Z"
+ },
+ {
+  "node_or_zone": "QLD1",
+  "region": "QLD1",
+  "state": "QLD",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-12T14:00:00Z",
+   "hours": 24
+  },
+  "supply_lost": false,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 0,
+  "cause": null,
+  "load_lost_pct_of_region": null,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+  "events": [],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": []
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO published no grid emergency notice for Queensland (QLD1) between 2026-11-11T14:00:00Z and 2026-11-12T14:00:00Z (104 notices checked). No grid-level loss of supply was reported.",
+  "checked_at": "2026-12-24T17:15:01.803Z"
+ },
+ {
+  "node_or_zone": "TAS1",
+  "region": "TAS1",
+  "state": "TAS",
+  "start_utc": "2026-11-11T14:00:00Z",
+  "window": {
+   "start": "2026-11-11T14:00:00Z",
+   "end": "2026-11-12T14:00:00Z",
+   "hours": 24
+  },
+  "supply_lost": false,
+  "outage_hours": null,
+  "lasts_hours": null,
+  "load_lost_mw": 0,
+  "cause": null,
+  "load_lost_pct_of_region": null,
+  "site_affected": null,
+  "site_note": "These are region-wide figures. AEMO notices do not say which sites lost power, so a load shedding event in a region does not mean a given site or data centre went dark: treat it as \"if this site was affected\".",
+  "source_url": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+  "events": [],
+  "scope": "Grid-level events reported by AEMO (load shedding, disconnection of bulk electrical load). Local blackouts from faults on the distribution network are published by the distributors, not AEMO, and are not covered: supply_lost=false means AEMO reported no grid-level loss of supply, not that no customer anywhere lost power.",
+  "unknowns": [
+   "Local distribution outages (one suburb, one feeder) are not in AEMO notices.",
+   "How many customers lost power: AEMO reports megawatts, not customer numbers."
+  ],
+  "notices_checked": 104,
+  "notices_unread": 0,
+  "unread_reason": null,
+  "notice_days": [
+   "20261111",
+   "20261112",
+   "20261113",
+   "20261114"
+  ],
+  "sources": {
+   "market_notices": "https://nemweb.com.au/Reports/Current/Market_Notice/",
+   "notices": []
+  },
+  "attribution": "Source: Australian Energy Market Operator (AEMO), market notices, NEMweb.",
+  "verdict": "found",
+  "confidence": 1,
+  "reason": "AEMO published no grid emergency notice for Tasmania (TAS1) between 2026-11-11T14:00:00Z and 2026-11-12T14:00:00Z (104 notices checked). No grid-level loss of supply was reported.",
+  "checked_at": "2026-12-24T17:15:01.807Z"
+ }
+]

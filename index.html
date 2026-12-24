@@ -708,7 +708,7 @@
       : `<div class="status">Grid event reported; AEMO does not say whether supply was lost</div>`;
     const dur = j.supply_lost === true ? `<div class="bd">${j.outage_hours != null ? 'Outage length from AEMO\'s restoration notice: ' + esc(j.outage_hours) + ' h' : 'AEMO has not stated when supply came back, so no outage length is given.'}</div>` : '';
     const evs = (j.events || []).map(e => `<li><b>${esc(String(e.event_time_utc).slice(0, 16).replace('T', ' '))} UTC</b> · ${esc(e.title)}${e.aemo_says ? ` · <i>“${esc(e.aemo_says)}”</i>` : ''}${e.cause ? ` · ${esc(e.cause)}` : ''} · ${e.notices.map(n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">notice ${esc(n.notice_id)}</a>`).join(', ')}</li>`).join('');
-    oout.innerHTML = head + dur + `<div class="bd">${esc(j.reason)}</div>`
+    oout.innerHTML = head + dur + `<div class="bd">${esc(j.reason)}</div>` + (j.saved_note ? `<div class="muted">${esc(j.saved_note)}</div>` : '')
       + (evs ? `<ul>${evs}</ul>` : '')
       + `<div class="muted" style="margin-top:8px">${esc(j.notices_checked)} AEMO notices checked · ${esc(j.site_note)}</div>`
       + `<div class="muted">${esc(j.attribution)}</div>` + rawj(j);

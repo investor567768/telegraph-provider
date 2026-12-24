@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolveRegion, AnswerError, get, REGION_NAMES } from './aemo-price.js';
 import { dayPrices, dailyListing, nemStamp, tradingDay } from './aemo-exposure.js';
 
@@ -150,6 +151,15 @@ async function regionShare(region, at, loadMw) {
   } catch (e) { return null; }
 }
 
+// AEMO deletes its notices after about two months. Answers worth keeping are saved word for word in
+// lib/aemo-saved.json by tools/save-aemo-answers.mjs, and are used only for exactly the same region and window.
+let savedList;
+function savedAnswer(region, start, hours) {
+  if (!savedList) { try { savedList = JSON.parse(readFileSync(new URL('../lib/aemo-saved.json', import.meta.url), 'utf8')); } catch (e) { savedList = []; } }
+  const hit = savedList.find(a => a.region === region && a.window.start === iso(start) && a.window.hours === hours);
+  return hit ? { ...hit, saved_copy: true, saved_note: `Saved copy of the answer read from AEMO's own notices on ${hit.checked_at.slice(0, 10)}. AEMO removes notices after about two months, so the notice links can stop opening; the wording quoted here is AEMO's.` } : null;
+}
+
 const PAUSE_MS = 1000, BUDGET_MS = 30000;
 
 async function answer(params, began = Date.now()) {
@@ -159,6 +169,8 @@ async function answer(params, began = Date.now()) {
   if (!(hours >= 0.25 && hours <= 168)) throw new AnswerError(400, 'window_hours must be between 0.25 and 168.');
   const end = new Date(start.getTime() + hours * 3600000);
   if (start > new Date()) throw new AnswerError(400, 'interval_start is in the future.');
+  const kept = savedAnswer(region, start, hours);
+  if (kept) return kept;
 
   const listing = await get(BASE, 2 * 60000);
   if (!listing) throw new AnswerError(502, 'AEMO market notice list is not available.');

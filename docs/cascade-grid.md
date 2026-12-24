@@ -141,6 +141,7 @@ Main fields (made for contract and SLA calculators):
 | `load_lost_pct_of_region` | That load as a share of the region's demand in the same 5-minute interval (AEMO TOTALDEMAND); `null` for the current market day |
 | `site_affected` | Always `null`: AEMO does not say which sites lost power. Show region-wide losses as "if this site was affected" |
 | `region`, `start_utc`, `cause`, `source_url` | As named; `source_url` is the AEMO notice itself |
+| `saved_copy`, `saved_note` | Present only on the kept example of 12 Nov 2026: a saved copy of the live answer, because AEMO removes notices after about two months |
 | `events[]` | Each grid event with its notices, AEMO's own sentence about supply (`aemo_says`), event time, line or unit restoration time |
 
 Scope: grid-level events only. Local blackouts from distribution faults (one suburb, one feeder) are

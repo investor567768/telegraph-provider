@@ -9,6 +9,10 @@
     "api/aemo-exposure.js": {
       "maxDuration": 60
     },
+    "api/aemo-events.js": {
+      "maxDuration": 60,
+      "includeFiles": "lib/aemo-saved.json"
+    },
     "api/storm-grid.js": {
       "maxDuration": 30,
       "includeFiles": "lib/**"
