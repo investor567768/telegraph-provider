@@ -1,5 +1,6 @@
 import { inflateRawSync } from 'node:zlib';
 import { answer as usAnswer, resolveLocation as usLocation } from './grid-price.js';
+import { moreLocation, moreAnswer, marketOf, cleanTime } from '../lib/more-grids.js';
 
 // Australian electricity price miner for Telegraph: GRID_POWER_PRICE_GENERAL
 // Answers the National Electricity Market (NEM) 5-minute spot price for one region, read from
@@ -170,24 +171,28 @@ async function openSingle(url) {
 }
 
 // --- AUD -> USD (European Central Bank reference rates) -------------------------------------------
-async function audToUsd(dateUtc) {
+async function toUsd(cur, dateUtc) {
   const end = dateUtc.toISOString().slice(0, 10);
-  let rates = cache.get('ecb#parsed');
+  let rates = cache.get('ecb#' + cur);
   if (!rates || Date.now() - rates.at > 6 * 3600000) {
     const zip = await get(ECB_HIST, 6 * 3600000, true);
     if (!zip) throw new AnswerError(502, 'The European Central Bank rate file could not be found.');
     const lines = zipEntries(zip)[0].read().toString('utf8').trim().split(/\r?\n/);
     const head = parseCsvLine(lines[0]).map(h => h.trim());
-    const iU = head.indexOf('USD'), iA = head.indexOf('AUD');
-    if (iU < 0 || iA < 0) throw new AnswerError(502, 'European Central Bank rate file layout changed.');
-    const rows = lines.slice(1).map(l => parseCsvLine(l)).map(c => ({ day: c[0].trim(), usd: +c[iU], aud: +c[iA] }))
-      .filter(r => r.usd > 0 && r.aud > 0).sort((x, y) => (x.day < y.day ? -1 : 1));
-    rates = { at: Date.now(), body: rows }; cache.set('ecb#parsed', rates);
+    const iU = head.indexOf('USD'), iC = head.indexOf(cur);
+    if (iU < 0 || iC < 0) throw new AnswerError(502, 'European Central Bank rate file layout changed.');
+    const rows = lines.slice(1).map(l => parseCsvLine(l)).map(c => ({ day: c[0].trim(), usd: +c[iU], other: +c[iC] }))
+      .filter(r => r.usd > 0 && r.other > 0).sort((x, y) => (x.day < y.day ? -1 : 1));
+    rates = { at: Date.now(), body: rows }; cache.set('ecb#' + cur, rates);
   }
   const r = rates.body.filter(x => x.day <= end).pop();
-  if (!r) throw new AnswerError(502, 'No European Central Bank AUD and USD rates were found for that date.');
-  return { usd_per_aud: r.usd / r.aud, rate_date: r.day, source_url: ECB_HIST,
-    method: `ECB reference rates on ${r.day}: USD per EUR ${r.usd} divided by AUD per EUR ${r.aud}` };
+  if (!r) throw new AnswerError(502, `No European Central Bank ${cur} and USD rates were found for that date.`);
+  return { rate: r.usd / r.other, rate_date: r.day, source_url: ECB_HIST,
+    method: `ECB reference rates on ${r.day}: USD per EUR ${r.usd} divided by ${cur} per EUR ${r.other}` };
+}
+async function audToUsd(dateUtc) {
+  const { rate, ...rest } = await toUsd('AUD', dateUtc);
+  return { usd_per_aud: rate, ...rest };
 }
 
 // The Intent is about power grids anywhere, so a question that names a US grid is answered from that operator's own
@@ -200,7 +205,7 @@ function isUsQuestion(raw) {
   catch (e) {
     if (!/^Could not match/.test(e.message)) throw e;
     try { usLocation(raw); return true; }
-    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} US grids answered here: CAISO, NYISO and MISO.`) : new AnswerError(u.status || 404, u.message); }
+    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} Other grids answered here: CAISO (California), NYISO (New York), MISO (US Midwest), ERCOT (Texas) and Great Britain.`) : new AnswerError(u.status || 404, u.message); }
   }
 }
 async function fromUsGrid(params) {
@@ -210,9 +215,34 @@ async function fromUsGrid(params) {
   } catch (e) { throw e.status ? new AnswerError(e.status, e.message) : e; }
 }
 
-async function answer(params) {
-  if (isUsQuestion(params.node_or_zone || params.query)) return fromUsGrid(params);
-  const region = resolveRegion(params.node_or_zone || params.query);
+// Works out which grid the question is about, then answers from that operator's own data.
+async function answer(input) {
+  const place = [input.node_or_zone, input.region, input.zone, input.node, input.location, input.query].find(v => v && String(v).trim());
+  const params = { ...input, node_or_zone: place, interval_start: cleanTime(input.interval_start) };
+  const loc = moreLocation(place), market = marketOf(input, place);
+  try {
+    let a;
+    if (loc && ['ELEXON', 'ERCOT'].includes(loc.operator)) a = await moreAnswer(loc, parseRequestedTime(params.interval_start), market, toUsd);
+    else {
+      if (loc) params.node_or_zone = loc.name;
+      if (market) params.market = market;
+      if (loc && loc.operator === 'AEMO' ? false : isUsQuestion(params.node_or_zone)) {
+        const us = usLocation(params.node_or_zone);
+        a = us.operator === 'CAISO' && market === 'real_time' || us.operator === 'MISO' && market === 'day_ahead'
+          ? await moreAnswer(us, parseRequestedTime(params.interval_start), market, toUsd) : await fromUsGrid(params);
+        if (us.defaulted && !/No CAISO location/.test(a.reason)) a.reason += ' No CAISO location was named, so the NP15 trading hub (TH_NP15_GEN-APND) was used.';
+      } else a = await aemoAnswer(params);
+    }
+    return loc && loc.note ? { ...a, confidence: Math.min(a.confidence, 0.8), reason: `${a.reason} ${loc.note}` } : a;
+  } catch (e) { 
+    // the US code and the new grids have their own error classes; give every one of them this handler's status
+    if (e.status) throw new AnswerError(e.status, e.message.replace('This miner answers CAISO, NYISO and MISO.', 'This miner answers Australia (NEM), CAISO, NYISO, MISO, ERCOT and Great Britain.'));
+    throw e;
+  }
+}
+
+async function aemoAnswer(params) {
+  const region = resolveRegion(params.node_or_zone);
   if (params.market && /DAY/i.test(params.market))
     throw new AnswerError(404, 'The NEM has no day-ahead market. Every price here is the 5-minute real-time dispatch price.');
   const when = parseRequestedTime(params.interval_start);
@@ -272,4 +302,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, isUsQuestion, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };
+export { answer, toUsd, isUsQuestion, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };

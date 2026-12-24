@@ -120,10 +120,10 @@ test('Australian names stay Australian, US names go to the US file, the rest is 
   const { isUsQuestion } = await import('../api/aemo-price.js');
   for (const n of ['NSW1', 'Victoria', 'AEMO South Australia', 'VIC1', 'Tasmania', 'Sydney', 'QLD', 'aemo_nsw1', 'New South Wales']) assert.equal(isUsQuestion(n), false, n);
   for (const n of ['CAISO', 'TH_SP15_GEN-APND', 'DLAP_PGAE-APND', 'N.Y.C.', 'NYISO zone J', 'MISO INDIANA.HUB', 'INDIANA.HUB', 'New York West', 'NP15']) assert.equal(isUsQuestion(n), true, n);
-  for (const [n, why] of [['HB_WEST', /ERCOT/], ['Perth', /WEM/], ['Darwin', /not part of the NEM/], ['Atlantis', /Could not match.*CAISO, NYISO and MISO/]])
+  for (const [n, why] of [['HB_WEST', /ERCOT/], ['Perth', /WEM/], ['Darwin', /not part of the NEM/], ['Atlantis', /Could not match.*Great Britain/]])
     assert.throws(() => isUsQuestion(n), e => e.status === 404 && why.test(e.message), n);
   const { default: handler } = await import('../api/aemo-price.js');
-  for (const n of ['ERCOT Houston', 'PJM', 'HB_WEST', 'Atlantis']) {
+  for (const n of ['PJM', 'SPP', 'ISO-NE', 'Atlantis']) {
     const res = { setHeader() {}, end(b) { this.body = JSON.parse(b); } };
     await handler({ url: '/x?node_or_zone=' + encodeURIComponent(n) }, res);
     assert.equal(res.statusCode, 404, n); assert.equal(res.body.verdict, 'not_found');

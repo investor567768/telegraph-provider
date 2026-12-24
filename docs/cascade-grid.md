@@ -6,7 +6,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 
 | Endpoint | What it answers | Telegraph |
 |---|---|---|
-| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (first check not passed 23 Dec; works directly) |
+| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (first check not passed 23 Dec; widened on 24 Dec to plain grid names, California real-time and Great Britain) |
 | `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
 | `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (first check not passed 23 Dec, fixed and re-submitted 24 Dec) |

@@ -3,15 +3,17 @@ kind: miner
 id: 7319209
 slug: chrysolite-aemo-nem-price
 protocol: generic
-name: Australian Electricity Prices (AEMO NEM)
+name: Electricity Prices, Australia first (AEMO, CAISO, NYISO, MISO, Great Britain)
 description: >-
-  The official 5-minute wholesale electricity price for any region of Australia's National
-  Electricity Market (New South Wales, Queensland, Victoria, South Australia, Tasmania), read
-  from AEMO's own public dispatch files on NEMWeb, for the latest interval or any interval in
-  about the last 12 months. Answers in USD per MWh as the Intent asks, with the original AUD
-  price, the European Central Bank rate used, AEMO's FIRM / not-firm status, the exact interval
-  in UTC and the source file. Western Australia and the Northern Territory are outside the NEM
-  and are refused with a reason, never guessed. Data: Australian Energy Market Operator (AEMO).
+  Wholesale electricity prices in USD per MWh, read directly from each market operator's own
+  public data, never estimated. Australia: the official 5-minute price for any region of the
+  National Electricity Market (New South Wales, Queensland, Victoria, South Australia, Tasmania)
+  from AEMO, for the latest interval or any interval in about the last 12 months. California
+  (CAISO): day-ahead hourly and real-time 5-minute. New York (NYISO): real-time and day-ahead.
+  US Midwest (MISO): real-time 5-minute. Great Britain: half-hourly Market Index Price from
+  Elexon. Prices in other currencies are converted at the European Central Bank rate for the day,
+  and the original price is shown. Every answer names the operator, the exact interval in UTC and
+  the source. A location or market that cannot be read is refused with a reason, never guessed.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 5
@@ -31,11 +33,12 @@ endpoints:
     external_path: /api/aemo-price
     method: GET
     description: >-
-      AEMO NEM 5-minute dispatch price (regional reference price) for one region and one
-      interval, converted to USD per MWh at the ECB reference rate for that date. Returns the
-      interval containing interval_start, or the latest one when it is omitted. Intervals older
-      than about 12 months, future intervals and day-ahead questions (the NEM has no day-ahead
-      market) return HTTP 404 with a reason.
+      Wholesale electricity price (USD per MWh) for one grid location and one settlement
+      interval. Returns the interval containing interval_start, or the latest one when it is
+      omitted. If only the grid is named, one well-known location is used and the answer says
+      which: CAISO means the NP15 hub, NYISO means New York City, MISO means the Indiana hub,
+      AEMO or Australia means New South Wales. The Australian market and Great Britain have no
+      day-ahead price here.
     intents: [GRID_POWER_PRICE_GENERAL]
     params:
       query:
@@ -44,17 +47,25 @@ endpoints:
             type: string
             intents: ["*"]
             description: >-
-              The NEM region by AEMO id or common name: NSW1 (New South Wales, Sydney),
-              QLD1 (Queensland, Brisbane), VIC1 (Victoria, Melbourne), SA1 (South Australia,
-              Adelaide), TAS1 (Tasmania, Hobart). "AEMO Victoria" also works.
+              The grid location, as the operator names it or by a common name.
+              Australia: NSW1, QLD1, VIC1, SA1, TAS1, or the state or its capital city.
+              CAISO: "CAISO", NP15, SP15, ZP26, or any node by its exact OASIS name, for example
+              DLAP_PGAE-APND. NYISO: a zone by name or letter, for example N.Y.C. or zone J.
+              MISO: a hub such as INDIANA.HUB, or an exact node name. Great Britain: "GB" or "UK".
         optional:
           - name: interval_start
             type: string
             intents: ["*"]
             description: >-
-              Start of the 5-minute interval, ISO 8601 / RFC 3339 in UTC, for example
+              Start of the settlement interval, ISO 8601 / RFC 3339 in UTC, for example
               2026-12-22T11:25:00Z. Any time inside an interval selects that interval.
               Omit it for the latest interval.
+          - name: market
+            type: string
+            intents: ["*"]
+            description: >-
+              Which market's price, one of two values: real_time or day_ahead. Omit it unless
+              the question says. Defaults to day_ahead for CAISO and real_time elsewhere.
 
 intent_mapping:
   GRID_POWER_PRICE_GENERAL:
@@ -63,8 +74,9 @@ intent_mapping:
       node_or_zone:
         from: node_or_zone
         how: >-
-          The Australian region as the question names it, for example NSW1, Victoria,
-          South Australia or Sydney.
+          The grid location as the question names it, for example CAISO, NP15, SP15,
+          N.Y.C., NYISO zone J, MISO INDIANA.HUB, ERCOT HB_NORTH, NSW1, Victoria or GB.
+          If the question names only a grid operator, write the operator, for example CAISO.
       interval_start:
         from: interval_start
         time_format: rfc3339
@@ -89,10 +101,13 @@ input_schema:
   properties:
     node_or_zone:
       type: string
-      description: NEM region by AEMO id or common name, for example NSW1, VIC1, Victoria or South Australia.
+      description: Grid location as the question names it, for example CAISO, NP15, N.Y.C., INDIANA.HUB, NSW1, Victoria or GB.
     interval_start:
       type: string
-      description: Optional start of the 5-minute interval, ISO 8601 in UTC, for example 2026-12-22T11:25:00Z. Omit for the latest interval.
+      description: Optional start of the interval, ISO 8601 in UTC, for example 2026-12-22T11:25:00Z. Omit for the latest interval.
+    market:
+      type: string
+      description: Optional. real_time or day_ahead. Omit it unless the question says.
 
 output_schema:
   type: object
@@ -103,7 +118,13 @@ output_schema:
     interval_start: { type: string }
     interval_end: { type: string }
     currency: { type: string }
+    marginal_cost_losses_usd_per_mwh: { type: number }
+    marginal_cost_congestion_usd_per_mwh: { type: number }
+    marginal_cost_energy_usd_per_mwh: { type: number }
+    marginal_cost_ghg_usd_per_mwh: { type: number }
     price_aud_per_mwh: { type: number }
+    price_gbp_per_mwh: { type: number }
+    usd_per_gbp: { type: number }
     usd_per_aud: { type: number }
     fx_rate_date: { type: string }
     fx_method: { type: string }
