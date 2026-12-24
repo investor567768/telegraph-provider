@@ -201,9 +201,9 @@ test('short answer: plain words first, then the scored fields as single lines, s
   const q = { entity: 'Tesla', period: 'latest 10-Q' }, b = brief(await answer(q), q);
   assert.equal(Object.keys(b)[0], 'answer');
   assert.match(b.answer, /^Yes\. Tesla, Inc\. filed its latest 10-Q on 2026-10-23; SEC EDGAR accepted it on 2026-10-23 at 12:12 US Eastern time \(16:12 UTC\)\. It covers the period ending 2026-09-30\. It reports revenue 28\.00 billion USD.*gross margin 17\.9%/);
-  assert.deepEqual(b.filings, ['2026-10-23 10-Q for the period ending 2026-09-30']);
+  assert.equal(b.filings.length, 1); assert.match(b.filings[0], /^2026-10-23 10-Q for the period ending 2026-09-30, accepted by SEC EDGAR on 2026-10-23 at 12:12 US Eastern time \(16:12 UTC\)\. It reports revenue 28\.00 billion USD.*gross margin 17\.9%/);
   assert.equal(b.filing_count, 1); assert.equal(b.urls.length, 1); assert.match(b.full_answer, /sec-filings\?entity=Tesla&period=latest\+10-Q$/);
-  assert.ok(JSON.stringify(b).length < 1500);
+  assert.ok(JSON.stringify(b).length < 1800);
 });
 test('short answer: a year lists at most five filings; an older period is not called the latest; nothing filed is a plain no', async () => {
   const y = brief(await answer({ entity: 'Tesla', period: '2026' }), {});
@@ -223,4 +223,12 @@ test('short answer: an evening filing keeps the SEC\'s own date, with the UTC da
   const a = { entity: 'Tesla, Inc.', form: '10-Q', period: null, tickers: ['TSLA'], filing_count: 1, reason: 'Yes.', checked_at: '2026-12-24T17:22:37Z',
     filings: [{ form: '10-Q', filing_date: '2026-10-22', accepted: '2026-10-22T00:12:00Z', report_date: '2026-09-30', url: 'https://www.sec.gov/x' }] };
   assert.match(brief(a).answer, /filed its latest 10-Q on 2026-10-22; SEC EDGAR accepted it on 2026-10-21 at 20:12 US Eastern time \(2026-10-22 00:12 UTC\)\./);
+});
+test('short answer: every field has the type the registration file promises', async () => {
+  for (const q of [{ entity: 'Tesla' }, { entity: 'Tesla', period: '10-K 2025' }, { entity: 'Apple', period: 'latest 10-K' }]) {
+    const b = brief(await answer(q), q);
+    for (const k of ['answer', 'entity', 'ticker', 'form', 'period', 'verdict', 'source', 'full_answer', 'checked_at']) assert.equal(typeof b[k], 'string', k);
+    for (const k of ['filings', 'urls']) assert.ok(Array.isArray(b[k]), k);
+    for (const k of ['filing_count', 'confidence']) assert.equal(typeof b[k], 'number', k);
+  }
 });

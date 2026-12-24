@@ -386,9 +386,11 @@ function brief(a, params = {}) {
   if (note) text += note[0];
   const line = x => `${x.filing_date} ${x.form}${what(x) ? `: ${what(x)}` : x.report_date && PERIODIC.includes(x.form) ? ` for the period ending ${x.report_date}` : ''}`;
   const top = f ? [f, ...older.slice(0, 4)] : [];
+  // The newest line repeats the key facts, in case a reader is given only the scored fields and not the sentence above.
+  const lead = f ? `${line(f)}${f.accepted ? `, accepted by SEC EDGAR on ${clock(f.accepted)}` : ''}${/^It reports /.test(figuresText(f.key_figures)) ? `. ${figuresText(f.key_figures)}` : ''}` : null;
   return {
-    answer: text, entity: name, filing_count: a.filing_count, filings: top.map(line), urls: top.map(x => x.url),
-    ticker: a.tickers[0] || null, form, period: a.period ? a.period.label : null,
+    answer: text, entity: name, filing_count: a.filing_count, filings: top.map((x, i) => (i ? line(x) : lead)), urls: top.map(x => x.url),
+    ticker: a.tickers[0] || 'none listed', form: form || 'all major forms', period: a.period ? a.period.label : 'latest',
     verdict: a.verdict, confidence: a.confidence, source: 'SEC EDGAR', checked_at: a.checked_at,
     full_answer: `${SITE}/api/sec-filings?${new URLSearchParams(Object.entries(params).filter(([k]) => ['entity', 'company', 'period', 'form'].includes(k)))}`,
   };

@@ -93,6 +93,20 @@ semantics:
   supported_intents:
     - REGULATORY_FILING_MONITOR_GENERAL
 
+input_schema:
+  type: object
+  required: [entity]
+  properties:
+    entity:
+      type: string
+      description: A company name, stock ticker or SEC CIK number. For example "Tesla", "TSLA" or "CIK 1318605".
+    period:
+      type: string
+      description: Optional form and time. For example "latest 10-Q", "10-K 2025" or "8-K last 30 days". Default is the latest major filings.
+    form:
+      type: string
+      description: Optional SEC form code, for example 10-K, 10-Q or 8-K.
+
 output_schema:
   type: object
   properties:
