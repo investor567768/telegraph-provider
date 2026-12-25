@@ -40,6 +40,9 @@ stops at $0.05 for one ask and $0.50 for a day, and saves every request and repl
 **The failure we kept.** We asked for the same NYISO price with `telegraph_ask`, so that Telegraph would choose the miner. No price came back and nothing was charged.
 The full reply is in the [request log](request-log-2026-12-25.json).
 
+**A second failure, 25 December 2026, about 16:08 UTC.** The first live run of this tool answered HOLD and paid nothing: both miners came back as "miner not found",
+although both were active and online a minute later. We had asked for them by name. The tool now asks by registration id, which needs no lookup.
+
 ## Limits
 
 - 17.5 J/TH is our example. Use your own machines' figure.

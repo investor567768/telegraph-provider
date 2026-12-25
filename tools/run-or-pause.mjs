@@ -65,9 +65,11 @@ const buy = async (id, question, args) => {
   if (m.error || m.result?.isError) reply = { failed: text.slice(0, 600) };
   return { id, question, tool: 'telegraph_ask_miner', arguments: args, asked_at, seconds: +((Date.now() - t) / 1000).toFixed(1), reply };
 };
+// Miners are named by registration id. With a name, the server first has to download the network's whole miner list, and
+// when that fails the name is reported as "miner not found" (seen on 25 Dec 2026, when the list took 12 seconds).
 const requests = await Promise.all([
-  buy('hashprice', 'What does one PH/s of Bitcoin hashing earn per day now?', { miner: 'chrysolite-bitcoin-hashprice', endpoint: '/hashprice', method: 'GET', payload: {} }),
-  buy('power', `What does grid power cost in ${zone} now?`, { miner: 'chrysolite-telegraph-provider', endpoint: '/grid-price', method: 'GET', payload: { node_or_zone: zone } }),
+  buy('hashprice', 'What does one PH/s of Bitcoin hashing earn per day now?', { miner: '6354', endpoint: '/hashprice', method: 'GET', payload: {} }),
+  buy('power', `What does grid power cost in ${zone} now?`, { miner: '6129', endpoint: '/grid-price', method: 'GET', payload: { node_or_zone: zone } }),
 ]);
 server.kill();
 const [h, p] = requests.map(r => r.reply), decided_at = new Date().toISOString();
