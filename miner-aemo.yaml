@@ -6,13 +6,15 @@ protocol: generic
 name: Electricity Prices, Australia first (AEMO, US grids, Great Britain, Europe)
 description: >-
   Wholesale electricity prices in USD per MWh, read from each market operator's own public
-  data, or for Europe from energy-charts.info, never estimated. Australia: the official 5-minute price for any region of the
+  data, or for Europe from the German regulator's SMARD.de, never estimated. Australia: the official 5-minute price for any region of the
   National Electricity Market (New South Wales, Queensland, Victoria, South Australia, Tasmania)
   from AEMO, for the latest interval or any interval in about the last 12 months. California
   (CAISO): day-ahead hourly and real-time 5-minute. New York (NYISO): real-time and day-ahead.
   US Midwest (MISO): real-time 5-minute. Great Britain: half-hourly Market Index Price from
-  Elexon. Europe: day-ahead auction prices for 41 bidding zones, such as Germany-Luxembourg,
-  France, Spain, the Netherlands and the Nordic zones, from energy-charts.info (Fraunhofer ISE),
+  Elexon. Europe: day-ahead auction prices for 15 bidding zones, from SMARD.de
+  (Bundesnetzagentur): Germany-Luxembourg, Austria, Belgium, Switzerland, Czechia, western and
+  eastern Denmark, France, Hungary, northern Italy, the Netherlands, Poland, Slovenia, southern
+  Norway (NO2) and southern Sweden (SE4),
   with the day's average, low and high. Prices in other currencies are converted at the European Central Bank rate for the day,
   and the original price is shown. Every answer names the operator, the exact interval in UTC and
   the source. A location or market that cannot be read is refused with a reason, never guessed.
@@ -55,7 +57,7 @@ endpoints:
               CAISO: "CAISO", NP15, SP15, ZP26, or any node by its exact OASIS name, for example
               DLAP_PGAE-APND. NYISO: a zone by name or letter, for example N.Y.C. or zone J.
               MISO: a hub such as INDIANA.HUB, or an exact node name. Great Britain: "GB" or "UK".
-              Europe: a bidding zone or country, for example DE-LU, FR, NL, SE3, NO2, IT-North or Spain.
+              Europe: a bidding zone or country, for example DE-LU, FR, NL, SE4, NO2, IT-North or Poland.
         optional:
           - name: interval_start
             type: string
@@ -127,7 +129,7 @@ intent_mapping:
         how: >-
           The grid location as the question names it, for example CAISO, NP15, SP15,
           N.Y.C., NYISO zone J, MISO INDIANA.HUB, ERCOT HB_NORTH, NSW1, Victoria, GB,
-          DE-LU, France or SE3.
+          DE-LU, France or SE4.
           If the question names only a grid operator, write the operator, for example CAISO.
       interval_start:
         from: interval_start
@@ -153,7 +155,7 @@ input_schema:
   properties:
     node_or_zone:
       type: string
-      description: Grid location as the question names it, for example CAISO, NP15, N.Y.C., INDIANA.HUB, NSW1, Victoria, GB, DE-LU, France or SE3.
+      description: Grid location as the question names it, for example CAISO, NP15, N.Y.C., INDIANA.HUB, NSW1, Victoria, GB, DE-LU, France or SE4.
     interval_start:
       type: string
       description: Optional start of the interval, ISO 8601 in UTC, for example 2026-12-22T11:25:00Z. Omit for the latest interval.

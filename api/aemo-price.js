@@ -206,7 +206,7 @@ function isUsQuestion(raw) {
   catch (e) {
     if (!/^Could not match/.test(e.message)) throw e;
     try { usLocation(raw); return true; }
-    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} Other grids answered here: CAISO (California), NYISO (New York), MISO (US Midwest), ERCOT (Texas), Great Britain and the European day-ahead zones.`) : new AnswerError(u.status || 404, u.message); }
+    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} Other grids answered here: CAISO (California), NYISO (New York), MISO (US Midwest), ERCOT (Texas), Great Britain and 15 European day-ahead zones.`) : new AnswerError(u.status || 404, u.message); }
   }
 }
 async function fromUsGrid(params) {
@@ -239,7 +239,7 @@ async function answer(input) {
     return loc && loc.note ? { ...a, confidence: Math.min(a.confidence, 0.8), reason: `${a.reason} ${loc.note}` } : a;
   } catch (e) { 
     // the US code and the new grids have their own error classes; give every one of them this handler's status
-    if (e.status) throw new AnswerError(e.status, e.message.replace('This miner answers CAISO, NYISO and MISO.', 'This miner answers Australia (NEM), CAISO, NYISO, MISO, ERCOT, Great Britain and the European day-ahead zones.'));
+    if (e.status) throw new AnswerError(e.status, e.message.replace('This miner answers CAISO, NYISO and MISO.', 'This miner answers Australia (NEM), CAISO, NYISO, MISO, ERCOT, Great Britain and 15 European day-ahead zones.'));
     throw e;
   }
 }

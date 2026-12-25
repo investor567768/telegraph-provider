@@ -160,7 +160,7 @@ Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
 
 The Intent covers power grids anywhere, so a question that names a US grid (CAISO, NYISO, MISO) is answered from that
 operator's own file with the same code as our US miner #6129, and `answered_with` says so. European zones are answered with the
-day-ahead auction price from energy-charts.info, in euros and dollars, with the zone's licence line. Telegraph reads the short form
+day-ahead auction price from SMARD.de, the German regulator's platform, in euros and dollars (15 zones; the others are refused, because we found no open source). Telegraph reads the short form
 of every answer at `/api/power-price`: one plain sentence, then the scored fields.
 The exposure and events endpoints stay Australia-only.
 
@@ -200,6 +200,7 @@ LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_sco
 
 - Prices: Australian Energy Market Operator (AEMO), NEMweb. AEMO material may be used with attribution.
 - Industry use: Australian Energy Statistics 2026, Table F, Department of Climate Change, Energy, the Environment and Water.
+- European day-ahead prices: Bundesnetzagentur | SMARD.de, CC BY 4.0. Converted to USD and averaged by us.
 - Exchange rates: European Central Bank reference rates.
 - Weather forecast: [MET Norway](https://api.met.no/), CC BY 4.0, commercial use allowed with credit. US gusts and alerts: US National Weather Service. Gusts elsewhere: NOAA GFS, public domain.
 - Fires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
