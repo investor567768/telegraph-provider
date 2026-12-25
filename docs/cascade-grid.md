@@ -7,7 +7,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 | Endpoint | What it answers | Telegraph |
 |---|---|---|
 | `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (checks not passed 23 and 24 Dec; the European day-ahead zones were added on 25 Dec before it was sent again) |
-| `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; part of the registration file of #6895, asked by name |
+| `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; not registered, because no Intent fits it. Called directly |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
 | `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (live since 24 Dec) |
 
@@ -221,4 +221,5 @@ The storm endpoint is tested on made-up weather, with the marker of a real fire 
 |---|---|---|---|
 | 24 Dec 2026 | Asuran, [Telegraph Cascade](https://telegraph-cascade.vercel.app) | Merged our power grid route, which reads `/api/aemo-events` directly. No Telegraph receipt, because that endpoint was not registered | none |
 | 25 Dec 2026, 03:42 UTC | NFT KING | Asked miner #7066 through Telegraph for the storm risk at Gilgandra, NSW over 24 hours: LOW (0.062). A swap: we asked his miner #7083 | `0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f` |
+| 25 Dec 2026 | Anthony, [Countersign Cascade](https://countersign.ink/cascade.html) | Shows our grid price shock for up to two states per case, read from `/api/aemo-exposure` ([code](https://github.com/ANThonyRix/countersign-miners/blob/main/src/miners/supply-chain.ts)). Read directly | none |
 | 24 Dec 2026 | Rita, [AdversarialEval](https://github.com/Ritapossible/AdversarialEval) | Shows the storm answer as a card in My Footprint, read directly from our site | none |

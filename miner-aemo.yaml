@@ -73,53 +73,6 @@ endpoints:
               Which market's price, one of two values: real_time or day_ahead. Omit it unless
               the question says. Defaults to day_ahead for CAISO and real_time elsewhere.
 
-  # The next two have no Intent: they are asked by name, as Telegraph Cascade does, and never picked for a price question.
-  - path: /aemo-events
-    external_path: /api/aemo-events
-    method: GET
-    description: >-
-      Whether AEMO reported a loss of electricity supply in one or more Australian grid regions
-      during a time window: the megawatts disconnected, the share of the region's demand, AEMO's
-      own words, and a link and publication time for each market notice. Figures are region-wide.
-      If the notices do not settle it, supply_lost is null, never "no loss".
-    params:
-      query:
-        required:
-          - name: node_or_zone
-            type: string
-            description: One region or several separated by commas, from NSW1, QLD1, VIC1, SA1 and TAS1.
-        optional:
-          - name: interval_start
-            type: string
-            description: Start of the window in UTC, for example 2026-11-11T14:00:00Z. AEMO keeps notices for about two months.
-          - name: window_hours
-            type: number
-            description: Length of the window in hours. Default 24.
-
-  - path: /aemo-exposure
-    external_path: /api/aemo-exposure
-    method: GET
-    description: >-
-      What an unusual electricity price meant for the businesses in one Australian grid region:
-      the price over a time window against the average at the same times of day before it, and the
-      extra cost by industry.
-    params:
-      query:
-        required:
-          - name: node_or_zone
-            type: string
-            description: One region, from NSW1, QLD1, VIC1, SA1 and TAS1, or the state name.
-        optional:
-          - name: interval_start
-            type: string
-            description: Start of the window in UTC. Leave it out for the newest prices.
-          - name: window_hours
-            type: number
-            description: 0.25 to 168. Default 3 for the newest window, or 1 when a start is given.
-          - name: baseline_days
-            type: number
-            description: 7 to 56. How many earlier days "normal" is taken from. Default 14.
-
 intent_mapping:
   GRID_POWER_PRICE_GENERAL:
     endpoint: /aemo-price
