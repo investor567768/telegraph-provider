@@ -3,15 +3,17 @@ kind: miner
 id: 7319209
 slug: chrysolite-aemo-nem-price
 protocol: generic
-name: Electricity Prices, Australia first (AEMO, CAISO, NYISO, MISO, Great Britain)
+name: Electricity Prices, Australia first (AEMO, US grids, Great Britain, Europe)
 description: >-
-  Wholesale electricity prices in USD per MWh, read directly from each market operator's own
-  public data, never estimated. Australia: the official 5-minute price for any region of the
+  Wholesale electricity prices in USD per MWh, read from each market operator's own public
+  data, or for Europe from energy-charts.info, never estimated. Australia: the official 5-minute price for any region of the
   National Electricity Market (New South Wales, Queensland, Victoria, South Australia, Tasmania)
   from AEMO, for the latest interval or any interval in about the last 12 months. California
   (CAISO): day-ahead hourly and real-time 5-minute. New York (NYISO): real-time and day-ahead.
   US Midwest (MISO): real-time 5-minute. Great Britain: half-hourly Market Index Price from
-  Elexon. Prices in other currencies are converted at the European Central Bank rate for the day,
+  Elexon. Europe: day-ahead auction prices for 41 bidding zones, such as Germany-Luxembourg,
+  France, Spain, the Netherlands and the Nordic zones, from energy-charts.info (Fraunhofer ISE),
+  with the day's average, low and high. Prices in other currencies are converted at the European Central Bank rate for the day,
   and the original price is shown. Every answer names the operator, the exact interval in UTC and
   the source. A location or market that cannot be read is refused with a reason, never guessed.
 base_url: https://telegraph-provider.vercel.app
@@ -30,7 +32,7 @@ errors:
 
 endpoints:
   - path: /aemo-price
-    external_path: /api/aemo-price
+    external_path: /api/power-price
     method: GET
     description: >-
       Wholesale electricity price (USD per MWh) for one grid location and one settlement
@@ -38,7 +40,8 @@ endpoints:
       omitted. If only the grid is named, one well-known location is used and the answer says
       which: CAISO means the NP15 hub, NYISO means New York City, MISO means the Indiana hub,
       AEMO or Australia means New South Wales. The Australian market and Great Britain have no
-      day-ahead price here.
+      day-ahead price here. European zones always answer with the day-ahead auction price; a date
+      without a time returns that day's average.
     intents: [GRID_POWER_PRICE_GENERAL]
     params:
       query:
@@ -52,6 +55,7 @@ endpoints:
               CAISO: "CAISO", NP15, SP15, ZP26, or any node by its exact OASIS name, for example
               DLAP_PGAE-APND. NYISO: a zone by name or letter, for example N.Y.C. or zone J.
               MISO: a hub such as INDIANA.HUB, or an exact node name. Great Britain: "GB" or "UK".
+              Europe: a bidding zone or country, for example DE-LU, FR, NL, SE3, NO2, IT-North or Spain.
         optional:
           - name: interval_start
             type: string
@@ -67,6 +71,53 @@ endpoints:
               Which market's price, one of two values: real_time or day_ahead. Omit it unless
               the question says. Defaults to day_ahead for CAISO and real_time elsewhere.
 
+  # The next two have no Intent: they are asked by name, as Telegraph Cascade does, and never picked for a price question.
+  - path: /aemo-events
+    external_path: /api/aemo-events
+    method: GET
+    description: >-
+      Whether AEMO reported a loss of electricity supply in one or more Australian grid regions
+      during a time window: the megawatts disconnected, the share of the region's demand, AEMO's
+      own words, and a link and publication time for each market notice. Figures are region-wide.
+      If the notices do not settle it, supply_lost is null, never "no loss".
+    params:
+      query:
+        required:
+          - name: node_or_zone
+            type: string
+            description: One region or several separated by commas, from NSW1, QLD1, VIC1, SA1 and TAS1.
+        optional:
+          - name: interval_start
+            type: string
+            description: Start of the window in UTC, for example 2026-11-11T14:00:00Z. AEMO keeps notices for about two months.
+          - name: window_hours
+            type: number
+            description: Length of the window in hours. Default 24.
+
+  - path: /aemo-exposure
+    external_path: /api/aemo-exposure
+    method: GET
+    description: >-
+      What an unusual electricity price meant for the businesses in one Australian grid region:
+      the price over a time window against the average at the same times of day before it, and the
+      extra cost by industry.
+    params:
+      query:
+        required:
+          - name: node_or_zone
+            type: string
+            description: One region, from NSW1, QLD1, VIC1, SA1 and TAS1, or the state name.
+        optional:
+          - name: interval_start
+            type: string
+            description: Start of the window in UTC. Leave it out for the newest prices.
+          - name: window_hours
+            type: number
+            description: 0.25 to 168. Default 3 for the newest window, or 1 when a start is given.
+          - name: baseline_days
+            type: number
+            description: 7 to 56. How many earlier days "normal" is taken from. Default 14.
+
 intent_mapping:
   GRID_POWER_PRICE_GENERAL:
     endpoint: /aemo-price
@@ -75,7 +126,8 @@ intent_mapping:
         from: node_or_zone
         how: >-
           The grid location as the question names it, for example CAISO, NP15, SP15,
-          N.Y.C., NYISO zone J, MISO INDIANA.HUB, ERCOT HB_NORTH, NSW1, Victoria or GB.
+          N.Y.C., NYISO zone J, MISO INDIANA.HUB, ERCOT HB_NORTH, NSW1, Victoria, GB,
+          DE-LU, France or SE3.
           If the question names only a grid operator, write the operator, for example CAISO.
       interval_start:
         from: interval_start
@@ -91,7 +143,7 @@ semantics:
   signal_mapping:
     confidence_field: confidence
     label_field: verdict
-    reason_field: reason
+    reason_field: answer
   supported_intents:
     - GRID_POWER_PRICE_GENERAL
 
@@ -101,7 +153,7 @@ input_schema:
   properties:
     node_or_zone:
       type: string
-      description: Grid location as the question names it, for example CAISO, NP15, N.Y.C., INDIANA.HUB, NSW1, Victoria or GB.
+      description: Grid location as the question names it, for example CAISO, NP15, N.Y.C., INDIANA.HUB, NSW1, Victoria, GB, DE-LU, France or SE3.
     interval_start:
       type: string
       description: Optional start of the interval, ISO 8601 in UTC, for example 2026-12-22T11:25:00Z. Omit for the latest interval.
@@ -112,31 +164,18 @@ input_schema:
 output_schema:
   type: object
   properties:
+    answer: { type: string }
     lmp_usd_per_mwh: { type: number }
     node_or_zone: { type: string }
     market: { type: string }
     interval_start: { type: string }
-    interval_end: { type: string }
     currency: { type: string }
-    marginal_cost_losses_usd_per_mwh: { type: number }
-    marginal_cost_congestion_usd_per_mwh: { type: number }
-    marginal_cost_energy_usd_per_mwh: { type: number }
-    marginal_cost_ghg_usd_per_mwh: { type: number }
-    price_aud_per_mwh: { type: number }
-    price_gbp_per_mwh: { type: number }
-    usd_per_gbp: { type: number }
-    usd_per_aud: { type: number }
-    fx_rate_date: { type: string }
-    fx_method: { type: string }
-    fx_source_url: { type: string }
+    original_price: { type: string }
+    local_time_reading: { type: string }
+    interval_end: { type: string }
     operator: { type: string }
-    region_name: { type: string }
-    price_status: { type: string }
-    intervention: { type: boolean }
-    operator_time_stamp: { type: string }
-    source_url: { type: string }
-    attribution: { type: string }
     verdict: { type: string }
     confidence: { type: number }
-    reason: { type: string }
+    source_url: { type: string }
     checked_at: { type: string }
+    full_answer: { type: string }

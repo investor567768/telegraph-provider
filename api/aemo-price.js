@@ -1,6 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 import { answer as usAnswer, resolveLocation as usLocation } from './grid-price.js';
 import { moreLocation, moreAnswer, marketOf, cleanTime } from '../lib/more-grids.js';
+import { euZone, europe } from '../lib/europe.js';
 
 // Australian electricity price miner for Telegraph: GRID_POWER_PRICE_GENERAL
 // Answers the National Electricity Market (NEM) 5-minute spot price for one region, read from
@@ -179,9 +180,9 @@ async function toUsd(cur, dateUtc) {
     if (!zip) throw new AnswerError(502, 'The European Central Bank rate file could not be found.');
     const lines = zipEntries(zip)[0].read().toString('utf8').trim().split(/\r?\n/);
     const head = parseCsvLine(lines[0]).map(h => h.trim());
-    const iU = head.indexOf('USD'), iC = head.indexOf(cur);
+    const iU = head.indexOf('USD'), iC = cur === 'EUR' ? 0 : head.indexOf(cur);
     if (iU < 0 || iC < 0) throw new AnswerError(502, 'European Central Bank rate file layout changed.');
-    const rows = lines.slice(1).map(l => parseCsvLine(l)).map(c => ({ day: c[0].trim(), usd: +c[iU], other: +c[iC] }))
+    const rows = lines.slice(1).map(l => parseCsvLine(l)).map(c => ({ day: c[0].trim(), usd: +c[iU], other: cur === 'EUR' ? 1 : +c[iC] }))
       .filter(r => r.usd > 0 && r.other > 0).sort((x, y) => (x.day < y.day ? -1 : 1));
     rates = { at: Date.now(), body: rows }; cache.set('ecb#' + cur, rates);
   }
@@ -205,7 +206,7 @@ function isUsQuestion(raw) {
   catch (e) {
     if (!/^Could not match/.test(e.message)) throw e;
     try { usLocation(raw); return true; }
-    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} Other grids answered here: CAISO (California), NYISO (New York), MISO (US Midwest), ERCOT (Texas) and Great Britain.`) : new AnswerError(u.status || 404, u.message); }
+    catch (u) { throw /^Could not match/.test(u.message) ? new AnswerError(404, `${e.message} Other grids answered here: CAISO (California), NYISO (New York), MISO (US Midwest), ERCOT (Texas), Great Britain and the European day-ahead zones.`) : new AnswerError(u.status || 404, u.message); }
   }
 }
 async function fromUsGrid(params) {
@@ -220,7 +221,9 @@ async function answer(input) {
   const place = [input.node_or_zone, input.region, input.zone, input.node, input.location, input.query].find(v => v && String(v).trim());
   const params = { ...input, node_or_zone: place, interval_start: cleanTime(input.interval_start) };
   const loc = moreLocation(place), market = marketOf(input, place);
+  const eu = loc || NAMES_US.test(norm(place)) ? null : euZone(place);
   try {
+    if (eu) return await europe(eu, params.interval_start, toUsd);
     let a;
     if (loc && ['ELEXON', 'ERCOT'].includes(loc.operator)) a = await moreAnswer(loc, parseRequestedTime(params.interval_start), market, toUsd);
     else {
@@ -236,7 +239,7 @@ async function answer(input) {
     return loc && loc.note ? { ...a, confidence: Math.min(a.confidence, 0.8), reason: `${a.reason} ${loc.note}` } : a;
   } catch (e) { 
     // the US code and the new grids have their own error classes; give every one of them this handler's status
-    if (e.status) throw new AnswerError(e.status, e.message.replace('This miner answers CAISO, NYISO and MISO.', 'This miner answers Australia (NEM), CAISO, NYISO, MISO, ERCOT and Great Britain.'));
+    if (e.status) throw new AnswerError(e.status, e.message.replace('This miner answers CAISO, NYISO and MISO.', 'This miner answers Australia (NEM), CAISO, NYISO, MISO, ERCOT, Great Britain and the European day-ahead zones.'));
     throw e;
   }
 }
@@ -287,6 +290,19 @@ async function aemoAnswer(params) {
   };
 }
 
+// The short answer Telegraph reads (/api/power-price): one plain sentence first, then the scored fields.
+// The full answer, with price components, exchange rates and licences, stays at /api/aemo-price.
+function brief(a, params = {}) {
+  const local = a.price_eur_per_mwh ?? a.price_aud_per_mwh ?? a.price_gbp_per_mwh;
+  return {
+    answer: a.reason, lmp_usd_per_mwh: a.lmp_usd_per_mwh, node_or_zone: a.node_or_zone, market: a.market, interval_start: a.interval_start, currency: 'USD',
+    ...(local !== undefined ? { original_price: `${local} ${a.price_eur_per_mwh !== undefined ? 'EUR' : a.price_aud_per_mwh !== undefined ? 'AUD' : 'GBP'}/MWh` } : {}),
+    ...(a.local_time_reading ? { local_time_reading: a.local_time_reading } : {}),
+    interval_end: a.interval_end, operator: a.operator, verdict: a.verdict, confidence: a.confidence, source_url: a.source_url, checked_at: a.checked_at,
+    full_answer: `https://telegraph-provider.vercel.app/api/aemo-price?${new URLSearchParams(Object.entries(params).filter(([k]) => ['node_or_zone', 'interval_start', 'market', 'region', 'query'].includes(k)))}`,
+  };
+}
+
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const params = Object.fromEntries(url.searchParams.entries());
@@ -294,7 +310,8 @@ export default async function handler(req, res) {
   res.setHeader('access-control-allow-origin', '*');
   try {
     res.statusCode = 200;
-    res.end(JSON.stringify(await answer(params)));
+    const out = await answer(params);
+    res.end(JSON.stringify(/power-price/.test(url.pathname) || params.view === 'brief' ? brief(out, params) : out));
   } catch (e) {
     const status = e instanceof AnswerError ? e.status : 500;
     res.statusCode = status;
@@ -302,4 +319,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, toUsd, isUsQuestion, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };
+export { answer, brief, toUsd, isUsQuestion, resolveRegion, parseNemStamp, intervalEnd, priceRows, zipEntries, audToUsd, AnswerError, cache, get, parseCsvLine, nemKey, toNem, REGION_NAMES };

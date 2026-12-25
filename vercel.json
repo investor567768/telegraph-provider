@@ -7,6 +7,10 @@
     {
       "source": "/api/sec-brief",
       "destination": "/api/sec-filings?view=brief"
+    },
+    {
+      "source": "/api/power-price",
+      "destination": "/api/aemo-price?view=brief"
     }
   ],
   "functions": {

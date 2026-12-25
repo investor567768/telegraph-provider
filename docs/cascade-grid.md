@@ -6,10 +6,10 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 
 | Endpoint | What it answers | Telegraph |
 |---|---|---|
-| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (first check not passed 23 Dec; widened on 24 Dec to plain grid names, California real-time and Great Britain) |
-| `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; Intent to be agreed with the organisers |
+| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (checks not passed 23 and 24 Dec; the European day-ahead zones were added on 25 Dec before it was sent again) |
+| `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; part of the registration file of #6895, asked by name |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
-| `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (checks not passed 23 and 24 Dec, fixed and re-submitted 24 Dec) |
+| `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (live since 24 Dec) |
 
 Base URL: `https://telegraph-provider.vercel.app`. No key, no sign-in. CORS open.
 
@@ -159,7 +159,9 @@ Returns `lmp_usd_per_mwh`, `price_aud_per_mwh`, `usd_per_aud`, `fx_rate_date`, `
 Registered as Miner #6895 for `GRID_POWER_PRICE_GENERAL`.
 
 The Intent covers power grids anywhere, so a question that names a US grid (CAISO, NYISO, MISO) is answered from that
-operator's own file with the same code as our US miner #6129, and `answered_with` says so. The new work here is Australia.
+operator's own file with the same code as our US miner #6129, and `answered_with` says so. European zones are answered with the
+day-ahead auction price from energy-charts.info, in euros and dollars, with the zone's licence line. Telegraph reads the short form
+of every answer at `/api/power-price`: one plain sentence, then the scored fields.
 The exposure and events endpoints stay Australia-only.
 
 ## Storm, fire and the power grid: `/api/storm-grid`
@@ -211,3 +213,11 @@ interval-end stamps, market day 04:05 to 04:00), the baseline, sectors adding up
 total, the power sector left out of the largest-users list, `supply_lost` staying null on the price
 endpoint, and AEMO notice wording read correctly (real wording for no loss; a labelled synthetic notice for a loss).
 The storm endpoint is tested on made-up weather, with the marker of a real fire listed on 23 Dec 2026 (Armatree) and synthetic fire edges.
+
+## Used by other builders
+
+| Date | Who | What | Receipt |
+|---|---|---|---|
+| 24 Dec 2026 | Asuran, [Telegraph Cascade](https://telegraph-cascade.vercel.app) | Merged our power grid route, which reads `/api/aemo-events` directly. No Telegraph receipt, because that endpoint was not registered | none |
+| 25 Dec 2026, 03:42 UTC | NFT KING | Asked miner #7066 through Telegraph for the storm risk at Gilgandra, NSW over 24 hours: LOW (0.062). A swap: we asked his miner #7083 | `0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f` |
+| 24 Dec 2026 | Rita, [AdversarialEval](https://github.com/Ritapossible/AdversarialEval) | Shows the storm answer as a card in My Footprint, read directly from our site | none |
