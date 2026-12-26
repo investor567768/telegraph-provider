@@ -6,7 +6,7 @@ Built by Chrysolite (investor567768) for Telegraph Cascade and Telegraph Hackath
 
 | Endpoint | What it answers | Telegraph |
 |---|---|---|
-| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (checks not passed 23 and 24 Dec; the European day-ahead zones were added on 25 Dec before it was sent again) |
+| `/api/aemo-price` | The AEMO 5-minute price for one NEM region at one interval, in USD and AUD | Miner #6895 on `GRID_POWER_PRICE_GENERAL` (live since 26 Dec; no graded answers yet) |
 | `/api/aemo-exposure` | How far prices moved above normal over a window, and the extra cost that puts on each industry in that state | Live; not registered, because no Intent fits it. Called directly |
 | `/api/aemo-events` | Whether AEMO reported that power was actually lost in a region and window, when, how much, for how long, and why | Live; built for outage and SLA calculations (e.g. Go Hard Sensei's #7040) |
 | `/api/storm-grid` | Storm risk for any place, and in New South Wales the live fires nearby and their distance to power lines, substations and power stations | Miner #7066 on `STORM_ALERT_GENERAL` (live since 24 Dec) |
@@ -130,6 +130,11 @@ GET /api/aemo-events?node_or_zone=TAS1&interval_start=2026-12-12T00:00:00Z&windo
 `node_or_zone` and `interval_start` as above; `window_hours` 0.25 to 168, default 24. Several regions can be asked at once
 (`node_or_zone=NSW1,VIC1,SA1`): the reply then has one full answer per region in `regions[]`, from one reading of the notices. AEMO keeps about
 two months of notices on NEMweb; older windows are refused with 404.
+
+**Replay:** add `as_of=2026-12-12T10:00:00Z` to get only what AEMO had published by that moment. Later notices are ignored,
+so an answer about the morning never uses a notice from the evening. On 12 Nov 2026, South Australia lost supply at 04:22 UTC and AEMO's first notice came at 05:48: a replay at 05:00 does not know about it yet. A bare date (`as_of=2026-12-12`) means everything published by the end of that day, UTC.
+`window.complete` is `false` when the window had not ended yet, `window.covered_to` says how far the answer reaches, and
+`reason` says it is the position so far. The share of the region affected is left out of a replay, because AEMO publishes the demand it needs afterwards.
 
 Main fields (made for contract and SLA calculators):
 

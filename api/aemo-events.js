@@ -35,6 +35,20 @@ function parseStart(raw) {
   return t;
 }
 
+// The moment a replay is asked for. Null when as_of is not given: answer with everything published so far.
+function parseAsOf(raw, start) {
+  if (raw == null || !String(raw).trim()) return null;
+  const s = String(raw).trim();
+  // A bare date means "published by the end of that day" (UTC), as other Cascade tools read it.
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s);
+  let t = new Date(day ? `${s}T23:59:59Z` : /[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
+  if (isNaN(t)) throw new AnswerError(400, `as_of "${raw}" is not a date or time. Use ISO 8601 in UTC, for example 2026-12-12T10:00:00Z or 2026-12-12.`);
+  if (day && t > new Date() && new Date(`${s}T00:00:00Z`) <= new Date()) t = new Date(); // today, so far
+  if (t > new Date()) throw new AnswerError(400, 'as_of is in the future.');
+  if (t <= start) throw new AnswerError(400, 'as_of must be after interval_start: nothing in the window had happened yet.');
+  return t;
+}
+
 // dd/mm/yyyy + hhmm (NEM time) -> UTC Date
 function nemToUtc(dmy, hh, mm, ss = 0) {
   const [d, m, y] = dmy.split('/').map(Number);
@@ -169,7 +183,11 @@ async function answer(params, began = Date.now()) {
   if (!(hours >= 0.25 && hours <= 168)) throw new AnswerError(400, 'window_hours must be between 0.25 and 168.');
   const end = new Date(start.getTime() + hours * 3600000);
   if (start > new Date()) throw new AnswerError(400, 'interval_start is in the future.');
-  const kept = savedAnswer(region, start, hours);
+  // Replay: as_of answers with only what AEMO had published by that moment.
+  const asOf = parseAsOf(params.as_of, start);
+  const cutoff = new Date(Math.min(end.getTime(), (asOf || new Date()).getTime()));
+  const complete = cutoff.getTime() === end.getTime();
+  const kept = asOf ? null : savedAnswer(region, start, hours);
   if (kept) return kept;
 
   const listing = await get(BASE, 2 * 60000);
@@ -183,7 +201,7 @@ async function answer(params, began = Date.now()) {
   const windowDays = new Set(); for (let t = start.getTime(); t < end.getTime(); t += 3600000) windowDays.add(nemDateKey(new Date(t))); windowDays.add(nemDateKey(new Date(end.getTime() - 1)));
   days.add(nemDateKey(new Date(start.getTime() - 86400000)));
   if ([...days].sort()[0] < earliest && nemDateKey(start) < earliest) throw new AnswerError(404, `AEMO keeps market notices here from ${earliest.slice(0, 4)}-${earliest.slice(4, 6)}-${earliest.slice(6)} (NEM time) onwards; this window starts before that.`);
-  const wanted = files.filter(f => days.has(f.day));
+  const wanted = files.filter(f => days.has(f.day) && (!asOf || f.day <= nemDateKey(asOf)));
 
   // Quick first pass, then slower and gentler passes for whatever AEMO dropped, inside a time budget.
   const read = new Map(); let why = null, left = wanted;
@@ -199,7 +217,10 @@ async function answer(params, began = Date.now()) {
     left = left.filter(f => !read.has(f));
   }
   const failed = left.length;
-  const notices = wanted.map(f => read.get(f)).filter(Boolean);
+  const all_read = wanted.map(f => read.get(f)).filter(Boolean);
+  // A notice with no readable publication time cannot be placed before or after as_of, so it is left out and counted.
+  const undated = asOf ? all_read.filter(n => !n.created_utc).length : 0;
+  const notices = asOf ? all_read.filter(n => n.created_utc && n.created_utc <= asOf) : all_read;
 
   const relevant = notices.filter(n => inRegion(n, region) && (/POWER SYSTEM EVENTS/i.test(n.type || '') || /load shedding|bulk electrical load|MW of (customer )?load/i.test(n.body)));
   const titleDay = n => { const m = (n.title || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + m[2] + m[1] : null; };
@@ -228,10 +249,10 @@ async function answer(params, began = Date.now()) {
   }).filter(e => e.event_time_utc && new Date(e.event_time_utc) >= start && new Date(e.event_time_utc) < end)
     .sort((a, b) => a.event_time_utc.localeCompare(b.event_time_utc));
 
-  for (const e of events) if (e.supply_lost === true) e.region_share = await regionShare(region, new Date(e.event_time_utc), e.load_mw);
+  for (const e of events) if (e.supply_lost === true && !asOf) e.region_share = await regionShare(region, new Date(e.event_time_utc), e.load_mw);
   const lostEvents = events.filter(e => e.supply_lost === true);
   // a notice that could not be read might be the one that matters, so never answer false with a gap
-  const supply_lost = lostEvents.length ? true : failed || !notices.length || events.some(e => e.supply_lost === null) ? null : false;
+  const supply_lost = lostEvents.length ? true : failed || undated || !notices.length || events.some(e => e.supply_lost === null) ? null : false;
   const knownOutages = lostEvents.map(e => e.outage_hours).filter(x => x != null);
   const outage_hours = knownOutages.length ? Math.max(...knownOutages) : null;
   const first = lostEvents[0];
@@ -239,18 +260,24 @@ async function answer(params, began = Date.now()) {
   const name = REGION_NAMES[region];
 
   let reason;
+  const upTo = complete ? iso(end) : iso(cutoff);
   if (supply_lost === true) reason = `AEMO reported loss of supply in ${name} (${region}) at ${first.event_time_utc}${first.load_mw ? `, about ${first.load_mw} MW of load` : ''}: "${first.aemo_says}"`
-    + (outage_hours != null ? ` Supply was reported restored after ${outage_hours} h.` : ' AEMO notices in the window do not state when supply was restored, so outage_hours is null.');
+    + (outage_hours != null ? ` Supply was reported restored after ${outage_hours} h.` : ` AEMO notices ${asOf ? 'published by then' : 'in the window'} do not state when supply was restored, so outage_hours is null.`);
   else if (supply_lost === false) reason = events.length
     ? `AEMO reported ${events.length} grid event${events.length > 1 ? 's' : ''} in ${name} (${region}) in the window and stated each time that it did not instruct load shedding and was not advised of any disconnection of bulk electrical load.`
-    : `AEMO published no grid emergency notice for ${name} (${region}) between ${iso(start)} and ${iso(end)} (${notices.length} notices checked). No grid-level loss of supply was reported.`;
+    : `AEMO published no grid emergency notice for ${name} (${region}) between ${iso(start)} and ${upTo} (${notices.length} notices checked). No grid-level loss of supply was reported.`;
   else if (!wanted.length) reason = 'AEMO lists no notices at all for these days, which is not normal, so supply_lost is null rather than false. Try again shortly.';
   else if (failed) reason = `${failed} of ${wanted.length} AEMO notices for these days could not be read just now, so supply_lost is null. Try again shortly.`;
+  else if (undated) reason = `${undated} AEMO notice${undated > 1 ? 's have' : ' has'} no readable publication time, so what was known at ${iso(asOf)} is not certain and supply_lost is null.`;
+  else if (!notices.length) reason = `AEMO had published no notices for these days by ${iso(asOf || cutoff)}, so supply_lost is null.`;
   else reason = `AEMO reported a grid event in ${name} (${region}) in the window but its notices do not say whether supply to customers was lost, so supply_lost is null.`;
+  if (!complete) reason += asOf ? ` This is what was known at ${iso(asOf)}, before the window ended at ${iso(end)}.` : ` The window has not ended yet (it runs to ${iso(end)}), so this is the position so far.`;
+  else if (asOf) reason += ` This uses only notices AEMO had published by ${iso(asOf)}.`;
 
   return {
     node_or_zone: region, region, state: STATE[region],
-    start_utc: iso(start), window: { start: iso(start), end: iso(end), hours },
+    start_utc: iso(start), window: { start: iso(start), end: iso(end), hours, complete, covered_to: upTo },
+    as_of: asOf ? iso(asOf) : null,
     supply_lost, outage_hours, lasts_hours: outage_hours,
     load_lost_mw: lostEvents.length ? (lostEvents.map(e => e.load_mw).filter(x => x != null).reduce((a, b) => a + b, 0) || null) : (supply_lost === false ? 0 : null),
     cause: first ? first.cause : null,
@@ -263,6 +290,8 @@ async function answer(params, began = Date.now()) {
     unknowns: [
       'Local distribution outages (one suburb, one feeder) are not in AEMO notices.',
       'How many customers lost power: AEMO reports megawatts, not customer numbers.',
+      ...(asOf ? ['The share of the region affected: AEMO publishes the demand figures it needs after the event, so it is left out of a replay.'] : []),
+      ...(!complete ? ['What happens in the rest of the window.'] : []),
       ...(supply_lost === true && outage_hours == null ? ['When supply came back: not stated in the AEMO notices for this window.'] : []),
     ],
     notices_checked: notices.length, notices_unread: failed, unread_reason: failed ? why || 'Ran out of time.' : null, notice_days: [...days].sort(),
@@ -280,7 +309,7 @@ async function answerMany(params) {
   for (const region of asked) regions.push(await answer({ ...params, node_or_zone: region }, began));
   const lost = regions.filter(a => a.supply_lost === true);
   return {
-    regions, window: regions[0].window,
+    regions, window: regions[0].window, as_of: regions[0].as_of,
     supply_lost: lost.length ? true : regions.some(a => a.supply_lost === null) ? null : false,
     regions_with_loss: lost.map(a => a.region),
     notices_checked: regions[0].notices_checked, notices_unread: Math.max(...regions.map(a => a.notices_unread)),

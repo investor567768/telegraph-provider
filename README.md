@@ -16,9 +16,9 @@ Australian grid intelligence, built for Telegraph Cascade. It connects a physica
 power grid to its economic consequences. New data, new questions and new code: nothing here wraps a
 Part 1 miner. It shares this repo and website with Part 1, and each miner has its own endpoint.
 
-| New in Part 2 | Question it answers | Intent and registration | Status on 25 Dec 2026 | Try it | Code |
+| New in Part 2 | Question it answers | Intent and registration | Status on 26 Dec 2026 | Try it | Code |
 |---|---|---|---|---|---|
-| **AEMO grid price** | What was the 5-minute wholesale price in this Australian region? | `GRID_POWER_PRICE_GENERAL`, **#6895**, [miner-aemo.yaml](miner-aemo.yaml) | Checks on 23 and 24 Dec **not passed**: no answer to 2 of 3 questions, then to 3 of 4. It covered too few grids for an Intent about power prices anywhere. Now it also answers California real-time, Texas, MISO day-ahead, Great Britain and, from 25 Dec, the day-ahead price of 15 European zones, read from the German regulator's SMARD.de (CC BY 4.0). The other European zones are refused by name. PJM, New England and SPP are still refused, because we found no source for them that is both official and open. CAISO day-ahead, NYISO and MISO real-time reuse the code of our Part 1 miner #6129 | [Victoria now](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | [aemo-price.js](api/aemo-price.js), [more-grids.js](lib/more-grids.js), [europe.js](lib/europe.js) |
+| **AEMO grid price** | What was the 5-minute wholesale price in this Australian region? | `GRID_POWER_PRICE_GENERAL`, **#6895**, [miner-aemo.yaml](miner-aemo.yaml) | **Live** since 26 Dec. Two earlier checks, on 23 and 24 Dec, did not pass because it covered too few grids, so Great Britain and 15 European zones were added. The third check timed out before any question was asked, and Telegraph lets a miner through in that case: **none of its new answers has been graded yet** | [Victoria now](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | [aemo-price.js](api/aemo-price.js), [more-grids.js](lib/more-grids.js), [europe.js](lib/europe.js) |
 | **Grid price shock** | How far did the price move from normal, and what does that cost each industry in the state? | Not registered: no Intent fits it. Called directly, and used by [Countersign Cascade](https://countersign.ink/cascade.html) | Live, free, no key | [Victoria, 22 Dec evening](https://telegraph-provider.vercel.app/api/aemo-exposure?node_or_zone=VIC1&interval_start=2026-12-22T07:00:00Z&window_hours=3) | [aemo-exposure.js](api/aemo-exposure.js) |
 | **Grid supply events** | Did AEMO report that power was actually lost, and for how long? | Not registered: no Intent fits it. Called directly, and used by Telegraph Cascade | Live, free, no key | [Victoria, 22 Dec](https://telegraph-provider.vercel.app/api/aemo-events?node_or_zone=VIC1&interval_start=2026-12-22T00:00:00Z&window_hours=24) | [aemo-events.js](api/aemo-events.js) |
 | **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | `STORM_ALERT_GENERAL`, **#7066**, [miner-storm-grid.yaml](miner-storm-grid.yaml) | **Live** since 24 Dec, on its third check. The first two failed. The second answered all 5 questions, but only 1 answer was graded good: the reply was long, with the plain answer at the end. Putting it first, at `/api/storm-alert`, was the change before it passed. Another builder has called it through Telegraph and shared the [receipt hash](docs/cascade-grid.md#used-by-other-builders) | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
@@ -35,7 +35,7 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 3. Under "Did the power actually go out?", click **Victoria, 22 Dec**. AEMO reported no grid-level loss of supply, so the price spike was not a blackout.
 4. Under "Storm, fire and the power grid", click **Gilgandra NSW** for the storm risk, the live fires listed nearby and how far each one is from the closest power line.
 
-**What we do not claim:** no ranking, earnings or passed evaluation for these miners yet. The price shock is the
+**What we do not claim:** no ranking or earnings for these miners yet, and no graded answers yet for #6895. The price shock is the
 size of the move at spot prices, not what any business paid. Supply events cover what AEMO reports, not local
 faults in one suburb. An outage length is given only when AEMO says when supply came back. No real notice has done that
 yet, so that step is tested only with a notice we wrote ourselves, labelled as synthetic in [the test](test/aemo-events.test.js).
@@ -59,7 +59,7 @@ share of the region affected.
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (144 tests, offline).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (168 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
 
 ---
 
@@ -87,7 +87,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (144 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (168 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

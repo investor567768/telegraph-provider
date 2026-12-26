@@ -151,3 +151,50 @@ test('several regions in one question: each answered as if asked alone, notices 
   await handler({ url: '/api/aemo-events?node_or_zone=TAS1,SA1&interval_start=2026-12-11T14:00:00Z' }, res); assert.equal(body.regions.length, 2);
   await handler({ url: '/api/aemo-events?node_or_zone=SA1,WA&interval_start=2026-12-11T14:00:00Z' }, res); assert.ok(res.statusCode >= 400 && body.error);
 });
+
+test('replay: as_of answers with only what AEMO had published by then', async () => {
+  const q = { node_or_zone: 'SA1', interval_start: '2026-12-12T00:00:00Z', window_hours: '24' };
+  mock(); // the line trips 09:05 UTC, AEMO reports it 09:20, and reports supply back 13:00
+  const before = await answer({ ...q, as_of: '2026-12-12T09:10:00Z' });
+  assert.equal(before.events.length, 0); assert.equal(before.supply_lost, false);
+  assert.match(before.reason, /known at 2026-12-12T09:10:00Z/); assert.doesNotMatch(before.reason, /and 2026-12-13T00:00:00Z \(/);
+  assert.equal(before.window.complete, false); assert.equal(before.window.covered_to, '2026-12-12T09:10:00Z');
+  const during = await answer({ ...q, as_of: '2026-12-12T10:00:00Z' });
+  assert.equal(during.supply_lost, true); assert.equal(during.outage_hours, null);
+  assert.equal(during.events[0].supply_restored_utc, null); assert.equal(during.events[0].notices.length, 1);
+  assert.equal(during.load_lost_pct_of_region, null);
+  const after = await answer({ ...q, as_of: '2026-12-13T06:00:00Z' });
+  assert.equal(after.outage_hours, 3.5); assert.equal(after.window.complete, true); assert.equal(after.as_of, '2026-12-13T06:00:00Z');
+});
+
+test('replay: as_of must be a real date or moment after the window starts and not in the future', async () => {
+  mock(); const q = { node_or_zone: 'SA1', interval_start: '2026-12-12T00:00:00Z' };
+  for (const as_of of ['yesterday', '2026-13-45', '2026-12-11T10:00:00Z', '2099-01-01T00:00:00Z'])
+    await assert.rejects(answer({ ...q, as_of }), e => e.status === 400, as_of);
+});
+
+test('replay: a notice with no publication time makes "no loss" unknown', async () => {
+  mock(); const good = FILES[900003]; FILES[900003] = good.replace(/Creation Date.*/, 'Creation Date :');
+  try {
+    const a = await answer({ node_or_zone: 'QLD1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6', as_of: '2026-12-12T05:00:00Z' });
+    assert.equal(a.supply_lost, null); assert.match(a.reason, /publication time/);
+  } finally { FILES[900003] = good; }
+});
+
+test('a window that has not ended is reported as the position so far', async () => {
+  mock(); const RealDate = Date, now = Date.parse('2026-12-12T06:00:00Z');
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
+  try {
+    const a = await answer({ node_or_zone: 'QLD1', interval_start: '2026-12-12T00:00:00Z', window_hours: '24' });
+    assert.equal(a.window.complete, false); assert.equal(a.window.covered_to, '2026-12-12T06:00:00Z');
+    assert.match(a.reason, /has not ended yet/);
+  } finally { globalThis.Date = RealDate; }
+  mock(); const done = await answer({ node_or_zone: 'QLD1', interval_start: '2026-12-12T00:00:00Z', window_hours: '6' });
+  assert.equal(done.window.complete, true); assert.equal(done.as_of, null); assert.doesNotMatch(done.reason, /so far|known at/);
+});
+
+test('replay: a bare date means everything published by the end of that day, as the Cascade app sends it', async () => {
+  mock(); const q = { node_or_zone: 'SA1', interval_start: '2026-12-12T00:00:00Z', window_hours: '24' };
+  const a = await answer({ ...q, as_of: '2026-12-12' });
+  assert.equal(a.as_of, '2026-12-12T23:59:59Z'); assert.equal(a.supply_lost, true); assert.equal(a.outage_hours, 3.5);
+});
