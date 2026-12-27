@@ -41,8 +41,9 @@ test('a coin whose name contains another coin is not taken for it', () => {
   for (const [q, n] of [['Ethereum Fantasy Coin', 'ETHEREUM FANTASY'], ['dog wif hat', 'DOG WIF HAT'], ['First Digital USD', 'FIRST DIGITAL']]) assert.equal(readCoin(q).name, n, q);
 });
 test('price: an unlisted name is looked up by its full name, and never guessed', async () => {
-  const web = { 'v1/search': { currencies: [{ id: 'eth-ethereum', symbol: 'ETH', name: 'Ethereum', rank: 2 }, { id: 'inj', symbol: 'INJ', name: 'Injective', rank: 60 }] }, 'v1/tickers/inj': { name: 'Injective', quotes: { USD: { price: 20 } } } };
+  const web = { 'v1/search': { currencies: [{ id: 'eth-ethereum', symbol: 'ETH', name: 'Ethereum', rank: 2 }, { id: 'inj', symbol: 'INJ', name: 'Injective Protocol', rank: 60 }] }, 'v1/tickers/inj': { name: 'Injective', quotes: { USD: { price: 20 } } } };
   const seen = world({ web }); const a = await cryptoPrice('Injective'); assert.deepEqual([a.symbol, a.price_usd], ['INJ', 20]); assert.ok(seen.some(u => u.includes('INJ-USD')));
+  world({ web: { 'v1/search': { currencies: [{ id: 'zed', symbol: 'ZD', name: 'Zedcoin Network', rank: 60 }] }, 'v1/tickers/zed': { name: 'Zedcoin Network', quotes: { USD: { price: 3 } } } } }); assert.equal((await cryptoPrice('Zedcoin')).price_usd, 3, 'an ending such as Network does not matter');
   world({ web }); const b = await cryptoPrice('Ethereum Fantasy Coin'); assert.equal(b.price_usd, null); assert.match(b.answer, /could not tell which coin/);
 });
 test('amounts keep every digit', () => { assert.equal(exact(1n, 18), '0.000000000000000001'); assert.equal(exact(1500000n, 6), '1.5'); assert.equal(exact(0n, 18), '0'); assert.equal(exact(42n, 0), '42'); assert.equal(textOf(str('USDC')), 'USDC'); assert.equal(textOf('0x' + Buffer.from('MKR').toString('hex').padEnd(64, '0')), 'MKR'); assert.equal(textOf('0x'), ''); });
@@ -69,6 +70,7 @@ test('gas: Bitcoin and Solana are answered in their own units, never as gwei', a
   world({ web: PRICES(100000, { 'mempool.space/api/v1/fees': { halfHourFee: 4 }, 'blockstream.info': { 3: 4 } }) }); const b = await gasPrice('bitcoin'); assert.equal(b.gas_price_gwei, null); assert.equal(b.fee_rate, 4); assert.equal(b.fee_unit, 'sat/vB'); assert.equal(b.transfer_fee_usd, 0.564);
   world({ rpc: () => [{ slot: 1, prioritizationFee: 0 }], web: PRICES(100) }); const s = await gasPrice('Solana'); assert.equal(s.fee_unit, 'lamports per signature'); assert.equal(s.transfer_fee_usd, 0.0005);
 });
+test('gas: Bitcoin servers that differ are both shown', async () => { world({ web: { 'mempool.space/api/v1/fees': { halfHourFee: 1 }, 'blockstream.info': { 3: 0.174 } } }); const a = await gasPrice('bitcoin'); assert.equal(a.servers_agree, false); assert.match(a.answer, /mempool\.space 1.*0\.174.*middle/s); });
 test('gas: unknown network and dead servers', async () => { world({}); assert.match((await gasPrice('Tron')).answer, /not a network we read/); await assert.rejects(gasPrice('base'), Upstream); });
 
 const tx = (o = {}) => ({ from: A.toLowerCase(), to: B.toLowerCase(), value: hex(15n * 10n ** 17n), blockNumber: hex(500), input: '0x', ...o }), rcpt = (o = {}) => ({ status: '0x1', gasUsed: hex(21000), effectiveGasPrice: hex(1e9), contractAddress: null, ...o });
