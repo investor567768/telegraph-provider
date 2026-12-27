@@ -1,0 +1,57 @@
+# Part 2 in detail
+
+The short version is in the [README](../README.md). This page has the workings, what failed, and the limits.
+
+## Last One Out
+
+[Open the checker](https://telegraph-provider.vercel.app/check). It takes a token address and an amount, and gives three figures: what you get back if you sell first, after the ten biggest holders, and after everyone.
+
+**How it is worked out**
+
+1. Find the pool holding the most real money (SOL, ETH or dollars).
+2. Read from the blockchain how much money and how many tokens are in it.
+3. Work out how many tokens your money buys.
+4. Put the other holders' tokens into the pool first, then yours. What comes out is your answer.
+
+**When it gives no figure.** It is meant for new and small tokens. A token with $250,000 or more in its pool, with several pools, or listed on an exchange gets only the real money in the pool, because looking at one pool would mislead. The same goes for pool types that do not price the simple way. It works for Pump.fun launches, Pump.fun AMM, Raydium and Uniswap v2 style pools.
+
+**Address:** `/api/token-exit?token=...&usd=100`. It is free and not a registered miner, because no Intent asks this question.
+
+## Wash trading check
+
+It reads up to the last 300 trades of the token's busiest pool and groups them by wallet. A wallet that buys and sells three or more times each, with at least 1% of the volume, is counted as a loop. On Ethereum-style networks it also asks the blockchain whether the top traders sent the token to each other. In a very large pool, loops are normally arbitrage bots, and the answer says so.
+
+## What failed, and what changed
+
+| Miner | What happened | What changed |
+|---|---|---|
+| SEC filings | Registered in Part 1 as #6353. None of its 4 graded answers passed | Rebuilt: plain answer first, one line for each filing. Live since 25 December as #7119 |
+| Storm and fire | Failed twice. The second time it answered all 5 questions, but the plain answer was at the end | The answer now comes first. Live since 24 December |
+| Australian grid price | Failed on 23 and 24 December because it covered too few grids | Great Britain and 15 European zones added. Live since 26 December, after its test timed out, so it is not graded yet |
+| Wash trading | One token's trades could not be read in our first live test | A second way to read them, straight from the blockchain |
+| Last One Out | Gave misleading figures for PEPE and Fartcoin, which sell in many places | Large tokens no longer get a figure |
+
+## Work with other builders
+
+Anthony's [Cascade Desk](https://countersign.ink/cascade.html) reads the price shock endpoint live and shows it beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/countersign-miners/commits)). On his suggestion it now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly. Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4) to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on [her Cascade page](https://adversarialeval.vercel.app/cascade). The storm card followed in [pull request #7](https://github.com/Ritapossible/AdversarialEval/pull/7), merged by her on 24 Dec. That project is hers; our part is the two cards. She also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 Dec: "917 ha, under control, it matches." Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia: 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the share of the region affected.
+
+Receipts and dates: [used by other builders](cascade-grid.md#used-by-other-builders). Our own part of Telegraph Cascade, checked against its requirements: [cascade-audit.md](cascade-audit.md).
+
+## Limits
+
+**Tokens.** Last One Out is a worst case, not a forecast, and fees are approximate. It does not show who bought at launch. The wash trading check reads one pool, cannot check transfers between wallets on Solana, and misses owners who link wallets through other addresses.
+
+**Blockchains.** Free public servers may not hold very old transactions. If only one server answers in time, the reply says it was not cross-checked.
+
+**Internet.** The certificate check does not see a certificate that was cancelled early.
+
+**Power, storms and fires**
+
+- Price shock is the size of the move at spot prices, not what any business paid.
+- Supply events cover what AEMO reports, not a local fault in one suburb. An outage length is given only when AEMO says when supply came back. No real notice has done that yet, so that step is tested with a notice we wrote ourselves, labelled as synthetic in [the test](../test/aemo-events.test.js).
+- The storm answer says what is near, never what is damaged. Fires and power lines cover New South Wales only.
+
+## Also done in Part 2
+
+- The daily accuracy check of the Part 1 grid miner was repaired on 18 December. This is upkeep, not new work.
+- A source of correct answers for `STOCK_PRICE_ASX_EQUITY` is in the [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).

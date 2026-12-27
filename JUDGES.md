@@ -1,0 +1,76 @@
+# Judges' guide: Part 2 in five minutes
+
+Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 January 2027). Part 1 work is on [its own page](docs/part-1.md) and is not submitted again.
+
+## The five minutes
+
+**Minute 1: use it.** Open [Last One Out](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump). No sign-in. It shows what you would get back from a token if everyone sold before you.
+
+**Minute 2: try your own question.** Change the address in any of these:
+
+- [Is this certificate valid?](https://telegraph-provider.vercel.app/api/site-certificate?host=github.com)
+- [What does Bitcoin cost?](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC)
+- [Is this token's volume real?](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base)
+
+**Minute 3: break it.** It should refuse, not guess:
+
+- [A coin that does not exist](https://telegraph-provider.vercel.app/api/crypto-price?symbol=NOTACOIN123)
+- [A network we do not read](https://telegraph-provider.vercel.app/api/gas-price?chain=Tron)
+- [A cut-off transaction number](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x1234)
+
+**Minute 4: see it paid through Telegraph.** Open a receipt: [storm risk at Gilgandra, 25 December, answered by #7066](https://devnode.telegraphprotocol.com/engine/v1/signal/0xa2889b8ff0ece7c5f68cf71b0846bb95cb5da7dc37c23b5dc34ebb37d889e7d3). [All receipts](docs/mcp-evidence.md).
+
+**Minute 5: run the tests.** `npm test` runs 262 of them with no key and no internet.
+
+## Each criterion, and the proof
+
+The bar is 70 out of 100, with at least 24 of the 35 quality points for each counted miner. Criteria: [official Part 2 rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules).
+
+| Criterion | Points | Proof | What we do not claim |
+|---|---|---|---|
+| **Independently tested intelligence quality** | 35 | Four Part 2 miners are live. The certificate miner (#7350) passed Telegraph's test on its first try. The SEC miner (#7119) passed in Part 2 after failing in Part 1. The storm miner (#7066) passed on its third check. The crypto price miner (#7360) has passed and is waiting to go live. [Checks against other people's figures](#checked-against-other-peoples-figures) are below | No quality score out of 35. The Australian price miner (#6895) went live because its test timed out, so its answers have not been graded. Seven miners are still waiting for their test |
+| **Reliability, uptime, capacity** | 20 | Blockchain and DNS questions go to two or three separate servers at once, so one failing does not stop the answer. The wash trading check has a second way to read trades. Failures come back with a reason | No measured uptime figure. All miners share one website host |
+| **Capability coverage and consumer outcomes** | 15 | Twelve miners on twelve Intents. Four of those Intents are core to nine of the 18 missions ([map](#missions)). Two finished uses: Last One Out for token buyers, and [run or pause](docs/mission-12/README.md) for a Bitcoin mining site | A mission listing an Intent does not mean its users have used our miner |
+| **Verified consumption through Telegraph** | 10 | Our own requests, with [receipts](docs/mcp-evidence.md). One other builder, NFT KING, called the storm miner through Telegraph on 25 December: [0xc0cd…346f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f) | That call was a swap: we called his miner too. No ranked routing and no repeat use by outsiders is claimed |
+| **Cost, latency, serving economics** | 10 | $0.01 for each answer. No paid data source and no language model, so an answer costs almost nothing to serve. Telegraph recorded 567 milliseconds for each of two requests on 25 December, both to our Part 1 miners | We have not measured the speed of each Part 2 miner |
+| **Integration and documentation** | 10 | Every miner has a registration file, a link to try it, and the same reply shape: the answer, the source, the time and how sure it is | |
+
+**Telegraph MCP (required).** We used Telegraph's own MCP server, version 2.4.4, for two real tasks: whether a Bitcoin mining site should run, and what an attack on Woolworths affected. [Requests, results and receipts](docs/mcp-evidence.md). The miners registered on 27 December have not been asked this way yet.
+
+## Checked against other people's figures
+
+| Miner | Compared with | Result |
+|---|---|---|
+| Token supply | ace's miner, USDC on Base, 27 December | The same number: 4,205,782,797.873339 |
+| Transaction lookup | Four answers published by ace | All four match: sender, receiver, block and amount |
+| Storm and fire | Rita compared one fire with the Rural Fire Service's own feed, 23 December | "917 ha, under control, it matches." |
+| Australian grid price | Rita tested Victoria in her app, 23 December | "36 of 36 prices found" |
+| Supply events | Go Hard Sensei ran five regions, week by week, 30 October to 23 December | Two real losses found. He reported two faults, both fixed |
+
+Only the first two were run by us.
+
+## Used in other builders' apps
+
+- **Rita's** Cascade app shows our [grid card](https://github.com/Ritapossible/AdversarialEval/pull/4) and [storm card](https://github.com/Ritapossible/AdversarialEval/pull/7). She merged both.
+- **Anthony's** [Cascade Desk](https://countersign.ink/cascade.html) reads our price shock tool live and in replay. On 27 December he called it "rock solid".
+
+These apps read our site directly, so they do not count as use through Telegraph.
+
+## Missions
+
+From the organisers' [Intent catalogue](https://github.com/telegraphprotocol/bounties/blob/main/catalog/intents.json), read on 27 December.
+
+| Intent | Core to these missions |
+|---|---|
+| Grid power price | Resources & Agriculture, Autonomous Systems, Mining & Power, Science & Engineering |
+| SEC filings | Legal, Asset Management, Business & Commerce |
+| Wash trading | Exchange, Asset Management, Web3 Native & DeFi |
+| Token supply | Exchange |
+
+The catalogue names no core mission for the other eight.
+
+## What to know before scoring
+
+- **Part 1 work is not counted.** #6129, #6224 and #6354 are Part 1. The SEC miner began there and never went live; its reply was rebuilt in Part 2.
+- **Network:** Telegraph testnet, paid in test USDC.
+- **Limits** are listed for each tool in [docs/part-2.md](docs/part-2.md#limits).
