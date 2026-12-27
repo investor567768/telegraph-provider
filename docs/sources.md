@@ -19,11 +19,11 @@ What each Part 2 miner reads, and what the source's own terms say. Terms were re
 
 ## Before charging real money
 
-Everything here runs on a testnet, paid in test USDC. Before mainnet we would replace the free blockchain servers and the Bitcoin sources with paid plans or our own nodes, and ask RugCheck for permission.
+Everything here runs on a testnet, paid in test USDC. Before mainnet we would replace the free blockchain servers and the Bitcoin sources with paid plans or our own nodes, take a CoinGecko plan that includes a commercial licence (its terms let products built on it charge, but its price list does not give the free plan that licence), and ask RugCheck for permission.
 
 ## What we changed
 
-On 27 December we stopped using CoinPaprika, DefiLlama, Kraken and Coinbase prices. The first three limit free or commercial use, and we could not open Coinbase's terms to check.
+On 27 December we stopped using CoinPaprika, DefiLlama, Kraken and Coinbase prices. The first three limit free or commercial use, and we could not open Coinbase's terms to check. The registration of the crypto price miner (#7360) was written before that change, so its description on Telegraph still names those four. Its answers come from Chainlink, DexScreener and CoinGecko, and each answer names the sources it used. Telegraph does not let us register the same address twice, and replacing the registration would mean taking down a miner that has passed its test.
 
 ## The code
 
