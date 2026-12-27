@@ -18,13 +18,13 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 - [A network we do not read](https://telegraph-provider.vercel.app/api/gas-price?chain=Tron)
 - [A cut-off transaction number](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x1234)
 
-**Minute 4: see it paid through Telegraph.** Open a receipt: [storm risk at Gilgandra, 25 December, answered by #7066](https://devnode.telegraphprotocol.com/engine/v1/signal/0xa2889b8ff0ece7c5f68cf71b0846bb95cb5da7dc37c23b5dc34ebb37d889e7d3). [All receipts](docs/mcp-evidence.md).
+**Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
 **Minute 5: run the tests.** `npm test` runs 262 of them with no key and no internet.
 
 ## Each criterion, and the proof
 
-The bar is 70 out of 100, with at least 24 of the 35 quality points for each counted miner. Criteria: [official Part 2 rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules).
+The bar is 70 out of 100, with at least 24 of the 35 quality points for each counted miner. Points and wording follow a summary of the rules another builder saved on 20 December. If anything differs, the [official Part 2 rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules) win.
 
 | Criterion | Points | Proof | What we do not claim |
 |---|---|---|---|
