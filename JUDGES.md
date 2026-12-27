@@ -20,7 +20,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
-**Minute 5: run the tests.** `npm test` runs 262 of them with no key and no internet.
+**Minute 5: run the tests.** `npm test` runs 264 of them with no key and no internet.
 
 ## How Part 2 is judged
 
@@ -40,7 +40,7 @@ Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/seaso
 | **Useful capability coverage and consumer outcomes enabled** | 15 | Twelve miners on twelve Intents. Four of those Intents are core to nine of the 18 missions ([map](#missions)). Two finished uses: Last One Out for token buyers, and [run or pause](docs/mission-12/README.md) for a Bitcoin mining site | A mission listing an Intent does not mean its users have used our miner |
 | **Verified meaningful consumption through Telegraph** | 10 | Our own requests, with [receipts](docs/mcp-evidence.md). One other builder, NFT KING, called the storm miner through Telegraph on 25 December: [0xc0cd…346f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f) | That call was a swap: we called his miner too. No ranked routing and no repeat use by outsiders is claimed |
 | **Cost, latency and serving economics** | 10 | $0.01 for each answer. No paid data source and no language model, so an answer costs almost nothing to serve. Telegraph recorded 567 milliseconds for each of two requests on 25 December, both to our Part 1 miners | We have not measured the speed of each Part 2 miner |
-| **Integration and documentation** | 10 | Every miner has a registration file, a link to try it, and the same reply shape: the answer, the source, the time and how sure it is | |
+| **Integration and documentation** | 10 | Every miner has a registration file, a link to try it, and the same reply shape: the answer, the source, the time and how sure it is. [Sources and their terms](docs/sources.md) | |
 
 **Telegraph MCP (required).** We used Telegraph's own MCP server, version 2.4.4, for two real tasks: whether a Bitcoin mining site should run, and what an attack on Woolworths affected. [Requests, results and receipts](docs/mcp-evidence.md). The miners registered on 27 December have not been asked this way yet.
 

@@ -67,7 +67,7 @@ cd telegraph-provider
 npm test
 ```
 
-262 tests, no internet or key needed. Needs Node 18 or later.
+264 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 
@@ -76,6 +76,7 @@ npm test
 | [JUDGES.md](JUDGES.md) | A five-minute path, and each judging criterion with its proof |
 | [docs/part-2.md](docs/part-2.md) | Last One Out in detail, what failed and was fixed, work with other builders, limits |
 | [docs/mcp-evidence.md](docs/mcp-evidence.md) | Requests made through Telegraph's MCP server, with receipts |
+| [docs/sources.md](docs/sources.md) | Every data source, its terms and the credits it asks for |
 | [docs/mission-12](docs/mission-12/README.md) | The run-or-pause tool for a Bitcoin mining site |
 | [docs/cascade-grid.md](docs/cascade-grid.md) | The Australian grid and fire tools: inputs, outputs, sources and licences |
 | [docs/part-1.md](docs/part-1.md) | The three Part 1 miners (#6129, #6224, #6354). Not submitted again |

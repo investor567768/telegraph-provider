@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keccak256, checksum, namehash } from '../lib/keccak.js';
-import { CHAINS, TOKENS, findChain, readSymbol, readCoin, exact, textOf, readAddress, cryptoPrice, gasPrice, transaction, balance, supply, askAll, Upstream } from '../lib/chain-facts.js';
+import { CHAINS, TOKENS, findChain, readSymbol, readCoin, exact, textOf, readAddress, cryptoPrice, gasPrice, transaction, balance, supply, askAll, chainlink, priceOf, Upstream } from '../lib/chain-facts.js';
 import { email } from '../lib/email-facts.js';
+import { FEEDS } from '../lib/chainlink-feeds.js';
 import handler from '../api/web-facts.js';
 
 const word = n => BigInt(n).toString(16).padStart(64, '0'), hex = n => '0x' + BigInt(n).toString(16);
@@ -19,7 +20,14 @@ function world({ rpc = () => new Error('down'), web = {} }) {
   };
   return seen;
 }
-const PRICES = (n, more = {}) => ({ 'api.coinbase.com': { data: { amount: String(n) } }, 'api.kraken.com': { result: { X: { a: [String(n + 1)], b: [String(n - 1)] } } }, 'coinpaprika.com/v1/tickers': { name: 'Coin', total_supply: 1000, circulating_supply: 900, quotes: { USD: { price: n } } }, 'coins.llama.fi': { coins: { x: { price: n, timestamp: Date.now() / 1000 } } }, ...more });
+const POOL = (at, price, usd = 1e6) => ({ pairs: [{ baseToken: { address: at }, priceUsd: String(price), liquidity: { usd } }] });
+const PRICES = (n, more = {}) => ({ 'coins/markets': [{ name: 'Coin', current_price: n, total_supply: 1000, circulating_supply: 900, last_updated: new Date().toISOString() }], ...Object.fromEntries([TOKENS.ethereum.WETH, TOKENS.ethereum.WBTC, 'So11111111111111111111111111111111111111112'].map(a => ['dex/tokens/' + a, POOL(a, n)])), ...more });
+// A Chainlink contract: its name, 8 decimals and its latest round. `age` is in seconds.
+const feed = (price, { age = 60, name } = {}) => (h, m, p) => {
+  if (m !== 'eth_call') return new Error('no'); const [sym] = Object.entries(FEEDS).find(([, f]) => Object.values(f).includes(p[0].to.toLowerCase())) || []; if (!sym) return new Error('no');
+  if (p[0].data === '0x7284e416') return str(name || `${sym} / USD`); if (p[0].data === '0x313ce567') return hex(8);
+  const at = Math.floor(Date.now() / 1000) - age; return '0x' + [1, Math.round(price * 1e8), at, at, 1].map(word).join('');
+};
 const A = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed', B = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359', H = '0x' + 'ab'.repeat(32);
 
 test('hashing matches published values', () => {
@@ -41,25 +49,35 @@ test('a coin whose name contains another coin is not taken for it', () => {
   for (const [q, n] of [['Ethereum Fantasy Coin', 'ETHEREUM FANTASY'], ['dog wif hat', 'DOG WIF HAT'], ['First Digital USD', 'FIRST DIGITAL']]) assert.equal(readCoin(q).name, n, q);
 });
 test('price: an unlisted name is looked up by its full name, and never guessed', async () => {
-  const web = { 'v1/search': { currencies: [{ id: 'eth-ethereum', symbol: 'ETH', name: 'Ethereum', rank: 2 }, { id: 'inj', symbol: 'INJ', name: 'Injective Protocol', rank: 60 }] }, 'v1/tickers/inj': { name: 'Injective', quotes: { USD: { price: 20 } } } };
-  const seen = world({ web }); const a = await cryptoPrice('Injective'); assert.deepEqual([a.symbol, a.price_usd], ['INJ', 20]); assert.ok(seen.some(u => u.includes('INJ-USD')));
-  world({ web: { 'v1/search': { currencies: [{ id: 'zed', symbol: 'ZD', name: 'Zedcoin Network', rank: 60 }] }, 'v1/tickers/zed': { name: 'Zedcoin Network', quotes: { USD: { price: 3 } } } } }); assert.equal((await cryptoPrice('Zedcoin')).price_usd, 3, 'an ending such as Network does not matter');
+  const market = (name, n) => [{ name, current_price: n, last_updated: new Date().toISOString() }], web = { '/search': { coins: [{ id: 'ethereum', symbol: 'ETH', name: 'Ethereum', market_cap_rank: 2 }, { id: 'inj', symbol: 'INJ', name: 'Injective Protocol', market_cap_rank: 60 }] }, 'ids=inj': market('Injective', 20) };
+  const seen = world({ web }); const a = await cryptoPrice('Injective'); assert.deepEqual([a.symbol, a.price_usd], ['INJ', 20]); assert.ok(seen.some(u => u.includes('ids=inj')));
+  world({ web: { '/search': { coins: [{ id: 'zed', symbol: 'ZD', name: 'Zedcoin Network', market_cap_rank: 60 }] }, 'ids=zed': market('Zedcoin Network', 3) } }); assert.equal((await cryptoPrice('Zedcoin')).price_usd, 3, 'an ending such as Network does not matter');
   world({ web }); const b = await cryptoPrice('Ethereum Fantasy Coin'); assert.equal(b.price_usd, null); assert.match(b.answer, /could not tell which coin/);
+  world({ rpc: feed(20), web: { '/search': { coins: [{ id: 'foo', symbol: 'INJ', name: 'Foo Fantasy', market_cap_rank: 900 }] }, 'coins/markets': 429 } }); await assert.rejects(cryptoPrice('Foo Fantasy'), Upstream, 'a ticker shared with another coin is not enough');
 });
 test('amounts keep every digit', () => { assert.equal(exact(1n, 18), '0.000000000000000001'); assert.equal(exact(1500000n, 6), '1.5'); assert.equal(exact(0n, 18), '0'); assert.equal(exact(42n, 0), '42'); assert.equal(textOf(str('USDC')), 'USDC'); assert.equal(textOf('0x' + Buffer.from('MKR').toString('hex').padEnd(64, '0')), 'MKR'); assert.equal(textOf('0x'), ''); });
 test('a mistyped address is refused', () => { assert.deepEqual(readAddress(A), { ok: A }); assert.deepEqual(readAddress(A.toLowerCase()), { ok: A }); assert.ok(readAddress(A.replace('5aA', '5AA')).bad); assert.equal(readAddress('0x1234'), null); assert.equal(readAddress(H), null); });
 
-test('price: the middle of four sources, and one far away is left out', async () => {
-  world({ web: PRICES(100) }); const a = await cryptoPrice('BTC'); assert.equal(a.price_usd, 100); assert.equal(a.sources_used, 4); assert.equal(Object.keys(a)[0], 'price_usd');
-  world({ web: PRICES(100, { 'api.coinbase.com': { data: { amount: '140' } } }) }); const b = await cryptoPrice('Ethereum'); assert.equal(b.price_usd, 100); assert.match(b.answer, /Left out.*Coinbase/);
-  world({ web: PRICES(100, { 'coins.llama.fi': { coins: { x: { price: 50, timestamp: 1 } } } }) }); assert.equal((await cryptoPrice('BTC')).sources_used, 3, 'a stale price is not used');
+test('price: the middle of three sources, and one far away is left out', async () => {
+  world({ rpc: feed(100), web: PRICES(100) }); const a = await cryptoPrice('BTC'); assert.equal(a.price_usd, 100); assert.equal(a.sources_used, 3); assert.equal(Object.keys(a)[0], 'price_usd'); assert.match(a.source, /Powered by CoinGecko API/); assert.deepEqual(Object.keys(a.feed_prices), ['Chainlink', 'DexScreener', 'CoinGecko']);
+  world({ rpc: feed(140), web: PRICES(100) }); const b = await cryptoPrice('Ethereum'); assert.equal(b.price_usd, 100); assert.match(b.answer, /Left out.*Chainlink/);
+  world({ rpc: feed(100), web: {} }); const c = await cryptoPrice('BTC'); assert.equal(c.price_usd, 100); assert.equal(c.sources_used, 1); assert.doesNotMatch(c.source, /CoinGecko/, 'only a source that was used is credited');
 });
+test('price: a stopped feed, a feed with another name and a shallow pool are not used', async () => {
+  world({ rpc: feed(100, { age: 100000 }) }); await assert.rejects(chainlink('BTC')); world({ rpc: feed(100, { name: 'EUR / USD' }) }); await assert.rejects(chainlink('BTC')); world({ rpc: feed(-1) }); await assert.rejects(chainlink('BTC'));
+  world({ rpc: feed(0.5, { name: 'MATIC / USD' }) }); assert.equal((await chainlink('POL')).price, 0.5);
+  world({ web: { dex: POOL(TOKENS.ethereum.WBTC, 5, 1000) } }); assert.equal((await priceOf('BTC')).price, undefined);
+  world({ web: { dex: POOL(A, 5) } }); assert.equal((await priceOf('BTC')).price, undefined, 'another token is never read');
+  world({ web: { 'coins/markets': [{ name: 'Coin', current_price: 9, last_updated: '2026-01-01T00:00:00Z' }] } }); assert.equal((await priceOf('BTC')).price, undefined, 'an old price is not used');
+});
+test('price: every feed address is well formed and on a network we read', () => { for (const [s, f] of Object.entries(FEEDS)) { assert.match(s, /^[A-Z0-9]+$/); for (const [c, a] of Object.entries(f)) { assert.ok(CHAINS.some(x => x.key === c && x.evm), c); assert.match(a, /^0x[0-9a-f]{40}$/); } } });
 test('price: two coins with one ticker, an unknown coin, and all sources down are three different answers', async () => {
-  world({ web: { 'api.coinbase.com': { data: { amount: '5' } }, 'v1/search': { currencies: [{ id: 'x', symbol: 'ZZZ', rank: 9 }] }, 'v1/tickers/x': { name: 'Zed', quotes: { USD: { price: 0.01 } } } } }); const two = await cryptoPrice('ZZZ'); assert.equal(two.price_usd, null); assert.match(two.answer, /share that ticker/);
-  world({ web: { 'v1/search': { currencies: [] } } }); assert.equal((await cryptoPrice('QQQQ')).price_usd, null);
-  world({ web: { 'api.': 503, 'coins.': 503 } }); await assert.rejects(cryptoPrice('BTC'), Upstream);
+  const market = n => [{ name: 'Zed', current_price: n, last_updated: new Date().toISOString() }];
+  world({ rpc: feed(5), web: { '/search': { coins: [{ id: 'x', symbol: 'INJ', name: 'Zed', market_cap_rank: 9 }] }, 'coins/markets': market(0.01) } }); const two = await cryptoPrice('INJ'); assert.equal(two.price_usd, null); assert.match(two.answer, /share that ticker/);
+  world({ web: { '/search': { coins: [] } } }); assert.equal((await cryptoPrice('QQQQ')).price_usd, null);
+  world({ web: { 'api.': 503 } }); await assert.rejects(cryptoPrice('BTC'), Upstream);
 });
-test('price: a tiny price keeps its digits', async () => { world({ web: { 'v1/search': { currencies: [{ id: 'pepe', symbol: 'PEPE', rank: 30 }] }, 'v1/tickers/pepe': { name: 'Pepe', quotes: { USD: { price: 0.0000071234 } } } } }); const a = await cryptoPrice('PEPE'); assert.equal(a.price_usd, 0.0000071234); assert.match(a.answer, /\$0\.0000071234/); });
+test('price: a tiny price keeps its digits', async () => { world({ web: { '/search': { coins: [{ id: 'pepe', symbol: 'PEPE', name: 'Pepe', market_cap_rank: 30 }] }, 'coins/markets': [{ name: 'Pepe', current_price: 0.0000071234, last_updated: new Date().toISOString() }] } }); const a = await cryptoPrice('PEPE'); assert.equal(a.price_usd, 0.0000071234); assert.match(a.answer, /\$0\.0000071234/); });
 
 const gasRpc = (g, b = 100) => (h, m) => m === 'eth_gasPrice' ? hex(typeof g === 'function' ? g(h) : g) : { number: hex(b), baseFeePerGas: hex(5e8) };
 test('gas: price, fee in dollars and agreement', async () => {
@@ -86,7 +104,7 @@ test('tx: a contract creation has no recipient', async () => { world({ rpc: txRp
 test('tx: with no network named, every network is searched', async () => { world({ rpc: txRpc(tx(), rcpt(), 'celo') }); const a = await transaction(H); assert.equal(a.chain, 'Celo'); assert.equal(a.status, 'confirmed'); });
 test('tx: not found, one server behind, no receipt, and not a hash', async () => {
   world({ rpc: () => null }); assert.equal((await transaction(H, 'ethereum')).status, 'not_found'); assert.equal((await transaction(H)).status, 'not_found');
-  world({ rpc: txRpc(tx(), rcpt(), 'llama') }); assert.equal((await transaction(H, 'ethereum')).status, 'confirmed');
+  world({ rpc: txRpc(tx(), rcpt(), '1rpc') }); assert.equal((await transaction(H, 'ethereum')).status, 'confirmed');
   world({ rpc: (h, m) => m === 'eth_getTransactionByHash' ? tx() : new Error('needs a paid plan') }); await assert.rejects(transaction(H, 'arbitrum'), Upstream);
   world({}); assert.match((await transaction('0x1234', 'ethereum')).answer, /not a transaction hash/); assert.match((await transaction(H, 'tron')).answer, /not a network we read/); await assert.rejects(transaction(H, 'base'), Upstream);
 });
@@ -133,7 +151,7 @@ test('a bridged token is not taken for the original', async () => {
 });
 test('supply: coins without a contract', async () => {
   world({ web: { '/blocks/tip/height': 840000 } }); const b = await supply('Bitcoin'); assert.equal(b.total_supply, 19687503.125); // 210000*50 + 210000*25 + 210000*12.5 + 210000*6.25 + 3.125
-  world({ web: PRICES(1) }); const e = await supply('ETH'); assert.equal(e.total_supply, 1000); assert.match(e.answer, /reported by CoinPaprika/);
+  world({ web: PRICES(1) }); const e = await supply('ETH'); assert.equal(e.total_supply, 1000); assert.match(e.answer, /reported by CoinGecko/);
   world({}); for (const q of ['NOTATOKEN', 'USDC on Tron']) assert.equal((await supply(q)).total_supply, null, q);
   world({ rpc: () => ({ value: { amount: '7000000', decimals: 6 }, context: { slot: 3 } }) }); assert.equal((await supply('USDC on Solana')).total_supply, 7);
 });

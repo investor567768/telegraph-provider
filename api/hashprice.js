@@ -14,13 +14,16 @@
 //   Primary   mempool.space API     blocks with difficulty and total fees; BTC/USD price
 //   Second    Blockstream Esplora   same block's difficulty (cross-check), and a full fallback that
 //                                   reads fees from each block's coinbase transaction
-//   Price     Coinbase spot price   fallback when mempool.space has no price
+//   Price     Chainlink BTC / USD   read from the blockchain when mempool.space has no price;
+//                                   for a past date, CoinGecko's daily price
 //
 // Scored fields: hashprice_sats_per_ph_day, block_height, hashrate_eh_s, hashprice_usd_per_ph_day.
 
+import { chainlink } from '../lib/chain-facts.js';
+
 const MEMPOOL = 'https://mempool.space/api';
 const ESPLORA = 'https://blockstream.info/api';
-const COINBASE = 'https://api.coinbase.com/v2/prices/BTC-USD/spot';
+const HISTORY = 'https://api.coingecko.com/api/v3/coins/bitcoin/history?localization=false&date=';
 const TWO32 = 4294967296;
 const HALVING = 210000;
 const FALLBACK_BLOCKS = 6;
@@ -183,12 +186,11 @@ async function priceAt(latest, timestamp) {
       const row = p?.prices?.[0];
       if (Number.isFinite(row?.USD) && row.USD > 0) return { usd: row.USD, source: 'mempool.space historical price', time: row.time ? iso(row.time * 1000) : null };
     }
-  } catch { /* try Coinbase */ }
+  } catch { /* try the backup */ }
   try {
-    const day = new Date(timestamp * 1000).toISOString().slice(0, 10);
-    const p = await get(latest ? COINBASE : `${COINBASE}?date=${day}`, latest ? 60000 : 86400000, 'Coinbase price');
-    const usd = Number(p?.data?.amount);
-    if (usd > 0) return { usd, source: latest ? 'Coinbase spot price' : `Coinbase daily price (${day})`, time: null };
+    if (latest) { const p = await chainlink('BTC'); return { usd: p.price, source: 'Chainlink BTC / USD, read from the blockchain', time: iso(p.at * 1000) }; }
+    const day = new Date(timestamp * 1000).toISOString().slice(0, 10), p = await get(HISTORY + day.split('-').reverse().join('-'), 86400000, 'CoinGecko price'), usd = Number(p?.market_data?.current_price?.usd);
+    if (usd > 0) return { usd, source: `CoinGecko daily price (${day}), Powered by CoinGecko API`, time: null };
   } catch { /* no price */ }
   return null;
 }

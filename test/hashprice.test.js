@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler, { answer, parseHeight, parseWhen, subsidySats, compute, cache } from '../api/hashprice.js';
 
-// Shapes follow the public mempool.space, Blockstream Esplora and Coinbase answers. Values are illustrative.
+// Shapes follow the public mempool.space, Blockstream Esplora, Chainlink and CoinGecko answers. Values are illustrative.
 const D = 1.5e14;
 const mblock = (h, fees, d = D) => ({ id: `hash${h}`, height: h, timestamp: 1796500000 - (927000 - h) * 600, difficulty: d, extras: { totalFees: fees } });
 const MEMPOOL_TIP = [mblock(927000, 2000000), mblock(926999, 3000000), mblock(926998, 1000000)];
@@ -11,7 +11,7 @@ const eblock = (h, d = D) => ({ id: `hash${h}`, height: h, timestamp: 1796500000
 let calls, mode;
 test.beforeEach(() => {
   cache.clear(); calls = []; mode = {};
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, o) => {
     calls.push(url);
     const reply = (status, body) => ({ ok: status < 400, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
     if (url.startsWith('https://mempool.space')) {
@@ -32,7 +32,8 @@ test.beforeEach(() => {
       const b = url.match(/block\/hash(\d+)$/);
       if (b) return reply(200, eblock(+b[1], mode.diffGap ? D * 1.01 : D));
     }
-    if (url.startsWith('https://api.coinbase.com')) return mode.noPrice ? reply(500, {}) : reply(200, { data: { amount: '99000.00' } });
+    if (o?.method === 'POST' && !mode.noPrice) { const d = JSON.parse(o.body).params[0].data, w = n => BigInt(n).toString(16).padStart(64, '0'), at = Math.floor(Date.now() / 1000) - 60, out = d === '0x7284e416' ? '0x' + w(32) + w(9) + Buffer.from('BTC / USD').toString('hex').padEnd(64, '0') : d === '0x313ce567' ? '0x8' : '0x' + [1, 9900000000000, at, at, 1].map(w).join(''); return { ok: true, status: 200, json: async () => ({ result: out }) }; }
+    if (url.includes('api.coingecko.com')) return mode.noPrice ? reply(500, {}) : reply(200, { market_data: { current_price: { usd: 98000 } } });
     return reply(404, {});
   };
 });
@@ -88,7 +89,7 @@ test('mempool.space down: Esplora fallback reads fees from coinbase transactions
   assert.equal(r.block_height, 927000);
   assert.equal(r.avg_fees_sats, 2000000);
   assert.equal(r.fee_window.blocks, 6);
-  assert.equal(r.btc_usd, 99000); assert.match(r.price_source, /Coinbase/);
+  assert.equal(r.btc_usd, 99000); assert.match(r.price_source, /Chainlink/);
   assert.equal(r.confidence, 0.85); assert.match(r.cross_check.note, /Primary source failed/);
 });
 
