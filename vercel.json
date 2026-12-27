@@ -62,7 +62,7 @@
       "includeFiles": "lib/**"
     },
     "api/web-facts.js": {
-      "maxDuration": 20
+      "maxDuration": 30
     },
     "api/gfs-gust.js": {
       "maxDuration": 15

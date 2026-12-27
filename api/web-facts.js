@@ -16,7 +16,7 @@ const MORE = {
   balance: [q => balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
-  wash: [q => wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network')), 60],
+  wash: [q => wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network'), q('trades')), 60],
 };
 
 export default async function handler(req, res) {

@@ -70,3 +70,20 @@ test('a ticker inside a sentence is found, with its network', async () => {
     const seen = world({ search: [pair({ chainId: net, baseToken: { address: T, symbol: sym } })], rows: crowd(60) }), a = await wash(q); assert.equal(a.token_symbol, sym, q); assert.equal(a.wash_trading_detected, false, q); assert.ok(seen.some(u => u.includes('q=' + sym)), q);
   }
 });
+
+test('when the trade list is down, the same trades are read from the chain', async () => {
+  const rows = [...loop(w(1), 60), ...crowd(30)], log = (r, i) => ({ topics: [], data: '0x' + (10n ** 18n * BigInt(r.usd)).toString(16), blockNumber: '0x' + (9000 + i).toString(16), transactionHash: '0x' + (i + 1).toString(16), side: r.side });
+  globalThis.fetch = async (url, o = {}) => { url = String(url); const ok = b => ({ ok: true, status: 200, json: async () => b });
+    if (o.method === 'POST') { const b = JSON.parse(o.body); if (Array.isArray(b)) return ok(b.map(x => ({ id: x.id, result: { hash: x.params[0], from: rows[Number(x.params[0]) - 1].who } })));
+      const f = b.params[0]; if (b.method === 'eth_blockNumber') return ok({ result: '0x2400' }); if (b.method === 'eth_call') return ok({ result: '0x12' }); if (b.method === 'eth_getTransactionByHash') return ok({ result: { to: Q } });
+      const t = f.topics; return ok({ result: Array.isArray(t[1]) ? [] : rows.map(log).filter(l => l.side === (t[1] ? 'buy' : 'sell')) }); }
+    if (url.includes('/trades')) return { ok: false, status: 429, json: async () => ({}) }; return ok({ pairs: [pair({ priceUsd: '1', priceNative: '0.0005' })] }); };
+  const a = await wash(T, 'base'); assert.equal(a.trades_read_from, 'the chain itself'); assert.equal(a.trades_checked, 90); assert.equal(a.wash_trading_detected, true); assert.equal(a.sample_volume_usd, 60 * 500 + 30 * 50); assert.ok(!/NaN|undefined/.test(JSON.stringify(a)));
+});
+test('a long stretch is covered in parts, and a gap is admitted', async () => {
+  const far = crowd(60).map((r, i) => ({ ...r, i })); const make = refuse => { world({ rows: far }); const f = globalThis.fetch; let n = 0; globalThis.fetch = async (u, o = {}) => { if (String(u).includes('/trades')) return { ok: true, status: 200, json: async () => ({ data: far.map((r, i) => { const x = row(r, i); x.attributes.block_number = 100000 + i * 500; return x; }) }) }; if (o.method === 'POST' && o.body.includes('eth_getLogs')) { const q = JSON.parse(o.body).params[0]; n++; if (refuse(parseInt(q.fromBlock, 16), parseInt(q.toBlock, 16))) return { ok: true, status: 200, json: async () => ({ error: { message: 'range too large' } }) }; } return f(u, o); }; return () => n; };
+  make(() => false); let a = await wash(T, 'base'); assert.equal(a.linked_check, 'all of the trades');
+  make((x, y) => y - x > 5000); a = await wash(T, 'base'); assert.equal(a.linked_check, 'all of the trades');
+  make(x => x < 115000); a = await wash(T, 'base'); assert.equal(a.linked_check, 'the newer part of the trades'); assert.match(a.answer, /older part was not checked/);
+});
+test('pennies going round are not named as a loop', () => { const r = judge([...loop(w(1), 12, 0.2), ...crowd(100)]); assert.equal(r.loops.length, 0); });
