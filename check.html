@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last One Out: what you get back if everyone sells before you</title>
+<meta name="description" content="Paste a token before you buy. See what you would get back if everyone else sells first, and whether its trading volume is a few wallets trading with themselves.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="dark"]{--bg:#0e1116;--card:#161b22;--card-2:#1d242d;--line:#2a313c;--line-2:#3a4350;--text:#e6edf3;--muted:#9aa4b2;--accent:#f0a830;--ink-text:#1a1200;--bad:#f05d5e}
+[data-theme="light"]{--bg:#faf7f2;--card:#fff;--card-2:#f3eee6;--line:#e5ddd0;--line-2:#d3c8b6;--text:#1b1710;--muted:#645c4e;--accent:#a8620a;--ink-text:#fff;--bad:#c93434}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 16.5px/1.6 Geist,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:22px 20px 64px}a{color:var(--text);text-decoration-color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}[hidden]{display:none!important}
+h1{font-size:clamp(2rem,8vw,3.2rem);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:30px 0 14px;max-width:14ch}h2{font-size:1.25rem;letter-spacing:-.02em;margin:34px 0 8px}p{margin:0 0 12px;max-width:62ch}.muted{color:var(--muted)}
+form{margin:24px 0 8px;display:grid;gap:12px}label{font-weight:600}input{width:100%;min-width:0;padding:14px;border-radius:12px;border:1px solid var(--line-2);background:var(--card);color:var(--text);font:500 1rem "Geist Mono",monospace}
+.row{display:flex;gap:10px;align-items:end}.row div{flex:1;min-width:0}button{border:0;border-radius:12px;background:var(--accent);color:var(--ink-text);font:700 1rem Geist,sans-serif;padding:15px 20px;cursor:pointer;white-space:nowrap}button:disabled{opacity:.6;cursor:wait}
+.big{font-size:clamp(2.8rem,15vw,5rem);line-height:1;font-weight:800;letter-spacing:-.04em;margin:6px 0 8px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+.place{margin:14px 0}.place div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600}.track{height:14px;border-radius:7px;background:var(--card-2);margin-top:6px;overflow:hidden}.fill{height:100%;background:var(--accent);border-radius:7px;min-width:3px}
+.warn{color:var(--bad);font-weight:600}.addr{font:500 .86rem "Geist Mono",monospace;overflow-wrap:anywhere}ul{padding-left:20px}li{margin-bottom:8px}
+</style>
+</head>
+<body><main>
+<p><a href="/">Telegraph Provider</a></p>
+<h1>If everyone sells before you, what is left?</h1>
+<p class="muted">Paste a token before you buy it. The answer comes from the money really sitting in its pool, not from the price or the market cap.</p>
+<form id="f"><div><label for="t">Token contract address</label><input id="t" name="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Solana, or 0x…" required></div>
+<div class="row"><div><label for="u">Dollars you would put in</label><input id="u" name="usd" inputmode="decimal" value="100"></div><button id="go">Check it</button></div></form>
+<p id="s" role="status" class="muted"></p>
+<section id="r" class="card" hidden><p id="lead" class="muted"></p><p class="big" id="big"></p><p id="say"></p><div id="places"></div><p id="warn" class="warn" hidden></p><p id="facts"></p><p class="addr muted" id="addr"></p></section>
+<section id="w" class="card" hidden><h2 style="margin-top:0">Is the trading real?</h2><p id="wash"></p><div id="wl"></div></section>
+<h2>What this does differently</h2>
+<ul><li><b>It puts you at the back of the queue.</b> Risk scores say how a token is built. This says how many dollars reach you after everyone else has sold.</li>
+<li><b>It ignores the quoted price.</b> A pool can be shown as thousands of dollars when most of that is the token itself. Only the SOL, ETH or dollars in the pool count here.</li>
+<li><b>It shows its proof.</b> Wallets that trade with themselves are named, each with transactions you can open.</li>
+<li><b>It says when it does not know.</b> It never calls a token safe.</li></ul>
+<h2>Why it exists</h2>
+<p>The person who built it bought a launch, watched the dev sell, and could not get out. On 27 December 2026 a well-known checker still listed no risks for that token.</p>
+<p class="muted">A worst case, not a forecast, and not financial advice. New buyers would raise the result. The last one out figure works for Pump.fun launches and for pools that price the simple way (Pump.fun AMM, Raydium, Uniswap v2 style). For others you see the real money only.</p>
+</main>
+<script>
+(()=>{const $=i=>document.getElementById(i),d=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:n<100?2:0,minimumFractionDigits:n<100?2:0});
+try{const t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+let turn=0;const get=async u=>{const r=await fetch(u),j=await r.json();if(!r.ok)throw Error(j.error||'Try again shortly.');return j};
+const scan={Solana:'https://solscan.io/',Ethereum:'https://etherscan.io/',Base:'https://basescan.org/','BNB Smart Chain':'https://bscscan.com/','Arbitrum One':'https://arbiscan.io/',Polygon:'https://polygonscan.com/','OP Mainnet':'https://optimistic.etherscan.io/',Celo:'https://celoscan.io/',Avalanche:'https://snowscan.xyz/',Gnosis:'https://gnosisscan.io/',Linea:'https://lineascan.build/'};
+function place(name,n,of){const a=document.createElement('div'),h=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span'),t=document.createElement('div'),f=document.createElement('div');a.className='place';x.textContent=name;y.textContent=d(n);h.append(x,y);t.className='track';f.className='fill';f.style.width=Math.min(100,100*n/of)+'%';t.append(f);a.append(h,t);return a}
+async function run(token,usd){const me=++turn,q='token='+encodeURIComponent(token);$('r').hidden=$('w').hidden=true;$('s').textContent='Reading the pool…';$('go').disabled=true;history.replaceState(null,'','?'+q+'&usd='+encodeURIComponent(usd));
+try{const a=await get('/api/token-exit?'+q+'&usd='+encodeURIComponent(usd));if(me!==turn)return;$('s').textContent='';$('places').replaceChildren();
+if(a.confidence===0){$('s').textContent=a.answer}else{const has=a.you_get_back_last_usd!==null;$('lead').textContent=has?'Put in '+d(a.spend_usd)+', sell last, get back about':'Real money in the pool';$('big').textContent=d(has?a.you_get_back_last_usd:a.real_money_in_pool_usd);
+$('say').textContent=has?(a.verdict==='almost_everyone_has_left'?'Almost everyone has already sold '+a.token_symbol+', so there are few sellers left ahead of you, and little reason to expect new buyers.':'That is '+a.token_symbol+' on '+a.chain+' if every other holder sells first.'):'That is the most all sellers of '+a.token_symbol+' together could take out today. The last one out figure is not worked out for this kind of pool.';
+if(has){$('places').append(place('You sell first',a.you_get_back_now_usd,a.spend_usd));if(a.you_get_back_after_top10_usd!==null)$('places').append(place('The 10 biggest holders sell first',a.you_get_back_after_top10_usd,a.spend_usd));$('places').append(place('Everyone sells first',a.you_get_back_last_usd,a.spend_usd))}
+$('warn').hidden=!a.warning;$('warn').textContent=a.warning||'';$('facts').textContent='Real money in the pool: '+a.real_money+', '+d(a.real_money_in_pool_usd)+'. It is '+a.stage+'.'+(a.creator_holds===0?' The wallet that made it holds none now.':a.creator_holds>0?' The wallet that made it still holds some.':'');$('addr').textContent=a.token_contract;$('r').hidden=false}}
+catch(e){if(me===turn)$('s').textContent=e.message}finally{if(me===turn)$('go').disabled=false}
+try{const b=await get('/api/wash-trading?'+q);if(me!==turn)return;$('wash').textContent=b.answer.replace(/^Unknown: (.)/,(m,c)=>'Not known: '+c);$('wl').replaceChildren(...(b.loop_wallets||[]).slice(0,3).map(l=>{const p=document.createElement('p');p.className='addr';p.append(l.wallet+' made '+l.buys+' buys and '+l.sells+' sells. ');[['one buy',l.example_buy],['one sell',l.example_sell]].forEach(([n,h])=>{const base=scan[b.chain];if(!base||!h)return;const k=document.createElement('a');k.href=base+'tx/'+h;k.target='_blank';k.rel='noopener';k.textContent=n;p.append(k,' ')});return p}));$('w').hidden=false}catch(e){}}
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('t').value.trim(),$('u').value.trim()||'100')});
+const p=new URLSearchParams(location.search);if(p.get('token')){$('t').value=p.get('token');if(p.get('usd'))$('u').value=p.get('usd');run(p.get('token'),$('u').value)}})();
+</script></body></html>

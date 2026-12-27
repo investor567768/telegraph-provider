@@ -24,6 +24,27 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 | **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | `STORM_ALERT_GENERAL`, **#7066**, [miner-storm-grid.yaml](miner-storm-grid.yaml) | **Live** since 24 Dec, on its third check. The first two failed. The second answered all 5 questions, but only 1 answer was graded good: the reply was long, with the plain answer at the end. Putting it first, at `/api/storm-alert`, was the change before it passed. Another builder has called it through Telegraph and shared the [receipt hash](docs/cascade-grid.md#used-by-other-builders) | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
 | **SEC filing monitor** | Has this company filed its 10-K, 10-Q or 8-K, when did the SEC accept it, and what did it say? | `REGULATORY_FILING_MONITOR_GENERAL`, **#7119**, [miner-sec-filings.yaml](miner-sec-filings.yaml) | **Live** since 25 Dec. Started in Part 1 as #6353, where 0 of its 4 graded answers passed, so it never went live. In Part 2 the reply was rebuilt: plain answer first, one line per filing, acceptance time in US Eastern as EDGAR gives it | [Tesla, latest 10-Q](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | [sec-filings.js](api/sec-filings.js) |
 
+### Last One Out: check a token before you buy
+
+**[Open the checker](https://telegraph-provider.vercel.app/check)** and paste any token on Solana or ten Ethereum-style networks.
+
+It answers one question: **if you put in $100 and everyone else sells before you, how much do you get back?** The answer is worked out from the SOL, ETH or dollars really in the pool.
+
+**What it does differently**
+
+| Most token checks | This one |
+|---|---|
+| Score how the token is built: who can mint, who can freeze | Puts you at the back of the queue and says how many dollars reach you |
+| Show "liquidity" with the token itself counted in | Counts only the money you could be paid with |
+| Show trading volume | Shows how much of it is the same few wallets, names them and gives transactions as proof |
+| Give a verdict | Says "unknown" when it cannot know, and never calls a token safe |
+
+Tools that find bundled launches or simulate one sale already exist. We searched on 27 December 2026 and did not find one that answers the last one out question.
+
+**A real case.** The builder lost money on [a Pump.fun token](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump) after its developer sold. On 27 December 2026 [RugCheck](https://api.rugcheck.xyz/v1/tokens/7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump/report) listed no risks for it and showed about $2,403 of liquidity. About $42.50 of that was SOL.
+
+**Limits.** It is a worst case, not a forecast. The figure works for Pump.fun launches and simple pools (Pump.fun AMM, Raydium, Uniswap v2 style); other pools show the real money only. It does not yet show who bought at launch. The volume check is a Telegraph miner (`WASH_TRADING_DETECTION_GENERAL`); the last one out figure is a free page and address, `/api/token-exit`, because no Intent asks that question.
+
 ### Internet and blockchain facts (new on 27 December)
 
 Questions with a checkable answer. Every reply starts with the answer, then one plain sentence. Sources are asked separately and the reply says whether they agree. When something cannot be known, the reply says so instead of guessing.
@@ -77,7 +98,7 @@ share of the region affected.
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (251 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (261 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
 
 ---
 
@@ -105,7 +126,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (251 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (261 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

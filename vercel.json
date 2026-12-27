@@ -47,6 +47,14 @@
     {
       "source": "/api/wash-trading",
       "destination": "/api/web-facts?view=wash"
+    },
+    {
+      "source": "/api/token-exit",
+      "destination": "/api/web-facts?view=exit"
+    },
+    {
+      "source": "/check",
+      "destination": "/check.html"
     }
   ],
   "functions": {
