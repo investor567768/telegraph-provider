@@ -78,9 +78,26 @@ test('certificate: a domain that does not exist has no working certificate', asy
   const a = await certificate('nope.example.org', { resolve: async () => ({ ips: [], missing: true, exists: false }) }); assert.equal(a.certificate_valid, false); assert.match(a.answer, /does not exist in DNS/);
   const b = await certificate('nope.example.org', { resolve: async () => ({ ips: [], missing: false }) }); assert.equal(b.certificate_valid, null);
 });
-test('a slow first try is asked again', async () => {
-  let n = 0; const r = await patient('x', 443, 'h', {}, async (i, p, h, o) => ++n === 1 ? new Promise(res => setTimeout(() => res({ error: 'timeout' }), 80)) : { valid: true }, 20); assert.equal(n, 2); assert.equal(r.valid, true);
-  assert.equal((await patient('x', 443, 'h', {}, async () => ({ error: 'timeout' }), 5)).error, 'timeout');
+const fast = { wait: 30, pause: 5, limit: 400 }, later = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
+test('a dropped, refused or silent first try is asked again, and the certificate read is used', async () => {
+  for (const first of [() => later(1, { error: 'ECONNRESET' }), () => later(1, { error: 'tls_refused' }), () => later(200, { error: 'timeout' })]) {
+    let n = 0; const r = await patient('x', 443, 'h', {}, () => ++n === 1 ? first() : later(1, { fingerprint: 'f', valid: false }), fast); assert.equal(n, 2); assert.equal(r.fingerprint, 'f');
+  }
+  let n = 0; const good = await patient('x', 443, 'h', {}, () => (n++, later(1, { fingerprint: 'f' })), fast); assert.equal(n, 1); assert.equal(good.tries, 1);
+});
+test('three failures end it, with the real reason', async () => {
+  let n = 0; assert.equal((await patient('x', 443, 'h', {}, () => (n++, later(1, { error: 'ECONNRESET' })), fast)).error, 'ECONNRESET'); assert.equal(n, 3);
+  assert.equal((await patient('x', 443, 'h', {}, () => new Promise(() => {}), { ...fast, limit: 120 })).error, 'timeout');
+  for (const [error, problem, say] of [['ECONNRESET', 'connection_dropped', /dropped the connection/], ['ECONNREFUSED', 'connection_refused', /refused the connection/], ['timeout', 'no_answer', /in time/], ['EHOSTUNREACH', 'no_connection', /EHOSTUNREACH/]]) {
+    const a = await certificate('shop.example.org', { resolve: at(PUB), shake: async () => ({ error }) }); assert.equal(a.certificate_valid, null); assert.equal(a.problem, problem); assert.match(a.answer, say);
+  }
+});
+test('a server that drops the first connection is still read', { skip }, async () => {
+  let n = 0; await serve('self', port => new Promise((ok, no) => {
+    const door = net.createServer(c => { if (++n === 1) return c.resetAndDestroy(); const up = net.connect(port, '127.0.0.1'); c.pipe(up).pipe(c); for (const x of [c, up]) x.on('error', () => {}); });
+    door.listen(0, '127.0.0.1', () => certificate('shop.example.org', { resolve: at(PUB), shake: (i, p, h, o) => patient('127.0.0.1', door.address().port, h, { ...o, ca: C.ca }) })
+      .then(a => { assert.equal(a.certificate_valid, false); assert.equal(a.problem, 'self_signed'); assert.equal(n, 2); }).finally(() => door.close()).then(ok, no));
+  }));
 });
 test('private addresses are never contacted', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', '::ffff:127.0.0.1', '::ffff:7f00:1', 'fe80::1', 'fd00::1', '64:ff9b::7f00:1', '2002:7f00:1::', '2001::1', '2001:db8::1']) assert.equal(isPublic(ip), false, ip);
