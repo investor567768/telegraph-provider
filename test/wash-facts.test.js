@@ -51,7 +51,7 @@ test('when transfers cannot be read the answer says so', async () => { world({ r
 test('unknown is said plainly, never guessed', async () => {
   world({ rows: crowd(5) }); let a = await wash(T, 'base'); assert.equal(a.wash_trading_detected, null); assert.match(a.answer, /only 5 trades/);
   world({ pairs: [] }); a = await wash(T, 'base'); assert.match(a.answer, /no trading pool was found/);
-  world({ trades: 429 }); a = await wash(T, 'base'); assert.match(a.answer, /could not be read just now/); assert.equal(a.confidence, 0);
+  world({ trades: 429 }); a = await wash(T, 'base'); assert.match(a.answer, /could not be read just now/); assert.match(a.problem, /GeckoTerminal: HTTP 429/); assert.equal(a.confidence, 0);
   for (const q of ['', '0x1234 on base', T + ' on Tron', 'hello there friend']) { a = await wash(q); assert.equal(a.wash_trading_detected, null, q); assert.match(a.answer, /^Unknown:/); }
   a = await wash(T, 'bitcoin'); assert.match(a.answer, /not a network we read/);
 });
@@ -74,8 +74,9 @@ test('a ticker inside a sentence is found, with its network', async () => {
 test('when the trade list is down, the same trades are read from the chain', async () => {
   const rows = [...loop(w(1), 60), ...crowd(30)], log = (r, i) => ({ topics: [], data: '0x' + (10n ** 18n * BigInt(r.usd)).toString(16), blockNumber: '0x' + (9000 + i).toString(16), transactionHash: '0x' + (i + 1).toString(16), side: r.side });
   globalThis.fetch = async (url, o = {}) => { url = String(url); const ok = b => ({ ok: true, status: 200, json: async () => b });
-    if (o.method === 'POST') { const b = JSON.parse(o.body); if (Array.isArray(b)) return ok(b.map(x => ({ id: x.id, result: { hash: x.params[0], from: rows[Number(x.params[0]) - 1].who } })));
-      const f = b.params[0]; if (b.method === 'eth_blockNumber') return ok({ result: '0x2400' }); if (b.method === 'eth_call') return ok({ result: '0x12' }); if (b.method === 'eth_getTransactionByHash') return ok({ result: { to: Q } });
+    if (o.method === 'POST') { const b = JSON.parse(o.body); 
+      const f = b.params[0]; if (b.method === 'eth_blockNumber') return ok({ result: '0x2400' }); if (b.method === 'eth_call') return ok({ result: '0x12' }); if (b.method === 'eth_getTransactionByHash') return ok({ result: { to: Q, from: rows[Number(b.params[0]) - 1].who } });
+      if (parseInt(f.toBlock, 16) - parseInt(f.fromBlock, 16) > 5000) return ok({ error: { message: 'range too large' } });
       const t = f.topics; return ok({ result: Array.isArray(t[1]) ? [] : rows.map(log).filter(l => l.side === (t[1] ? 'buy' : 'sell')) }); }
     if (url.includes('/trades')) return { ok: false, status: 429, json: async () => ({}) }; return ok({ pairs: [pair({ priceUsd: '1', priceNative: '0.0005' })] }); };
   const a = await wash(T, 'base'); assert.equal(a.trades_read_from, 'the chain itself'); assert.equal(a.trades_checked, 90); assert.equal(a.wash_trading_detected, true); assert.equal(a.sample_volume_usd, 60 * 500 + 30 * 50); assert.ok(!/NaN|undefined/.test(JSON.stringify(a)));
