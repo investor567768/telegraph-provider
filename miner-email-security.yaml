@@ -1,0 +1,120 @@
+version: "1"
+kind: miner
+id: 7319218
+slug: chrysolite-email-security
+protocol: generic
+name: Email Security Records (what they mean in plain words)
+description: >-
+  Says whether a DNS lookup of an email domain succeeded, shows what it found, and explains in plain
+  words what the domain's SPF and DMARC records tell a mail server to do with forged mail. Handles
+  MX, TXT, SPF, DMARC, DKIM and the other common record types. Google and Cloudflare are asked
+  separately. A domain that exists without the record, a domain that does not exist and broken name
+  servers are three different answers.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /email-security
+    external_path: /api/email-security
+    method: GET
+    description: >-
+      Whether the lookup of the requested record type succeeded: true or false first, then one plain
+      explanation, the records found, SPF, DMARC and whether the domain is protected against forged
+      mail. With no type, MX is looked up.
+    intents: [EMAIL_SECURITY_GENERAL]
+    params:
+      query:
+        required:
+          - name: domain
+            type: string
+            intents: ["*"]
+            description: >-
+              The email domain, for example example.com. An address at the domain also works.
+        optional:
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: >-
+              The record type, for example MX, TXT, SPF, DMARC or DKIM. Default is MX.
+          - name: selector
+            type: string
+            intents: ["*"]
+            description: >-
+              The DKIM selector, only for a DKIM key.
+
+intent_mapping:
+  EMAIL_SECURITY_GENERAL:
+    endpoint: /email-security
+    input:
+      domain:
+        from: domain
+        how: >-
+          The email domain the question asks about, exactly as written.
+      record_type:
+        from: record_type
+        how: >-
+          The DNS record type the question names, for example MX, SPF or DMARC. Leave it out when
+          none is named.
+      selector:
+        from: selector
+        how: >-
+          The DKIM selector, only if the question names one.
+    output:
+      lookup_ok: { path: lookup_ok }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - EMAIL_SECURITY_GENERAL
+
+input_schema:
+  type: object
+  required: [domain]
+  properties:
+    domain:
+      type: string
+      description: >-
+        The email domain, for example example.com. An address at the domain also works.
+    record_type:
+      type: string
+      description: >-
+        The record type, for example MX, TXT, SPF, DMARC or DKIM. Default is MX.
+    selector:
+      type: string
+      description: >-
+        The DKIM selector, only for a DKIM key.
+
+output_schema:
+  type: object
+  properties:
+    lookup_ok: { type: boolean }
+    answer: { type: string }
+    domain: { type: string }
+    record_type: { type: string }
+    name_asked: { type: string }
+    has_record: { type: boolean }
+    records: { type: array }
+    spf: { type: [string, "null"] }
+    dmarc: { type: [string, "null"] }
+    dmarc_policy: { type: [string, "null"] }
+    protected_against_forgery: { type: [boolean, "null"] }
+    resolvers_agree: { type: [boolean, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }

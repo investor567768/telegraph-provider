@@ -1,0 +1,92 @@
+version: "1"
+kind: miner
+id: 7319217
+slug: chrysolite-token-supply
+protocol: generic
+name: Token Supply (with the burned part shown)
+description: >-
+  How many of a token exist now, read from its own contract at a stated block, and how many of those
+  sit in burn addresses and can never move. Reads Ethereum, Base, Arbitrum One, OP Mainnet, Polygon,
+  BNB Smart Chain, Avalanche, Celo, Gnosis, Linea and Solana, by token name or contract address.
+  Bitcoin's supply is worked out from its fixed schedule. A contract that does not carry the token's
+  name gets no figure.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /token-supply
+    external_path: /api/token-supply
+    method: GET
+    description: >-
+      Total supply of one token in whole tokens, the burned balance, the supply without it, the
+      contract and the block. With no network named, Ethereum is used first.
+    intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: >-
+              The token and its network, for example "USDC on Base", or a contract address and its
+              network.
+
+intent_mapping:
+  TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
+    endpoint: /token-supply
+    input:
+      token:
+        from: token
+        how: >-
+          The token and the network together, as written in the question. Example: "USDC on Base".
+    output:
+      total_supply: { path: total_supply }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+
+input_schema:
+  type: object
+  required: [token]
+  properties:
+    token:
+      type: string
+      description: >-
+        The token and its network, for example "USDC on Base", or a contract address and its
+        network.
+
+output_schema:
+  type: object
+  properties:
+    total_supply: { type: [number, "null"] }
+    answer: { type: string }
+    total_supply_exact: { type: string }
+    burnt_balance: { type: [number, "null"] }
+    supply_not_burnt: { type: [number, "null"] }
+    token_symbol: { type: [string, "null"] }
+    token_contract: { type: string }
+    decimals: { type: number }
+    chain: { type: [string, "null"] }
+    block_number: { type: number }
+    servers_agree: { type: [boolean, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }

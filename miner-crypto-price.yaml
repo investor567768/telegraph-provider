@@ -1,0 +1,85 @@
+version: "1"
+kind: miner
+id: 7319213
+slug: chrysolite-crypto-price
+protocol: generic
+name: Crypto Price in USD (middle of four sources)
+description: >-
+  The current US dollar price of one cryptocurrency, as the middle price of up to four sources asked
+  at the same time: Coinbase, Kraken, CoinPaprika and DefiLlama. A source more than 2% away from the
+  others is left out and named. Any listed coin works by ticker or name. When two coins may share a
+  ticker, or no source lists it, the price is null with the reason, never a guess.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /crypto-price
+    external_path: /api/crypto-price
+    method: GET
+    description: >-
+      Current price of one cryptocurrency in US dollars: the number first, then one plain sentence,
+      each source's own price and how many were used. HTTP 502 only when no source answers.
+    intents: [CRYPTO_PRICE_USD]
+    params:
+      query:
+        required:
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: >-
+              The ticker or name of one coin, for example BTC, ETH or Solana.
+
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /crypto-price
+    input:
+      symbol:
+        from: symbol
+        how: >-
+          The ticker of the cryptocurrency the question asks about, for example BTC for Bitcoin.
+    output:
+      price_usd: { path: price_usd }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - CRYPTO_PRICE_USD
+
+input_schema:
+  type: object
+  required: [symbol]
+  properties:
+    symbol:
+      type: string
+      description: >-
+        The ticker or name of one coin, for example BTC, ETH or Solana.
+
+output_schema:
+  type: object
+  properties:
+    price_usd: { type: [number, "null"] }
+    answer: { type: string }
+    symbol: { type: [string, "null"] }
+    name: { type: [string, "null"] }
+    currency: { type: string }
+    feed_prices: { type: object }
+    sources_used: { type: number }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }

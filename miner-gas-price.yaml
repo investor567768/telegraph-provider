@@ -1,0 +1,91 @@
+version: "1"
+kind: miner
+id: 7319214
+slug: chrysolite-network-fee
+protocol: generic
+name: Network Fee Now (12 blockchains)
+description: >-
+  What a transaction costs right now on Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, BNB Smart
+  Chain, Avalanche, Celo, Gnosis, Linea, Solana and Bitcoin. For Ethereum-style networks it gives
+  the gas price in gwei and the cost of a simple transfer in US dollars, read from independent
+  public servers at the same time, and says whether they agree. Bitcoin is answered in sat/vB and
+  Solana in lamports, because neither has a gas price in gwei.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /gas-price
+    external_path: /api/gas-price
+    method: GET
+    description: >-
+      The gas price of a network in gwei, the base fee, the US dollar cost of a simple transfer and
+      the block it was read at. A network we do not read returns null with the list of those we do.
+    intents: [GAS_PRICE_GENERAL]
+    params:
+      query:
+        required:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: >-
+              The network, for example Ethereum, Base, Celo or Bitcoin.
+
+intent_mapping:
+  GAS_PRICE_GENERAL:
+    endpoint: /gas-price
+    input:
+      chain:
+        from: chain
+        how: >-
+          The blockchain network the question names, for example Ethereum, Base or Celo.
+    output:
+      chain: { path: chain }
+      gas_price_gwei: { path: gas_price_gwei }
+      transfer_fee_usd: { path: transfer_fee_usd }
+      as_of: { path: as_of }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - GAS_PRICE_GENERAL
+
+input_schema:
+  type: object
+  required: [chain]
+  properties:
+    chain:
+      type: string
+      description: >-
+        The network, for example Ethereum, Base, Celo or Bitcoin.
+
+output_schema:
+  type: object
+  properties:
+    gas_price_gwei: { type: [number, "null"] }
+    answer: { type: string }
+    chain: { type: [string, "null"] }
+    base_fee_gwei: { type: [number, "null"] }
+    transfer_fee_usd: { type: [number, "null"] }
+    fee_rate: { type: number }
+    fee_unit: { type: string }
+    block_number: { type: number }
+    servers_agree: { type: [boolean, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }

@@ -1,6 +1,20 @@
 // GET /api/site-certificate?host=example.com   and   GET /api/dns-record?name=example.com&record_type=MX
-// One function serves both (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
+// GET /api/crypto-price?symbol=BTC   /api/gas-price?chain=celo   /api/transaction?tx_hash=0x...&chain=base
+// GET /api/wallet-balance?address=0x...&chain=celo&token=USDC   /api/token-supply?token=USDC on Base   /api/email-security?domain=example.com&record_type=MX
+// One function serves them all (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
 import { certificate, record, BadInput } from '../lib/web-facts.js';
+import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '../lib/chain-facts.js';
+import { email } from '../lib/email-facts.js';
+
+// view -> [answer, seconds an answer may be reused]
+const MORE = {
+  price: [q => cryptoPrice(q('symbol', 'coin', 'token', 'asset', 'query')), 5],
+  gas: [q => gasPrice(q('chain', 'network', 'query')), 5],
+  tx: [q => transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
+  balance: [q => balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
+  supply: [q => supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
+  email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
+};
 
 export default async function handler(req, res) {
   const send = (status, body, cache = 'no-store') => {
@@ -8,6 +22,17 @@ export default async function handler(req, res) {
     res.setHeader('access-control-allow-origin', '*'); res.setHeader('cache-control', cache); res.end(JSON.stringify(body));
   };
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams), pick = (...k) => k.map(x => q[x]).find(v => v?.trim());
+  if (MORE[q.view]) {
+    const [run, reuse] = MORE[q.view];
+    if (!Object.entries(q).some(([k, v]) => k !== 'view' && v.trim())) return send(400, { error: 'Nothing was asked. See the examples in the README.' });
+    try {
+      const out = await run(pick);
+      if (/\b(NaN|undefined|Infinity)\b/.test(out.answer.replace(/"[^"]*"/g, ''))) throw new Upstream('A source sent an answer that makes no sense. Try again shortly.');
+      return send(200, out, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store'); } catch (e) {
+      if (e instanceof BadInput) return send(400, { error: e.message });
+      if (!(e instanceof Upstream)) console.error(e); return send(502, { error: e instanceof Upstream ? e.message : 'The check failed on our side. Try again shortly.' });
+    }
+  }
   try {
     const out = q.view === 'dns' ? await record(pick('name', 'domain', 'host', 'query'), pick('record_type', 'type')) : await certificate(pick('host', 'domain', 'hostname', 'url', 'query'));
     const known = out.certificate_valid ?? out.has_record;

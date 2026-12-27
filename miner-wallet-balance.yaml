@@ -1,0 +1,123 @@
+version: "1"
+kind: miner
+id: 7319216
+slug: chrysolite-wallet-balance
+protocol: generic
+name: Wallet Balance (12 blockchains, coins and tokens)
+description: >-
+  How much of a coin or token a wallet holds now. Reads Ethereum, Base, Arbitrum One, OP Mainnet,
+  Polygon, BNB Smart Chain, Avalanche, Celo, Gnosis, Linea, Solana and Bitcoin. Takes a 0x address,
+  a .eth name, or a Bitcoin or Solana address, and any token by contract address or common name such
+  as USDC. The token contract's own name is checked before a figure is given, and an address with a
+  typing mistake is refused with the reason. Read from independent public servers.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /wallet-balance
+    external_path: /api/wallet-balance
+    method: GET
+    description: >-
+      The balance of one wallet in whole units, with the token, the network and the block it was
+      read at. With no token named, the network's own coin is read. With no network named, Ethereum
+      is used for 0x addresses.
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: >-
+              A wallet address or .eth name.
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: >-
+              The network, for example Ethereum, Base or Celo.
+          - name: token
+            type: string
+            intents: ["*"]
+            description: >-
+              A token name such as USDC, or its contract address. Left out for the network's own
+              coin.
+
+intent_mapping:
+  WALLET_BALANCE_CHECK_GENERAL:
+    endpoint: /wallet-balance
+    input:
+      address:
+        from: address
+        how: >-
+          The wallet address or .eth name exactly as written in the question.
+      chain:
+        from: chain
+        how: >-
+          The blockchain network the question names, for example Ethereum, Base or Celo.
+      token:
+        from: token
+        how: >-
+          The token the question names, by symbol or contract address. Leave it out when none is
+          named.
+    output:
+      address: { path: address }
+      chain: { path: chain }
+      balance: { path: balance }
+      token_symbol: { path: token_symbol }
+      as_of: { path: as_of }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL
+
+input_schema:
+  type: object
+  required: [address]
+  properties:
+    address:
+      type: string
+      description: >-
+        A wallet address or .eth name.
+    chain:
+      type: string
+      description: >-
+        The network, for example Ethereum, Base or Celo.
+    token:
+      type: string
+      description: >-
+        A token name such as USDC, or its contract address. Left out for the network's own coin.
+
+output_schema:
+  type: object
+  properties:
+    balance: { type: [number, "null"] }
+    answer: { type: string }
+    address: { type: [string, "null"] }
+    balance_exact: { type: string }
+    token_symbol: { type: [string, "null"] }
+    token_contract: { type: string }
+    ens_name: { type: string }
+    chain: { type: [string, "null"] }
+    block_number: { type: number }
+    servers_agree: { type: [boolean, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }

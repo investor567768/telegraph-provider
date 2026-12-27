@@ -19,6 +19,30 @@
     {
       "source": "/api/dns-record",
       "destination": "/api/web-facts?view=dns"
+    },
+    {
+      "source": "/api/crypto-price",
+      "destination": "/api/web-facts?view=price"
+    },
+    {
+      "source": "/api/gas-price",
+      "destination": "/api/web-facts?view=gas"
+    },
+    {
+      "source": "/api/transaction",
+      "destination": "/api/web-facts?view=tx"
+    },
+    {
+      "source": "/api/wallet-balance",
+      "destination": "/api/web-facts?view=balance"
+    },
+    {
+      "source": "/api/token-supply",
+      "destination": "/api/web-facts?view=supply"
+    },
+    {
+      "source": "/api/email-security",
+      "destination": "/api/web-facts?view=email"
     }
   ],
   "functions": {

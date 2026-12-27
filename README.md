@@ -24,6 +24,23 @@ Part 1 miner. It shares this repo and website with Part 1, and each miner has it
 | **Storm, fire and grid** | How bad is the storm risk here, and in New South Wales, which live fires are close to power lines, substations or power stations? | `STORM_ALERT_GENERAL`, **#7066**, [miner-storm-grid.yaml](miner-storm-grid.yaml) | **Live** since 24 Dec, on its third check. The first two failed. The second answered all 5 questions, but only 1 answer was graded good: the reply was long, with the plain answer at the end. Putting it first, at `/api/storm-alert`, was the change before it passed. Another builder has called it through Telegraph and shared the [receipt hash](docs/cascade-grid.md#used-by-other-builders) | [Gilgandra NSW, next 24 hours](https://telegraph-provider.vercel.app/api/storm-grid?location=Gilgandra%20NSW&window_hours=24) | [storm-grid.js](api/storm-grid.js) |
 | **SEC filing monitor** | Has this company filed its 10-K, 10-Q or 8-K, when did the SEC accept it, and what did it say? | `REGULATORY_FILING_MONITOR_GENERAL`, **#7119**, [miner-sec-filings.yaml](miner-sec-filings.yaml) | **Live** since 25 Dec. Started in Part 1 as #6353, where 0 of its 4 graded answers passed, so it never went live. In Part 2 the reply was rebuilt: plain answer first, one line per filing, acceptance time in US Eastern as EDGAR gives it | [Tesla, latest 10-Q](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | [sec-filings.js](api/sec-filings.js) |
 
+### Internet and blockchain facts (new on 27 December)
+
+Questions with a checkable answer. Every reply starts with the answer, then one plain sentence. Sources are asked separately and the reply says whether they agree. When something cannot be known, the reply says so instead of guessing.
+
+| Miner | Question it answers | Intent | Registration | Try it |
+|---|---|---|---|---|
+| **Website certificate** | Is this site's certificate valid now, and if not, why? Checks up to three of its servers. | `SSL_VERIFICATION_CERT` | **#7350**, [miner-site-certificate.yaml](miner-site-certificate.yaml) | [An expired one](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com) |
+| **DNS record** | Does this domain have this record? Google and Cloudflare are asked separately. | `DNS_RECORD_LOOKUP_GENERAL` | **#7351**, [miner-dns-record.yaml](miner-dns-record.yaml) | [Gmail MX](https://telegraph-provider.vercel.app/api/dns-record?name=gmail.com&record_type=MX) |
+| **Email security** | Did the lookup work, and what do SPF and DMARC tell a mail server to do with forged mail? | `EMAIL_SECURITY_GENERAL` | not registered yet, [miner-email-security.yaml](miner-email-security.yaml) | [Google DMARC](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) |
+| **Crypto price** | What is this coin worth in US dollars? The middle of up to four sources. | `CRYPTO_PRICE_USD` | not registered yet, [miner-crypto-price.yaml](miner-crypto-price.yaml) | [Bitcoin](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC) |
+| **Network fee** | What does a transaction cost now? 12 networks, including Celo, Solana and Bitcoin. | `GAS_PRICE_GENERAL` | not registered yet, [miner-gas-price.yaml](miner-gas-price.yaml) | [Celo](https://telegraph-provider.vercel.app/api/gas-price?chain=celo) |
+| **Transaction lookup** | What happened to this transaction? With no network named, it is found for you. | `ONCHAIN_TX_LOOKUP_GENERAL` | not registered yet, [miner-transaction.yaml](miner-transaction.yaml) | [The first Ethereum transaction](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) |
+| **Wallet balance** | How much of a coin or token does this wallet hold? | `WALLET_BALANCE_CHECK_GENERAL` | not registered yet, [miner-wallet-balance.yaml](miner-wallet-balance.yaml) | [A burn address on Celo](https://telegraph-provider.vercel.app/api/wallet-balance?address=0x000000000000000000000000000000000000dEaD&chain=celo) |
+| **Token supply** | How many of this token exist, and how many are burned? | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | not registered yet, [miner-token-supply.yaml](miner-token-supply.yaml) | [USDC on Celo](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) |
+
+Code: [web-facts.js](lib/web-facts.js), [email-facts.js](lib/email-facts.js), [chain-facts.js](lib/chain-facts.js). Limits: early certificate revocation is not checked, and public servers may not hold very old transactions.
+
 **Using these answers through Telegraph:** [Run or pause?](docs/mission-12/README.md) buys a Bitcoin hashprice and a grid price through Telegraph's MCP server and decides whether a mining site should run. It has receipts, a failure case, and a recorded run you can repeat with no key (Mission 12).
 
 **Try it in 60 seconds, no key or wallet:**
@@ -59,7 +76,7 @@ share of the region affected.
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (196 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (231 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
 
 ---
 
@@ -87,7 +104,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (196 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (231 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 
