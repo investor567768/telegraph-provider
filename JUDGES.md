@@ -22,17 +22,24 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 5: run the tests.** `npm test` runs 262 of them with no key and no internet.
 
-## Each criterion, and the proof
+## How Part 2 is judged
 
-The bar is 70 out of 100, with at least 24 of the 35 quality points for each counted miner. Points and wording follow a summary of the rules another builder saved on 20 December. If anything differs, the [official Part 2 rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules) win.
+Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules), read on 27 December 2026.
+
+- **Quality is the way in.** An entry needs 70 out of 100, and each counted miner needs 24 of the 35 quality points.
+- **Then the count decides.** The more distinct, working miners pass, the higher the entry ranks. Copies and thin wrappers do not add to the count.
+- **Ties** go to breadth and fit with the missions, then measured quality, then verified repeat use and reliability.
+- **Telegraph's MCP server must be used** for a real task, with the request, the result and the record of payment.
+
+## Each criterion, and the proof
 
 | Criterion | Points | Proof | What we do not claim |
 |---|---|---|---|
 | **Independently tested intelligence quality** | 35 | Four Part 2 miners are live. The certificate miner (#7350) passed Telegraph's test on its first try. The SEC miner (#7119) passed in Part 2 after failing in Part 1. The storm miner (#7066) passed on its third check. The crypto price miner (#7360) has passed and is waiting to go live. [Checks against other people's figures](#checked-against-other-peoples-figures) are below | No quality score out of 35. The Australian price miner (#6895) went live because its test timed out, so its answers have not been graded. Seven miners are still waiting for their test |
-| **Reliability, uptime, capacity** | 20 | Blockchain and DNS questions go to two or three separate servers at once, so one failing does not stop the answer. The wash trading check has a second way to read trades. Failures come back with a reason | No measured uptime figure. All miners share one website host |
-| **Capability coverage and consumer outcomes** | 15 | Twelve miners on twelve Intents. Four of those Intents are core to nine of the 18 missions ([map](#missions)). Two finished uses: Last One Out for token buyers, and [run or pause](docs/mission-12/README.md) for a Bitcoin mining site | A mission listing an Intent does not mean its users have used our miner |
-| **Verified consumption through Telegraph** | 10 | Our own requests, with [receipts](docs/mcp-evidence.md). One other builder, NFT KING, called the storm miner through Telegraph on 25 December: [0xc0cd…346f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f) | That call was a swap: we called his miner too. No ranked routing and no repeat use by outsiders is claimed |
-| **Cost, latency, serving economics** | 10 | $0.01 for each answer. No paid data source and no language model, so an answer costs almost nothing to serve. Telegraph recorded 567 milliseconds for each of two requests on 25 December, both to our Part 1 miners | We have not measured the speed of each Part 2 miner |
+| **Reliability, uptime and capacity** | 20 | Blockchain and DNS questions go to two or three separate servers at once, so one failing does not stop the answer. The wash trading check has a second way to read trades. Failures come back with a reason | No measured uptime figure. All miners share one website host |
+| **Useful capability coverage and consumer outcomes enabled** | 15 | Twelve miners on twelve Intents. Four of those Intents are core to nine of the 18 missions ([map](#missions)). Two finished uses: Last One Out for token buyers, and [run or pause](docs/mission-12/README.md) for a Bitcoin mining site | A mission listing an Intent does not mean its users have used our miner |
+| **Verified meaningful consumption through Telegraph** | 10 | Our own requests, with [receipts](docs/mcp-evidence.md). One other builder, NFT KING, called the storm miner through Telegraph on 25 December: [0xc0cd…346f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc0cd30b9a295157a1f8c68790ce956025621c6108a76e1a583f7e83196fa346f) | That call was a swap: we called his miner too. No ranked routing and no repeat use by outsiders is claimed |
+| **Cost, latency and serving economics** | 10 | $0.01 for each answer. No paid data source and no language model, so an answer costs almost nothing to serve. Telegraph recorded 567 milliseconds for each of two requests on 25 December, both to our Part 1 miners | We have not measured the speed of each Part 2 miner |
 | **Integration and documentation** | 10 | Every miner has a registration file, a link to try it, and the same reply shape: the answer, the source, the time and how sure it is | |
 
 **Telegraph MCP (required).** We used Telegraph's own MCP server, version 2.4.4, for two real tasks: whether a Bitcoin mining site should run, and what an attack on Woolworths affected. [Requests, results and receipts](docs/mcp-evidence.md). The miners registered on 27 December have not been asked this way yet.
