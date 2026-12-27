@@ -1,0 +1,103 @@
+version: "1"
+kind: miner
+id: 7319212
+slug: chrysolite-dns-record
+protocol: generic
+name: DNS Record Check (two resolvers compared)
+description: >-
+  Says whether a domain has a DNS record of a given type right now, and shows its value: A, AAAA,
+  MX, TXT, NS, CNAME, SOA, CAA, SRV, DS, DNSKEY, HTTPS, TLSA and PTR, plus SPF and DMARC, which are
+  read from the TXT record where they live. Google and Cloudflare are asked separately, and the
+  answer says so when they disagree. "The domain does not exist", "it exists without that record"
+  and "its name servers are broken" are three different answers, and the last is never reported as
+  a missing record.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /dns-record
+    external_path: /api/dns-record
+    method: GET
+    description: >-
+      Whether a DNS record of the requested type exists for a name: true or false first, then one
+      plain sentence with the values, then the TTL, whether the domain exists, whether DNSSEC
+      validated it and whether both resolvers agree. With no type, the A record is checked.
+      Text with no domain name in it returns HTTP 400.
+    intents: [DNS_RECORD_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: >-
+              The domain name to look up, for example example.com or _dmarc.example.com.
+        optional:
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: >-
+              The record type, for example A, AAAA, MX, TXT, NS, CNAME, CAA, SPF or DMARC. Default is A.
+
+intent_mapping:
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /dns-record
+    input:
+      name:
+        from: name
+        how: >-
+          The domain name the question asks about, exactly as written, including any subdomain.
+      record_type:
+        from: record_type
+        how: >-
+          The DNS record type the question names, for example MX. Use A when it names none.
+    output:
+      has_record: { path: has_record }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - DNS_RECORD_LOOKUP_GENERAL
+
+input_schema:
+  type: object
+  required: [name]
+  properties:
+    name:
+      type: string
+      description: The domain name to look up, for example example.com.
+    record_type:
+      type: string
+      description: The DNS record type, for example A, MX or TXT. Default is A.
+
+output_schema:
+  type: object
+  properties:
+    has_record: { type: [boolean, "null"] }
+    answer: { type: string }
+    records: { type: array }
+    ttl_seconds: { type: [number, "null"] }
+    name: { type: string }
+    record_type: { type: string }
+    domain_exists: { type: [boolean, "null"] }
+    dnssec_validated: { type: [boolean, "null"] }
+    resolvers_agree: { type: [boolean, "null"] }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    source: { type: string }
+    checked_at: { type: string }

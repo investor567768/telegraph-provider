@@ -11,6 +11,14 @@
     {
       "source": "/api/power-price",
       "destination": "/api/aemo-price?view=brief"
+    },
+    {
+      "source": "/api/site-certificate",
+      "destination": "/api/web-facts?view=certificate"
+    },
+    {
+      "source": "/api/dns-record",
+      "destination": "/api/web-facts?view=dns"
     }
   ],
   "functions": {
@@ -24,6 +32,9 @@
     "api/storm-grid.js": {
       "maxDuration": 30,
       "includeFiles": "lib/**"
+    },
+    "api/web-facts.js": {
+      "maxDuration": 20
     },
     "api/gfs-gust.js": {
       "maxDuration": 15

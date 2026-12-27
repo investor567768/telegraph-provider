@@ -1,0 +1,92 @@
+version: "1"
+kind: miner
+id: 7319211
+slug: chrysolite-site-certificate
+protocol: generic
+name: Website Certificate Check (every server, plain reason)
+description: >-
+  Says whether a website's TLS/SSL certificate is valid and trusted right now, and why not when it
+  is not: expired, not valid yet, issued for another name, self-signed, sent without its
+  intermediate, or from an authority that is not trusted. It reads the certificate from the site's
+  own handshake and checks it against the Mozilla list of trusted authorities. When a site runs on
+  several servers, up to three are checked, and a server that differs from the others is reported.
+  A site that does not answer is "unknown", never a guess. Early revocation is not checked.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /site-certificate
+    external_path: /api/site-certificate
+    method: GET
+    description: >-
+      Whether the certificate of a domain is valid and trusted now: true or false first, then one
+      plain sentence with the reason, the issuer, the dates and the days left. A domain that does
+      not exist is false. A server that does not answer returns null with the reason. Text with no
+      public domain name in it returns HTTP 400.
+    intents: [SSL_VERIFICATION_CERT]
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: >-
+              The domain name to check, for example example.com. A link to the site also works.
+
+intent_mapping:
+  SSL_VERIFICATION_CERT:
+    endpoint: /site-certificate
+    input:
+      host:
+        from: host
+        how: >-
+          The domain name the question asks about, exactly as written, including any subdomain.
+          Example: "expired.badssl.com".
+    output:
+      certificate_valid: { path: certificate_valid }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - SSL_VERIFICATION_CERT
+
+input_schema:
+  type: object
+  required: [host]
+  properties:
+    host:
+      type: string
+      description: The domain name to check, for example example.com.
+
+output_schema:
+  type: object
+  properties:
+    certificate_valid: { type: [boolean, "null"] }
+    answer: { type: string }
+    host: { type: string }
+    problem: { type: [string, "null"] }
+    issuer: { type: [string, "null"] }
+    valid_from: { type: [string, "null"] }
+    expires: { type: [string, "null"] }
+    days_left: { type: [number, "null"] }
+    servers_checked: { type: number }
+    servers_agree: { type: [boolean, "null"] }
+    verdict: { type: string }
+    confidence: { type: number }
+    reason: { type: string }
+    source: { type: string }
+    checked_at: { type: string }
