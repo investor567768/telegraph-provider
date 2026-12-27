@@ -43,6 +43,10 @@
     {
       "source": "/api/email-security",
       "destination": "/api/web-facts?view=email"
+    },
+    {
+      "source": "/api/wash-trading",
+      "destination": "/api/web-facts?view=wash"
     }
   ],
   "functions": {

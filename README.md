@@ -38,6 +38,7 @@ Questions with a checkable answer. Every reply starts with the answer, then one 
 | **Transaction lookup** | What happened to this transaction? With no network named, it is found for you. | `ONCHAIN_TX_LOOKUP_GENERAL` | not registered yet, [miner-transaction.yaml](miner-transaction.yaml) | [The first Ethereum transaction](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) |
 | **Wallet balance** | How much of a coin or token does this wallet hold? | `WALLET_BALANCE_CHECK_GENERAL` | not registered yet, [miner-wallet-balance.yaml](miner-wallet-balance.yaml) | [A burn address on Celo](https://telegraph-provider.vercel.app/api/wallet-balance?address=0x000000000000000000000000000000000000dEaD&chain=celo) |
 | **Token supply** | How many of this token exist, and how many are burned? | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | not registered yet, [miner-token-supply.yaml](miner-token-supply.yaml) | [USDC on Celo](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) |
+| **Wash trading check** | Is this token's volume real, or a few wallets trading with themselves? Names the wallets and gives transactions as proof. | `WASH_TRADING_DETECTION_GENERAL` | not registered yet, [miner-wash-trading.yaml](miner-wash-trading.yaml) | [BRETT on Base](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base) |
 
 Code: [web-facts.js](lib/web-facts.js), [email-facts.js](lib/email-facts.js), [chain-facts.js](lib/chain-facts.js). Limits: early certificate revocation is not checked, and public servers may not hold very old transactions.
 
@@ -76,7 +77,7 @@ share of the region affected.
 new work). A truth source for `STOCK_PRICE_ASX_EQUITY` is in the
 [evaluator repo](https://github.com/investor567768/telegraph-evaluator/blob/main/asx-price-truth-source.yaml).
 
-Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (232 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
+Inputs, outputs, a real answer and the limits: [docs/cascade-grid.md](docs/cascade-grid.md). Tests: `npm test` (248 tests, offline). Checked against the Telegraph Cascade requirements: [docs/cascade-audit.md](docs/cascade-audit.md).
 
 ---
 
@@ -104,7 +105,7 @@ Source: the [official Season II rules](https://anjoman.ai/dashboard/hackathon/se
 | Check it | Every answer names the operator, the exact interval in UTC, the operator's own time stamp and the source file. Compare the number with that file, or open the [public accuracy run](https://github.com/investor567768/telegraph-provider/actions/runs/50250234983) (24 of 24 match). |
 | Inspect it | Anjoman → Activity shows registration #6129 and its paid periods ([screenshot, 2 Dec 2026](miners-earnings-2dec.png), $0.1557 USDC across 15 periods). The claim transaction of 26 Nov 2026 ($0.1197) is on the [Sepolia explorer](https://sepolia.etherscan.io/tx/0x81cdf8c69f8b1c9c1b07a4aac21f1a8adc8e5759a8eb4566513cd6a92e7f6f32). |
 | Break it | Ask for something it should not answer: [ERCOT](https://telegraph-provider.vercel.app/api/grid-price?node_or_zone=ERCOT%20Houston%20hub) (refused with a 404 and a reason), a date in the future, or a place that does not exist. It refuses instead of guessing. |
-| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (232 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
+| Reproduce it | `git clone https://github.com/investor567768/telegraph-provider`, then `npm test` (248 tests, Node 18+). The daily [accuracy workflow](https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml) and [test/accuracy.ps1](test/accuracy.ps1) repeat the live check. |
 
 ## For judges (5 minutes)
 

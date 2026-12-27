@@ -1,10 +1,12 @@
 // GET /api/site-certificate?host=example.com   and   GET /api/dns-record?name=example.com&record_type=MX
 // GET /api/crypto-price?symbol=BTC   /api/gas-price?chain=celo   /api/transaction?tx_hash=0x...&chain=base
 // GET /api/wallet-balance?address=0x...&chain=celo&token=USDC   /api/token-supply?token=USDC on Base   /api/email-security?domain=example.com&record_type=MX
+// GET /api/wash-trading?token=0x...&chain=base
 // One function serves them all (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
 import { certificate, record, BadInput } from '../lib/web-facts.js';
 import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '../lib/chain-facts.js';
 import { email } from '../lib/email-facts.js';
+import { wash } from '../lib/wash-facts.js';
 
 // view -> [answer, seconds an answer may be reused]
 const MORE = {
@@ -14,6 +16,7 @@ const MORE = {
   balance: [q => balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
+  wash: [q => wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network')), 60],
 };
 
 export default async function handler(req, res) {

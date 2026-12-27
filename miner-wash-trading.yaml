@@ -1,0 +1,119 @@
+version: "1"
+kind: miner
+id: 7319219
+slug: chrysolite-wash-trading
+protocol: generic
+name: Wash Trading Check (wallet by wallet, with proof)
+description: >-
+  Is a token's trading volume real, or a few wallets trading with themselves? Reads up to the last
+  300 trades of the token's busiest pool, groups them by wallet, and measures how much of the volume
+  comes from wallets that buy and sell again and again. On Ethereum-style networks it also asks the
+  chain whether the top traders sent the token to each other. Names the wallets and gives
+  transaction hashes as proof. Covers Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, BNB Smart
+  Chain, Avalanche, Celo, Gnosis, Linea and Solana. It measures a pattern and says when bots or
+  arbitrage explain it.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /wash-trading
+    external_path: /api/wash-trading
+    method: GET
+    description: >-
+      Verdict on whether a token's trading volume looks artificial: a plain answer first, a score
+      from 0 to 1, the share made by looping wallets and by linked wallets, and the wallets with
+      example transactions. With too few trades to judge, the verdict is null with the reason.
+    intents: [WASH_TRADING_DETECTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: >-
+              The token or pool contract address, for example
+              0x833589fcd6edb6e08f4c7c32d4f71b54bda02913, or a ticker such as BRETT.
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: >-
+              The network, for example Ethereum, Base or Solana.
+
+intent_mapping:
+  WASH_TRADING_DETECTION_GENERAL:
+    endpoint: /wash-trading
+    input:
+      token:
+        from: token
+        how: >-
+          The token or pool contract address exactly as written in the question. If the question has
+          no address, the ticker.
+      chain:
+        from: chain
+        how: >-
+          The blockchain network the question names, for example Ethereum, Base or Solana. Leave it
+          out when none is named.
+    output:
+      wash_trading_detected: { path: wash_trading_detected }
+      wash_trading_score: { path: wash_trading_score }
+      verdict: { path: verdict }
+
+semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - WASH_TRADING_DETECTION_GENERAL
+
+input_schema:
+  type: object
+  required: [token]
+  properties:
+    token:
+      type: string
+      description: >-
+        The token or pool contract address, for example 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913,
+        or a ticker such as BRETT.
+    chain:
+      type: string
+      description: >-
+        The network, for example Ethereum, Base or Solana.
+
+output_schema:
+  type: object
+  properties:
+    wash_trading_detected: { type: [boolean, "null"] }
+    answer: { type: string }
+    wash_trading_score: { type: [number, "null"] }
+    token_symbol: { type: [string, "null"] }
+    token_contract: { type: string }
+    chain: { type: string }
+    pool: { type: string }
+    volume_24h_usd: { type: number }
+    liquidity_usd: { type: number }
+    trades_checked: { type: number }
+    unique_traders: { type: number }
+    repeat_loop_share: { type: number }
+    linked_wallet_share: { type: number }
+    top5_share: { type: number }
+    loop_wallets: { type: array }
+    linked_transfers: { type: [array, "null"] }
+    limits: { type: string }
+    confidence: { type: number }
+    verdict: { type: string }
+    reason: { type: string }
+    source: { type: string }
+    as_of: { type: string }
