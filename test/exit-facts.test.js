@@ -41,3 +41,9 @@ test('what cannot be known is said', async () => {
   world({ info: curve(1) }); assert.match((await exit(M)).answer, /left its launch curve/); world({ rep: report({ markets: [] }) }); assert.match((await exit(M)).answer, /no pool/);
   world({ rep: null }); await assert.rejects(exit(M), /could not be read/);
 });
+test('a big token gets no last one out figure, because it sells in many places', async () => {
+  const amm = (id, size) => ({ pubkey: id, marketType: 'raydium', mintA: M, mintB: SOL, liquidityA: 'VA', liquidityB: 'VB', lp: { quoteUSD: size } });
+  world({ rep: report({ markets: [amm('P', 2e6)] }), bal: { VA: '1000000', VB: '33000' } }); let a = await exit(M); assert.equal(a.verdict, 'sells_in_many_places'); assert.equal(a.you_get_back_last_usd, null); assert.match(a.answer, /would mislead/);
+  world({ rep: report({ markets: [amm('P', 3000), amm('Q', 2900)] }), bal: { VA: '1000000', VB: '50' } }); a = await exit(M); assert.equal(a.verdict, 'sells_in_many_places');
+  world({ rep: report({ markets: [amm('P', 3000), amm('Q', 100)], creatorBalance: 5000000 }), bal: { VA: '100000000', VB: '50' } }); a = await exit(M); assert.ok(a.you_get_back_last_usd > 0); assert.match(a.answer, /less than 0\.1%/);
+});
