@@ -29,7 +29,7 @@ test('claimed figures are found, and other numbers are not claims', () => {
   for (const [q, n] of [['Is the total supply of USDC 1 billion?', 1e9], ['Does it hold more than 32 ETH?', 32], ['Verify that supply is 21,000,000', 21e6], ['Confirm the balance is 0.5 ETH', 0.5], ['is it 80B tokens', 80e9], ['What is the total supply of USDC?', null], [`What is the balance of ${A}?`, null], ['Was it mined in block 100?', null], ['How much did it hold on 2026-12-01?', null], ['Does the ERC-20 token have 18 decimals?', null]]) assert.equal(claimed(q)?.n ?? null, n, q);
   assert.equal(claimed('Does it hold more than 32 ETH?').way, 'over'); assert.equal(claimed('is it less than 5?').way, 'under');
 });
-test('figures are rounded for reading', () => { for (const [x, y] of [['1234.567890123', '1,234.56789'], ['0.000000000123456', '0.0000000001234'], ['5', '5'], ['1000000', '1,000,000'], ['0', '0'], ['1.5000000001', '1.5']]) assert.equal(round(x), y); });
+test('figures are rounded for reading', () => { for (const [x, y] of [['1234.567890123', '1,234.56789'], ['1.2999999', '1.3'], ['999999.9999999', '1,000,000'], ['0.00000000000003133760', '0.00000000000003134'], ['95120054.84555048', '95,120,054.84555'], ['0.000000000123456', '0.0000000001235'], ['5', '5'], ['1000000', '1,000,000'], ['0', '0'], ['1.5000000001', '1.5']]) assert.equal(round(x), y); });
 
 test('transaction: status, gas used, time, sender, recipient and amount come in one answer', async () => {
   world(); const r = await askTransaction(`What was the status and gas used of transaction ${H} on Ethereum?`, H, 'ethereum');
@@ -45,6 +45,8 @@ test('transaction: failed, pending, missing, contract creation and token transfe
   world({ tx: { to: null, input: '0x60' }, receipt: { contractAddress: B } }); r = await askTransaction('what did it do?', H, 'ethereum'); assert.match(r.answer, new RegExp(`created the contract ${B}`));
   world({ tx: { to: USDC, value: '0x0', input: '0xa9059cbb' + B.slice(2).toLowerCase().padStart(64, '0') + word(2500000) } }); r = await askTransaction('how much was sent?', H, 'ethereum'); assert.match(r.answer, new RegExp(`${A} sent 2\\.5 USDC to ${B} through the token contract ${USDC}`));
 });
+test('transaction: an old block records no success flag, and the answer says so', async () => { world({ receipt: { status: undefined } }); const r = await askTransaction('status?', H, 'ethereum'); assert.match(r.answer, /^The transaction was confirmed on Ethereum in block 100.*do not record whether a transaction succeeded\.$/); assert.doesNotMatch(r.answer, /The transaction succeeded/); });
+test('transaction: a call that sends no coin is not described as a payment', async () => { world({ tx: { value: '0x0', input: '0x12345678' }, receipt: { status: '0x0' } }); assert.match((await askTransaction('did it fail?', H, 'ethereum')).answer, new RegExp(`It tried to call ${B} from ${A}, sending no ETH\\.$`)); });
 test('transaction: nonce and events only when asked', async () => { world({ receipt: { logs: [1, 2] } }); assert.match((await askTransaction('What nonce and how many events?', H, 'ethereum')).answer, /Its nonce is 7\. It emitted 2 events\./); assert.doesNotMatch((await askTransaction('status?', H, 'ethereum')).answer, /nonce|emitted/); });
 test('transaction: no hash, a network we do not read, and silent servers', async () => {
   world(); assert.match((await askTransaction('How do transactions work?')).answer, /^Unknown: that is not a transaction hash/); assert.match((await askTransaction(`status of ${H} on Tron`, H)).answer, /not a network we read/);
@@ -52,9 +54,9 @@ test('transaction: no hash, a network we do not read, and silent servers', async
 });
 
 test('balance: coin, token, several tokens, and an address only in the question', async () => {
-  world(); let r = await askBalance(`How much ETH does ${A} hold on ethereum?`, A, 'ethereum'); assert.equal(r.answer, `${A} holds 1.234567 ETH on Ethereum as of block 500.`); assert.deepEqual([r.address, r.chain, r.balance, r.token_symbol], [A, 'Ethereum', 1.2345678901234568, 'ETH']);
+  world(); let r = await askBalance(`How much ETH does ${A} hold on ethereum?`, A, 'ethereum'); assert.equal(r.answer, `${A} holds 1.234568 ETH on Ethereum as of block 500.`); assert.deepEqual([r.address, r.chain, r.balance, r.token_symbol], [A, 'Ethereum', 1.2345678901234568, 'ETH']);
   r = await askBalance(`What is the USDC balance of ${A} on Ethereum?`); assert.equal(r.answer, `${A} holds 5 USDC on Ethereum as of block 500.`);
-  r = await askBalance(`What are the ETH and USDC balances of ${A} on Ethereum?`, A); assert.match(r.answer, /holds 1\.234567 ETH and 5 USDC on Ethereum/); assert.equal(r.balances.length, 2);
+  r = await askBalance(`What are the ETH and USDC balances of ${A} on Ethereum?`, A); assert.match(r.answer, /holds 1\.234568 ETH and 5 USDC on Ethereum/); assert.equal(r.balances.length, 2);
   r = await askBalance(`How much of token ${USDC} does ${A} hold?`, A); assert.equal(r.token_symbol, 'USDC');
   world({ native: 0n }); assert.match((await askBalance(`balance of ${A}`, A)).answer, /holds 0 ETH/);
 });
@@ -69,7 +71,7 @@ test('balance: dollars only when asked, and a dollar claim is compared in dollar
 });
 test('balance: a past block', async () => {
   world(); assert.equal((await askBalance(`What was the ETH balance of ${A} at block 1,000,000?`, A, 'ethereum')).answer, `${A} held 2 ETH on Ethereum at block 1000000.`);
-  world({ archive: false }); const r = await askBalance(`Balance of ${A} at block 1000000`, A, 'ethereum'); assert.equal(r.balance, null); assert.match(r.answer, /could not be read.*It now holds 1\.234567 ETH/);
+  world({ archive: false }); const r = await askBalance(`Balance of ${A} at block 1000000`, A, 'ethereum'); assert.equal(r.balance, null); assert.match(r.answer, /could not be read.*It now holds 1\.234568 ETH/);
 });
 test('balance: a typing mistake, no wallet, and an unknown token are said plainly', async () => { world(); assert.match((await askBalance('x', A.replace('5aA', '5AA'), 'ethereum')).answer, /typing mistake/); assert.match((await askBalance('What is a wallet?')).answer, /no wallet address/); assert.match((await askBalance('x', A, 'ethereum', 'NOTATOKEN')).answer, /do not know the token/); });
 
