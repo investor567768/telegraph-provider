@@ -30,20 +30,25 @@ endpoints:
     external_path: /api/transaction
     method: GET
     description: >-
-      Status, sender, recipient, block and value of one transaction, in one plain sentence and as
-      fields. value_eth is the amount of the network's own coin. Something that is not a transaction
-      hash returns null with the reason.
+      The transaction the question is about, answered in one short paragraph: whether it succeeded, the
+      block and time, the gas used and the fee, who sent it to whom, and the amount. value_eth is the
+      amount of the network's own coin. Send the whole question, so that the answer covers what was asked.
     intents: [ONCHAIN_TX_LOOKUP_GENERAL]
     params:
       query:
         required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word.
+        optional:
           - name: tx_hash
             type: string
             intents: ["*"]
             description: >-
               The transaction hash: 0x and 64 characters, a Bitcoin transaction id or a Solana
               signature.
-        optional:
           - name: chain
             type: string
             intents: ["*"]
@@ -81,8 +86,12 @@ semantics:
 
 input_schema:
   type: object
-  required: [tx_hash]
+  required: [question]
   properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word.
     tx_hash:
       type: string
       description: >-
@@ -102,15 +111,14 @@ output_schema:
     from: { type: [string, "null"] }
     to: { type: [string, "null"] }
     block_number: { type: [number, "null"] }
+    time: { type: string }
     value_eth: { type: [number, "null"] }
-    value_exact: { type: string }
+    gas_used: { type: number }
+    gas_price_gwei: { type: string }
+    fee_paid: { type: string }
     coin: { type: string }
     token_transfer: { type: [object, "null"] }
-    fee_paid: { type: [string, "null"] }
     chain: { type: [string, "null"] }
-    servers_agree: { type: [boolean, "null"] }
     confidence: { type: number }
     verdict: { type: string }
-    reason: { type: string }
-    source: { type: string }
     as_of: { type: string }

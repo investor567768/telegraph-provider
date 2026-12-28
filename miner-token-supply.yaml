@@ -29,12 +29,19 @@ endpoints:
     external_path: /api/token-supply
     method: GET
     description: >-
-      Total supply of one token in whole tokens, the burned balance, the supply without it, the
-      contract and the block. With no network named, Ethereum is used first.
+      The total supply of one token in whole tokens, with the network and block. Answers yes or no when the
+      question gives a figure to check, and adds the burned or circulating amount when asked. Send the
+      whole question. With no network named, Ethereum is used first.
     intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL]
     params:
       query:
         required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word.
+        optional:
           - name: token
             type: string
             intents: ["*"]
@@ -63,8 +70,12 @@ semantics:
 
 input_schema:
   type: object
-  required: [token]
+  required: [question]
   properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word.
     token:
       type: string
       description: >-
@@ -76,17 +87,13 @@ output_schema:
   properties:
     total_supply: { type: [number, "null"] }
     answer: { type: string }
-    total_supply_exact: { type: string }
-    burnt_balance: { type: [number, "null"] }
-    supply_not_burnt: { type: [number, "null"] }
-    token_symbol: { type: [string, "null"] }
+    circulating_supply: { type: number }
+    burnt_balance: { type: number }
+    token_symbol: { type: string }
     token_contract: { type: string }
     decimals: { type: number }
-    chain: { type: [string, "null"] }
+    chain: { type: string }
     block_number: { type: number }
-    servers_agree: { type: [boolean, "null"] }
     confidence: { type: number }
     verdict: { type: string }
-    reason: { type: string }
-    source: { type: string }
     as_of: { type: string }

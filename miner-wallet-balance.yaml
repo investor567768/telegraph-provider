@@ -29,19 +29,24 @@ endpoints:
     external_path: /api/wallet-balance
     method: GET
     description: >-
-      The balance of one wallet in whole units, with the token, the network and the block it was
-      read at. With no token named, the network's own coin is read. With no network named, Ethereum
-      is used for 0x addresses.
+      What one wallet holds, in whole units, with the token, the network and the block. Answers yes or no
+      when the question gives a figure to check, and gives dollars, several tokens or a past block when
+      asked. Send the whole question. With no network named, Ethereum is used for 0x addresses.
     intents: [WALLET_BALANCE_CHECK_GENERAL]
     params:
       query:
         required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word.
+        optional:
           - name: address
             type: string
             intents: ["*"]
             description: >-
               A wallet address or .eth name.
-        optional:
           - name: chain
             type: string
             intents: ["*"]
@@ -88,8 +93,12 @@ semantics:
 
 input_schema:
   type: object
-  required: [address]
+  required: [question]
   properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word.
     address:
       type: string
       description: >-
@@ -109,15 +118,13 @@ output_schema:
     balance: { type: [number, "null"] }
     answer: { type: string }
     address: { type: [string, "null"] }
-    balance_exact: { type: string }
     token_symbol: { type: [string, "null"] }
+    balances: { type: array }
+    value_usd: { type: number }
     token_contract: { type: string }
     ens_name: { type: string }
     chain: { type: [string, "null"] }
     block_number: { type: number }
-    servers_agree: { type: [boolean, "null"] }
     confidence: { type: number }
     verdict: { type: string }
-    reason: { type: string }
-    source: { type: string }
     as_of: { type: string }
