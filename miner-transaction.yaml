@@ -58,6 +58,26 @@ endpoints:
               The network, for example Ethereum. Left out, every network that uses that kind of id
               is searched.
 
+intent_mapping:
+  ONCHAIN_TX_LOOKUP_GENERAL:
+    endpoint: /transaction
+    input:
+      tx_hash:
+        from: tx_hash
+        how: >-
+          The transaction hash exactly as written in the question.
+      chain:
+        from: chain
+        how: >-
+          The blockchain network the question names. Leave it out when none is named.
+    output:
+      status: { path: status }
+      tx_hash: { path: tx_hash }
+      from: { path: from }
+      to: { path: to }
+      block_number: { path: block_number }
+      value_eth: { path: value_eth }
+
 semantics:
   supported_intents:
     - ONCHAIN_TX_LOOKUP_GENERAL
@@ -81,7 +101,26 @@ input_schema:
         searched.
 
 output_schema:
-  type: string
+  type: [string, object]
   description: >-
-    One short paragraph in plain words: whether the transaction succeeded, its block and time, the gas
-    used and the fee, who sent what to whom.
+    With a question: one short paragraph in plain words, saying whether the transaction succeeded, its
+    block and time, who sent what to whom, the gas used and the fee. With a hash alone, or format=json:
+    the fields below.
+  properties:
+    status: { type: [string, "null"] }
+    answer: { type: string }
+    tx_hash: { type: [string, "null"] }
+    from: { type: [string, "null"] }
+    to: { type: [string, "null"] }
+    block_number: { type: [number, "null"] }
+    time: { type: string }
+    value_eth: { type: [number, "null"] }
+    gas_used: { type: number }
+    gas_price_gwei: { type: string }
+    fee_paid: { type: string }
+    coin: { type: string }
+    token_transfer: { type: [object, "null"] }
+    chain: { type: [string, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    as_of: { type: string }
