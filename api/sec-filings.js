@@ -141,6 +141,24 @@ const ITEMS = {
   '7.01': 'Regulation FD disclosure', '8.01': 'other events', '9.01': 'financial statements and exhibits',
 };
 const itemMeanings = items => String(items || '').split(/[,\s]+/).filter(Boolean).map(i => ({ item: i, meaning: ITEMS[i] || 'item not in the standard 8-K list' }));
+
+// Companies often report a hack under Item 8.01 or 7.01 instead of 1.05, where the item's name says nothing about it. So the
+// filing itself is read, and it counts only when it tells of an incident: a date and a verb of discovery before the incident, or a
+// press release about one. The risk warnings that most filings carry ("we may suffer cybersecurity incidents") do not count.
+const HACK = String.raw`(?:cyber[- ]?security (?:incident|event|attack|breach)|cyber[- ]?(?:attack|incident)|ransomware|data (?:security )?(?:breach|incident)|security incident|threat actors?|unauthori[sz]ed (?:third[- ]part(?:y|ies)|part(?:y|ies)|access|actors?|activity|users?|intrusion))`;
+const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d`;
+const TOLD = new RegExp(String.raw`\b(?:On(?: or about| or around)?|Beginning on|As of|In late|In early)?\s*(${DATE}),?(?:(?!${DATE})[^]){0,260}?\b(?:learned|identified|detected|discovered|became aware|was (?:made aware|notified|informed|alerted)|determined|announced|disclosed|experienced|confirmed|was the (?:target|victim)|sustained|reported)\b(?:(?!\b(?:could|may|might)\b)[^]){0,260}?\b${HACK}`, 'i');
+const RELEASE = new RegExp(String.raw`\b(?:press release|statement|notice)\b[^.]{0,200}\b(?:regarding|about|announcing|concerning|relating to|related to|disclosing)\b[^.]{0,120}\b${HACK}`, 'i');
+function plain(html) {
+  return String(html).replace(/<(script|style|ix:header)[^]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').replace(/&(?:ldquo|rdquo|quot|#822[01]|#x201[cd]);/gi, '"').replace(/&(?:lsquo|rsquo|apos|#821[67]|#39|#x201[89]);/gi, "'").replace(/&amp;/gi, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// { date, quote } when the filing tells of an incident, otherwise null.
+function findIncident(html) {
+  const all = plain(html), start = all.search(/\bItem\s*[78]\.01\b/i), body = (start >= 0 ? all.slice(start) : all).split(/\b(?:cautionary (?:note|statement)|(?:certain )?forward[- ]looking statements\b(?! (?:contained|made) (?:in|by)))/i)[0];
+  const m = TOLD.exec(body) || RELEASE.exec(body); if (!m) return null;
+  const tail = body.slice(m.index + m[0].length).match(/^[^]{0,160}?(?:\.(?=\s|$)|$)/)?.[0] || '';
+  return { date: m[1] && !Number.isNaN(Date.parse(m[1] + ' UTC')) ? ymd(Date.parse(m[1] + ' UTC')) : null, quote: (m[0].trim() + tail).slice(0, 420) };
+}
 const PERIODIC = ['10-K', '10-Q', '20-F', '40-F', '10-K/A', '10-Q/A', '20-F/A', '40-F/A'];
 const MAJOR = new Set(['10-K', '10-Q', '8-K', '20-F', '40-F', '6-K', '10-K/A', '10-Q/A', '8-K/A', '20-F/A', 'S-1', 'S-3', 'S-4', 'F-1', 'DEF 14A', '11-K', 'NT 10-K', 'NT 10-Q', '15-12G', '25-NSE']);
 
@@ -266,6 +284,13 @@ function rows(block) {
   return out;
 }
 
+async function incidentIn(url) { // only the finding is kept, not the page
+  const hit = cache.get(url); if (hit) return hit.body;
+  const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'text/html' }, signal: AbortSignal.timeout(3000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const body = findIncident((await r.text()).slice(0, 3e6)); cache.set(url, { at: Date.now(), body }); return body;
+}
+
 async function allFilings(cik, from) {
   const main = await getJson(`${SUBMISSIONS}CIK${pad(cik)}.json`, 5 * 60000, 'SEC EDGAR');
   if (!main || !main.filings) throw new AnswerError(502, 'SEC EDGAR returned an unexpected answer.');
@@ -330,8 +355,10 @@ async function answer(params) {
   // What the filings say: 8-K items in plain words; for the newest two periodic reports, the key
   // figures from the filing's own XBRL data (revenue, gross profit and margin, net income, EPS, cash).
   let readFigures = 0;
+  const vague = filings.filter(f => /^8-K/.test(f.form) && /\b[78]\.01\b/.test(f.items || '') && !/\b1\.05\b/.test(f.items)).slice(0, 4);
+  await Promise.all(vague.map(async f => { try { f.incident = await incidentIn(f.url); f.incident_checked = true; } catch { f.incident_checked = false; } }));
   for (const f of filings) {
-    if (/^8-K/.test(f.form) && f.items) f.item_meanings = itemMeanings(f.items);
+    if (/^8-K/.test(f.form) && f.items) f.item_meanings = itemMeanings(f.items).map(i => (f.incident && /^[78]\.01$/.test(i.item) && !(i.item === '7.01' && /\b8\.01\b/.test(f.items)) ? { ...i, meaning: `${i.meaning}: a cybersecurity incident${f.incident.date ? ` (${f.incident.date})` : ''}; reported here and not under Item 1.05` } : i));
     if (PERIODIC.includes(f.form) && readFigures < 2) { f.key_figures = await keyFigures(data.cik, f); readFigures++; }
     f.summary = filingSummary(f);
   }
@@ -414,4 +441,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, brief, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache, pickFact, itemMeanings };
+export { findIncident, answer, brief, parsePeriod, pullForm, resolveEntity, formMatches, core, AnswerError, cache, pickFact, itemMeanings };

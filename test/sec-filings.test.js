@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { answer, brief, parsePeriod, pullForm, formMatches, cache } from '../api/sec-filings.js';
+import handler, { findIncident, answer, brief, parsePeriod, pullForm, formMatches, cache } from '../api/sec-filings.js';
 
 // Shapes follow the public SEC answers (company_tickers.json and data.sec.gov submissions). Values are illustrative.
 const TICKERS = {
@@ -231,4 +231,43 @@ test('short answer: every field has the type the registration file promises', as
     for (const k of ['filings', 'urls']) assert.ok(Array.isArray(b[k]), k);
     for (const k of ['filing_count', 'confidence']) assert.equal(typeof b[k], 'number', k);
   }
+});
+
+// Openings of real 8-Ks from 2026 (public records on sec.gov), as the filing words them.
+const HACKS = {
+  'Beta Bionics': ['Item 8.01 Other Events. On November 4, 2026, Beta Bionics, Inc. (the &#8220;Company&#8221;) determined that unauthorized access to certain of the Company&#8217;s information technology systems had occurred.', '2026-11-04'],
+  IEH: ['<td>Item 8.01</td><td>Other Events</td> On August 4, 2026, IEH Corporation (&ldquo;IEH&rdquo;) discovered that it sustained a cybersecurity incident whereby a threat actor using an alias gained unauthorized access to a mailbox.', '2026-08-04'],
+  Itron: ['Item 8.01 Other Events. On April 13, 2026, Itron, Inc. (the "Company" or "Itron") was notified that an unauthorized third party had gained access to certain of its systems.', '2026-04-13'],
+  Quest: ['Item 8.01. Other Events. On October 21, 2026, Quest Diagnostics Incorporated (the "Company") learned of unauthorized access to its Quanum LSM system.', '2026-10-21'],
+  'Analog Devices': ['Item 8.01. Other Events On June 23, 2026, Analog Devices, Inc. (the "Company") identified unauthorized access to certain Company systems.', '2026-06-23'],
+  Evertec: ['Item 8.01 Other Events On May 13, 2026, EVERTEC, Inc. learned of potential unauthorized access to customer data.', '2026-05-13'],
+  'Columbus McKinnon': ['Item 8.01 Other Events. On December 3, 2026, Columbus McKinnon Corporation (the "Company") detected suspicious activity involving access to certain of its information systems by an unauthorized third party.', '2026-12-03'],
+  ADT: ['Item 8.01 Other Information. On April 20, 2026, ADT Inc. became aware of unauthorized access to certain cloud-based environments.', '2026-04-20'],
+  Medtronic: ['Item 7.01. Regulation FD Disclosure On April 24, 2026, Medtronic plc announced that an unauthorized third party had accessed data in certain of its IT systems.', '2026-04-24'],
+};
+test('a hack reported under Item 8.01 or 7.01 is found, with its date', () => {
+  for (const [who, [text, date]] of Object.entries(HACKS)) { const f = findIncident(`<html><body><p>FORM 8-K</p>${text}</body></html>`); assert.ok(f, who); assert.equal(f.date, date, who); assert.ok(f.quote.length <= 420); }
+  assert.ok(findIncident('Item 8.01 Other Events. The Company issued a press release regarding a cybersecurity incident, attached as Exhibit 99.1.'));
+});
+test('ordinary other events and risk warnings are not hacks', () => {
+  for (const t of [
+    'Item 8.01 Other Events. On June 2, 2026, Acme Corp announced a $500 million share repurchase program.',
+    'Item 8.01 Other Events. On June 2, 2026, Acme Corp announced a dividend. Forward-Looking Statements: risks include cybersecurity incidents, data breaches and ransomware.',
+    'Item 7.01 Regulation FD Disclosure. On March 3, 2026, Acme announced its results. We may experience a cybersecurity incident that could harm our business.',
+    'Item 8.01 Other Events. On July 1, 2026, Acme announced that it could be exposed to unauthorized access in the future.',
+    'Item 8.01 Other Events. On May 5, 2026, Acme agreed to acquire SafeNet, a cybersecurity company.',
+    'Item 8.01 Other Events. The annual meeting will be held on June 9, 2026.', '',
+  ]) assert.equal(findIncident(t), null, t);
+});
+test('the answer names the hack; an unreadable or ordinary filing keeps its old wording', async () => {
+  const base = globalThis.fetch, d = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10); let page = HACKS.ADT[0], status = 200;
+  const serve = () => { globalThis.fetch = async url => /company_tickers/.test(url) ? { ok: true, status: 200, text: async () => JSON.stringify({ 0: { cik_str: 1703056, ticker: 'ADT', title: 'ADT Inc.' } }) }
+    : /submissions/.test(url) ? { ok: true, status: 200, text: async () => JSON.stringify({ name: 'ADT Inc.', cik: '1703056', tickers: ['ADT'], filings: { recent: { accessionNumber: ['0001-26-000001'], form: ['8-K'], filingDate: [d], acceptanceDateTime: [d + 'T12:00:00.000Z'], reportDate: [d], primaryDocument: ['a.htm'], primaryDocDescription: ['8-K'], items: ['8.01,9.01'] }, files: [] } }) }
+    : { ok: status === 200, status, text: async () => page }; };
+  const ask = async () => { cache.clear(); serve(); const a = await answer({ entity: 'ADT 8-K' }); return [a, brief(a, {}).answer]; };
+  try {
+    let [a, text] = await ask(); assert.match(text, /Item 8\.01, other events: a cybersecurity incident \(2026-04-20\); reported here and not under Item 1\.05\./); assert.equal(a.filings[0].incident.date, '2026-04-20');
+    page = 'Item 8.01 Other Events. On June 2, 2026, ADT announced a dividend.'; [a, text] = await ask(); assert.match(text, /It reports: Item 8\.01, other events\./); assert.equal(a.filings[0].incident, null);
+    status = 503; [a, text] = await ask(); assert.match(text, /It reports: Item 8\.01, other events\./); assert.equal(a.filings[0].incident_checked, false);
+  } finally { globalThis.fetch = base; cache.clear(); }
 });
