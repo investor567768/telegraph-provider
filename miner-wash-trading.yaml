@@ -5,7 +5,9 @@ slug: chrysolite-wash-trading
 protocol: generic
 name: Wash Trading Check (wallet by wallet, with proof)
 description: >-
-  Is a token's trading volume real, or a few wallets trading with themselves? Reads up to the last
+  Is trading volume real, or a few wallets trading with themselves? Give it trades or wallet facts and
+  it follows who sold to whom, finds loops, and weighs the signs for and against. Give it a token and it
+  measures the volume live. For a token it reads up to the last
   300 trades of the token's busiest pool, groups them by wallet, and measures how much of the volume
   comes from wallets that buy and sell again and again. On Ethereum-style networks it also asks the
   chain whether the top traders sent the token to each other. Names the wallets and gives
@@ -31,20 +33,27 @@ endpoints:
     external_path: /api/wash-trading
     method: GET
     description: >-
-      Verdict on whether a token's trading volume looks artificial: a plain answer first, a score
-      from 0 to 1, the share made by looping wallets and by linked wallets, and the wallets with
-      example transactions. With too few trades to judge, the verdict is null with the reason.
+      Verdict on whether trading is wash trading, with the plain answer first, a score from 0 to 1 and
+      the signs it rests on. Trades or wallet facts in the question are weighed as given. A token is
+      measured live from its last trades, with the wallets and example transactions. Send the whole
+      question.
     intents: [WASH_TRADING_DETECTION_GENERAL]
     params:
       query:
         required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word, with every trade, wallet and figure
+              in it.
+        optional:
           - name: token
             type: string
             intents: ["*"]
             description: >-
-              The token or pool contract address, for example
-              0x833589fcd6edb6e08f4c7c32d4f71b54bda02913, or a ticker such as BRETT.
-        optional:
+              The token or pool contract address, or a ticker such as BRETT. Only when the question is
+              about a real token.
           - name: chain
             type: string
             intents: ["*"]
@@ -80,13 +89,17 @@ semantics:
 
 input_schema:
   type: object
-  required: [token]
+  required: [question]
   properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word, with every trade, wallet and figure in it.
     token:
       type: string
       description: >-
-        The token or pool contract address, for example 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913,
-        or a ticker such as BRETT.
+        The token or pool contract address, or a ticker such as BRETT. Only when the question is about
+        a real token.
     chain:
       type: string
       description: >-
@@ -98,6 +111,10 @@ output_schema:
     wash_trading_detected: { type: [boolean, "null"] }
     answer: { type: string }
     wash_trading_score: { type: [number, "null"] }
+    signs_for: { type: array }
+    signs_against: { type: array }
+    circular_path: { type: array }
+    basis: { type: string }
     token_symbol: { type: [string, "null"] }
     token_contract: { type: string }
     chain: { type: string }

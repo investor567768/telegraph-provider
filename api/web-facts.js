@@ -8,6 +8,7 @@ import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '.
 import { askTransaction, askBalance, askSupply } from '../lib/ask-facts.js';
 import { email } from '../lib/email-facts.js';
 import { wash } from '../lib/wash-facts.js';
+import { askWash } from '../lib/ask-wash.js';
 import { exit } from '../lib/exit-facts.js';
 
 // view -> [answer, seconds an answer may be reused]
@@ -18,7 +19,7 @@ const MORE = {
   balance: [q => q('question') ? askBalance(q('question'), q('address', 'wallet', 'account'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')) : balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => q('question') ? askSupply(q('question'), q('token', 'symbol', 'address', 'contract'), q('chain', 'network')) : supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
-  wash: [q => wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network'), q('trades')), 60],
+  wash: [q => q('question') ? askWash(q('question'), q('token', 'pool', 'address', 'contract', 'symbol'), q('chain', 'network'), q('trades')) : wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network'), q('trades')), 60],
   exit: [q => exit(q('token', 'address', 'mint', 'contract', 'query'), q('chain', 'network'), q('usd', 'amount')), 20],
 };
 

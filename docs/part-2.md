@@ -21,6 +21,8 @@ The short version is in the [README](../README.md). This page has the workings, 
 
 It reads up to the last 300 trades of the token's busiest pool and groups them by wallet. A wallet that buys and sells three or more times each, with at least 1% of the volume, is counted as a loop. On Ethereum-style networks it also asks the blockchain whether the top traders sent the token to each other. In a very large pool, loops are normally arbitrage bots, and the answer says so.
 
+It also judges trades that the question describes, such as "Wallet A sells to B, and B sells it back to A". It follows who sold to whom, looks for a path that returns to its start, and weighs the signs for and against: linked wallets, matched sizes, no change in position, independent funding, market making. No language model is used. The answer names each sign and says that it came from the question, not from the chain. It reads English wording by fixed rules, so unusual phrasing can be missed.
+
 ## What failed, and what changed
 
 | Miner | What happened | What changed |
@@ -29,6 +31,8 @@ It reads up to the last 300 trades of the token's busiest pool and groups them b
 | Storm and fire | Failed twice. The second time it answered all 5 questions, but the plain answer was at the end | The answer now comes first. Live since 24 December |
 | Australian grid price | Failed on 23 and 24 December because it covered too few grids | Great Britain and 15 European zones added. Live since 26 December, after its test timed out, so it is not graded yet |
 | Wash trading | One token's trades could not be read in our first live test | A second way to read them, straight from the blockchain |
+| Wash trading | None of its 4 graded answers passed on 28 December. It could only look up a token, not judge trades given in the question | It now reads the whole question and does both |
+| Transaction, wallet balance, token supply | Rejected on 28 December: 0 of 4, 2 of 5 and 1 of 5 answers passed. They never saw the full question | They now read the whole question and answer it first |
 | Last One Out | Gave misleading figures for PEPE and Fartcoin, which sell in many places | Large tokens no longer get a figure |
 
 ## Work with other builders
