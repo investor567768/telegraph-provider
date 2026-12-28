@@ -49,7 +49,7 @@ test('transaction: an old block records no success flag, and the answer says so'
 test('transaction: a call that sends no coin is not described as a payment', async () => { world({ tx: { value: '0x0', input: '0x12345678' }, receipt: { status: '0x0' } }); assert.match((await askTransaction('did it fail?', H, 'ethereum')).answer, new RegExp(`It tried to call ${B} from ${A}, sending no ETH\\.`)); });
 test('transaction: nonce and events only when asked', async () => { world({ receipt: { logs: [1, 2] } }); assert.match((await askTransaction('What nonce and how many events?', H, 'ethereum')).answer, /Its nonce is 7\. It emitted 2 events\./); assert.doesNotMatch((await askTransaction('status?', H, 'ethereum')).answer, /nonce|emitted/); });
 test('transaction: no hash, a network we do not read, and silent servers', async () => {
-  world(); assert.match((await askTransaction('How do transactions work?')).answer, /^Unknown: that is not a transaction hash/); assert.match((await askTransaction(`status of ${H} on Tron`, H)).answer, /not a network we read/);
+  world(); assert.match((await askTransaction('How do transactions work?')).answer, /^A transaction is found by its hash/); assert.match((await askTransaction(`status of ${H} on Tron`, H)).answer, /not a network we read/);
   globalThis.fetch = async () => { throw new Error('down'); }; await assert.rejects(askTransaction('status?', H, 'ethereum'));
 });
 

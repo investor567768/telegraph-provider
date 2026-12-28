@@ -17,7 +17,7 @@ test('a receipt given in the question is worked out: status, fee, total and conf
 });
 test('the answer never says yes to "did it fail?" when it succeeded', () => assert.match(say('A tx has status 1 but the tokens never arrived. Did it fail?'), /^The transaction succeeded/));
 test('general questions and broken hashes get a real answer, and a question with nothing to go on does not', () => {
-  assert.match(say('Does a failed transaction still cost gas?'), /^Yes/); assert.match(say('What does status 0x1 mean in a receipt?'), /^In a transaction receipt/);
+  assert.match(say('Does a failed transaction still cost gas?'), /^Yes/); assert.match(say('What does status 0x1 mean in a receipt?'), /receipt.*1 \(0x1\) means it succeeded/);
   assert.match(say('Status of 0x1234567890abcdef1234?'), /20 characters after 0x, and a hash has 64/); assert.match(say('How do I cancel a pending transaction?'), /same nonce/);
   for (const q of ['What is the status of my transaction?', 'Did my transaction succeed?', '']) { assert.equal(facts(q), null); assert.equal(withoutId(q), null); }
 });
