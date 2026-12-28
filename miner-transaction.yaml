@@ -7,10 +7,12 @@ name: Transaction Lookup (finds the network for you)
 description: >-
   What happened to one blockchain transaction: confirmed, failed, pending or not found, who sent it,
   who received it, the amount, the fee and the block. Reads Ethereum, Base, Arbitrum One, OP
-  Mainnet, Polygon, BNB Smart Chain, Avalanche, Celo, Gnosis, Linea, Solana and Bitcoin. If the
+  Mainnet, Polygon, BNB Smart Chain, Avalanche, Celo, Gnosis, Linea, ZKsync Era, Scroll, Mantle,
+  Blast, Unichain, Sonic, Solana, Bitcoin and the Sepolia test networks. If the
   network is not named, the networks that use that kind of transaction id are all searched. A token
-  transfer is described as one, for example 500 USDC to an address. Read from independent public
-  servers, and the answer says whether they agree.
+  transfer is described as one, for example 500 USDC to an address. A claim in the question, such as
+  an amount or a recipient, is checked. A receipt described in the question is worked out: status,
+  fee and confirmations. Read from independent public servers, and the answer says whether they agree.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 2
@@ -31,8 +33,8 @@ endpoints:
     method: GET
     description: >-
       The transaction the question is about, answered in one short paragraph: whether it succeeded, the
-      block and time, the gas used and the fee, who sent it to whom, and the amount. value_eth is the
-      amount of the network's own coin. Send the whole question, so that the answer covers what was asked.
+      block and time, the gas used and the fee, who sent it to whom, and the amount. The
+      reply is plain text. Send the whole question, so that the answer covers what was asked.
     intents: [ONCHAIN_TX_LOOKUP_GENERAL]
     params:
       query:
@@ -56,31 +58,7 @@ endpoints:
               The network, for example Ethereum. Left out, every network that uses that kind of id
               is searched.
 
-intent_mapping:
-  ONCHAIN_TX_LOOKUP_GENERAL:
-    endpoint: /transaction
-    input:
-      tx_hash:
-        from: tx_hash
-        how: >-
-          The transaction hash exactly as written in the question.
-      chain:
-        from: chain
-        how: >-
-          The blockchain network the question names. Leave it out when none is named.
-    output:
-      status: { path: status }
-      tx_hash: { path: tx_hash }
-      from: { path: from }
-      to: { path: to }
-      block_number: { path: block_number }
-      value_eth: { path: value_eth }
-
 semantics:
-  signal_mapping:
-    confidence_field: confidence
-    label_field: verdict
-    reason_field: answer
   supported_intents:
     - ONCHAIN_TX_LOOKUP_GENERAL
 
@@ -103,22 +81,7 @@ input_schema:
         searched.
 
 output_schema:
-  type: object
-  properties:
-    status: { type: [string, "null"] }
-    answer: { type: string }
-    tx_hash: { type: [string, "null"] }
-    from: { type: [string, "null"] }
-    to: { type: [string, "null"] }
-    block_number: { type: [number, "null"] }
-    time: { type: string }
-    value_eth: { type: [number, "null"] }
-    gas_used: { type: number }
-    gas_price_gwei: { type: string }
-    fee_paid: { type: string }
-    coin: { type: string }
-    token_transfer: { type: [object, "null"] }
-    chain: { type: [string, "null"] }
-    confidence: { type: number }
-    verdict: { type: string }
-    as_of: { type: string }
+  type: string
+  description: >-
+    One short paragraph in plain words: whether the transaction succeeded, its block and time, the gas
+    used and the fee, who sent what to whom.

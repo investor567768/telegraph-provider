@@ -33,20 +33,20 @@ test('figures are rounded for reading', () => { for (const [x, y] of [['1234.567
 
 test('transaction: status, gas used, time, sender, recipient and amount come in one answer', async () => {
   world(); const r = await askTransaction(`What was the status and gas used of transaction ${H} on Ethereum?`, H, 'ethereum');
-  assert.equal(r.answer, `The transaction succeeded (status: confirmed) on Ethereum in block 100 at 2025-12-28 00:00:00 UTC. It used 21,000 gas of a 30,000 limit at 5 gwei, a fee of 0.000105 ETH. It sent 1.5 ETH from ${A} to ${B}.`);
+  assert.equal(r.answer, `The transaction succeeded (status: confirmed) on Ethereum in block 100 at 2025-12-28 00:00:00 UTC. It sent 1.5 ETH from ${A} to ${B}. It used 21,000 gas of a 30,000 limit at 5 gwei, a fee of 0.000105 ETH.`);
   assert.deepEqual([r.status, r.tx_hash, r.from, r.to, r.block_number, r.value_eth, r.gas_used], ['confirmed', H, A, B, 100, 1.5, 21000]);
   assert.ok(JSON.stringify(r).length < 1100, 'short enough for the judge to read whole');
 });
 test('transaction: the hash and network can come from the question alone', async () => { world({ only: 'base' }); const r = await askTransaction(`Did ${H} go through on Base?`); assert.deepEqual([r.status, r.chain], ['confirmed', 'Base']); });
 test('transaction: failed, pending, missing, contract creation and token transfer', async () => {
-  world({ receipt: { status: '0x0' } }); let r = await askTransaction(`Did ${H} succeed?`, H, 'ethereum'); assert.match(r.answer, /^The transaction failed \(status: reverted\)/); assert.match(r.answer, /It tried to send 1\.5 ETH/); assert.equal(r.status, 'failed');
+  world({ receipt: { status: '0x0' } }); let r = await askTransaction(`Did ${H} succeed?`, H, 'ethereum'); assert.match(r.answer, /^No\. The transaction failed \(status: reverted\)/); assert.match(r.answer, /It tried to send 1\.5 ETH/); assert.equal(r.status, 'failed');
   world({ tx: { blockNumber: null } }); r = await askTransaction('status?', H, 'ethereum'); assert.match(r.answer, /still pending and is in no block yet on Ethereum\./); assert.equal(r.block_number, undefined);
   world({ tx: null }); r = await askTransaction('status?', H, 'ethereum'); assert.equal(r.status, 'not_found'); assert.match(r.answer, /^No transaction with this hash was found on Ethereum/);
   world({ tx: { to: null, input: '0x60' }, receipt: { contractAddress: B } }); r = await askTransaction('what did it do?', H, 'ethereum'); assert.match(r.answer, new RegExp(`created the contract ${B}`));
   world({ tx: { to: USDC, value: '0x0', input: '0xa9059cbb' + B.slice(2).toLowerCase().padStart(64, '0') + word(2500000) } }); r = await askTransaction('how much was sent?', H, 'ethereum'); assert.match(r.answer, new RegExp(`${A} sent 2\\.5 USDC to ${B} through the token contract ${USDC}`));
 });
 test('transaction: an old block records no success flag, and the answer says so', async () => { world({ receipt: { status: undefined } }); const r = await askTransaction('status?', H, 'ethereum'); assert.match(r.answer, /^The transaction was confirmed on Ethereum in block 100.*do not record whether a transaction succeeded\.$/); assert.doesNotMatch(r.answer, /The transaction succeeded/); });
-test('transaction: a call that sends no coin is not described as a payment', async () => { world({ tx: { value: '0x0', input: '0x12345678' }, receipt: { status: '0x0' } }); assert.match((await askTransaction('did it fail?', H, 'ethereum')).answer, new RegExp(`It tried to call ${B} from ${A}, sending no ETH\\.$`)); });
+test('transaction: a call that sends no coin is not described as a payment', async () => { world({ tx: { value: '0x0', input: '0x12345678' }, receipt: { status: '0x0' } }); assert.match((await askTransaction('did it fail?', H, 'ethereum')).answer, new RegExp(`It tried to call ${B} from ${A}, sending no ETH\\.`)); });
 test('transaction: nonce and events only when asked', async () => { world({ receipt: { logs: [1, 2] } }); assert.match((await askTransaction('What nonce and how many events?', H, 'ethereum')).answer, /Its nonce is 7\. It emitted 2 events\./); assert.doesNotMatch((await askTransaction('status?', H, 'ethereum')).answer, /nonce|emitted/); });
 test('transaction: no hash, a network we do not read, and silent servers', async () => {
   world(); assert.match((await askTransaction('How do transactions work?')).answer, /^Unknown: that is not a transaction hash/); assert.match((await askTransaction(`status of ${H} on Tron`, H)).answer, /not a network we read/);
@@ -88,7 +88,8 @@ test('supply: a contract in the question, a coin with no contract, and no token'
 });
 test('the site: with a question the short answer is given, without one the old answer stays', async () => {
   const call = url => new Promise(done => { const res = { setHeader() {}, end: b => done([res.statusCode, JSON.parse(b)]) }; handler({ url }, res); });
-  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.match(r.answer, /21,000 gas/); assert.equal(r.servers, undefined);
+  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.equal(typeof r, 'string', 'a question gets plain text'); assert.match(r, /21,000 gas/);
+  const [, f] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=json&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(f.gas_used, 21000);
   const [, o] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum`); assert.match(o.answer, /^Confirmed: 1\.5 ETH/); assert.ok(o.servers);
   for (const v of ['balance&address=' + A, 'supply&token=USDC']) assert.equal((await call(`/api/web-facts?view=${v}&question=on%20ethereum`))[0], 200);
 });

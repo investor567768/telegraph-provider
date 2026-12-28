@@ -31,8 +31,8 @@ It also judges trades that the question describes, such as "Wallet A sells to B,
 | Storm and fire | Failed twice. The second time it answered all 5 questions, but the plain answer was at the end | The answer now comes first. Live since 24 December |
 | Australian grid price | Failed on 23 and 24 December because it covered too few grids | Great Britain and 15 European zones added. Live since 26 December, after its test timed out, so it is not graded yet |
 | Wash trading | One token's trades could not be read in our first live test | A second way to read them, straight from the blockchain |
-| Wash trading | None of its 4 graded answers passed on 28 December. It could only look up a token, not judge trades given in the question | It now reads the whole question and does both |
-| Transaction, wallet balance, token supply | Rejected on 28 December: 0 of 4, 2 of 5 and 1 of 5 answers passed. They never saw the full question | They now read the whole question and answer it first |
+| Wash trading | None of its 4 graded answers passed on 28 December. It could only look up a token, not judge trades given in the question | It now reads the whole question and does both. Passed the same day |
+| Transaction, wallet balance, token supply | Rejected on 28 December: 0 of 4, 2 of 5 and 1 of 5 answers passed. They never saw the full question | They now read the whole question and answer it first. Balance and supply passed the same day. Transaction lookup failed again, 0 of 5: it now also checks claims, works out a receipt that the question describes, reads ten more networks, and replies to a question in plain text instead of JSON. We ran Telegraph's published grading model on 22 questions of our own: the same sentence passed 22 of 22 as plain text and 10 of 22 inside a JSON object. Over three lengths of reference answer, plain text passed 26 of 30 |
 | Last One Out | Gave misleading figures for PEPE and Fartcoin, which sell in many places | Large tokens no longer get a figure |
 
 ## Work with other builders
