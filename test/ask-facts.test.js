@@ -41,7 +41,7 @@ test('transaction: the hash and network can come from the question alone', async
 test('transaction: failed, pending, missing, contract creation and token transfer', async () => {
   world({ receipt: { status: '0x0' } }); let r = await askTransaction(`Did ${H} succeed?`, H, 'ethereum'); assert.match(r.answer, /^No\. The transaction failed \(status: reverted\)/); assert.match(r.answer, /It tried to send 1\.5 ETH/); assert.equal(r.status, 'failed');
   world({ tx: { blockNumber: null } }); r = await askTransaction('status?', H, 'ethereum'); assert.match(r.answer, /still pending and is in no block yet on Ethereum\./); assert.equal(r.block_number, undefined);
-  world({ tx: null }); r = await askTransaction('status?', H, 'ethereum'); assert.equal(r.status, 'not_found'); assert.match(r.answer, /^No transaction with this hash was found on Ethereum/);
+  world({ tx: null }); r = await askTransaction('status?', H, 'ethereum'); assert.equal(r.status, 'not_found'); assert.match(r.answer, /^Status: not found\. Ethereum has no transaction/);
   world({ tx: { to: null, input: '0x60' }, receipt: { contractAddress: B } }); r = await askTransaction('what did it do?', H, 'ethereum'); assert.match(r.answer, new RegExp(`created the contract ${B}`));
   world({ tx: { to: USDC, value: '0x0', input: '0xa9059cbb' + B.slice(2).toLowerCase().padStart(64, '0') + word(2500000) } }); r = await askTransaction('how much was sent?', H, 'ethereum'); assert.match(r.answer, new RegExp(`${A} sent 2\\.5 USDC to ${B} through the token contract ${USDC}`));
 });

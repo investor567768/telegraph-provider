@@ -5,7 +5,7 @@
 // One function serves them all (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
 import { certificate, record, BadInput } from '../lib/web-facts.js';
 import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '../lib/chain-facts.js';
-import { kindOf } from '../lib/ask-tx.js';
+import { note, kinds } from '../lib/tx-kinds.js';
 import { askTransaction, askBalance, askSupply } from '../lib/ask-facts.js';
 import { email } from '../lib/email-facts.js';
 import { wash } from '../lib/wash-facts.js';
@@ -16,7 +16,7 @@ import { exit } from '../lib/exit-facts.js';
 const MORE = {
   price: [q => cryptoPrice(q('symbol', 'coin', 'token', 'asset', 'query')), 5],
   gas: [q => gasPrice(q('chain', 'network', 'query')), 5],
-  tx: [q => q('question') ? askTransaction(q('question'), q('tx_hash', 'hash', 'tx'), q('chain', 'network')).then(r => { if (process.env.VERCEL) console.log(JSON.stringify(kindOf(q('question'), r))); return r; }) : transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
+  tx: [q => q('question') ? askTransaction(q('question'), q('tx_hash', 'hash', 'tx'), q('chain', 'network')).then(r => { note(q('question'), r); return r; }) : transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
   balance: [q => q('question') ? askBalance(q('question'), q('address', 'wallet', 'account'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')) : balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => q('question') ? askSupply(q('question'), q('token', 'symbol', 'address', 'contract'), q('chain', 'network')) : supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     res.setHeader('access-control-allow-origin', '*'); res.setHeader('cache-control', cache); res.end(JSON.stringify(body));
   };
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams), pick = (...k) => k.map(x => q[x]).find(v => v?.trim());
+  if (q.view === 'tx' && q.kinds) return send(200, kinds());
   if (MORE[q.view]) {
     const [run, reuse] = MORE[q.view];
     if (!Object.entries(q).some(([k, v]) => k !== 'view' && v.trim())) return send(400, { error: 'Nothing was asked. See the examples in the README.' });

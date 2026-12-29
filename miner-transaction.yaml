@@ -13,7 +13,7 @@ description: >-
   transfer is described as one, for example 500 USDC to an address. A claim in the question, such as
   an amount or a recipient, is checked. A receipt described in the question is worked out: status,
   fee and confirmations. General questions, such as what a status or a nonce means, or why a payment is
-  still pending, are answered too. Read from independent public servers, and the answer says whether they agree.
+  still pending, are answered too. A hash that no network has is reported as not found. Read from independent public servers, and the answer says whether they agree.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 2
