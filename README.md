@@ -33,7 +33,7 @@ Tools that find bundled launches, or simulate one sale, already exist. We search
 
 ## Miners added in Part 2
 
-Thirteen miners on 15 Intents. Eleven are live. Status on 30 December 2026.
+Thirteen miners on 15 Intents. Twelve are live. Status on 30 December 2026.
 
 | Miner (tap to try) | It answers | Status | Intent |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Thirteen miners on 15 Intents. Eleven are live. Status on 30 December 2026.
 | [Email security](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) | What do a domain's records tell a mail server to do with forged mail? | **Live**<br>#7379 | `EMAIL_SECURITY_GENERAL` |
 | [Crypto price](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC) | What is this coin worth in US dollars? | **Live**<br>#7360 | `CRYPTO_PRICE_USD` |
 | [Network fee](https://telegraph-provider.vercel.app/api/gas-price?chain=celo) | What does a transaction cost now? | **Live**<br>#7368 | `GAS_PRICE_GENERAL` |
-| [Transaction lookup](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) | What happened to this transaction? Also checks claims about it, and works out a receipt you describe | Failed its earlier tests, rebuilt on 30 December, waiting for a new one<br>#7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
+| [Transaction lookup](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) | What happened to this transaction? Also checks claims about it, and works out a receipt you describe | **Live** since 30 December, after several failed tests<br>#7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
 | [Wallet balance](https://telegraph-provider.vercel.app/api/wallet-balance?address=0x000000000000000000000000000000000000dEaD&chain=celo) | How much does this wallet hold? | **Live**<br>#7371 | `WALLET_BALANCE_CHECK_GENERAL` |
 | [Token supply](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) | How many of this token exist, and how many are burned? | **Live**<br>#7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
 
