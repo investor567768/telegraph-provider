@@ -42,3 +42,7 @@ test('each topic answers at its own address in plain text and leaves only its ki
   globalThis.fetch = async () => miss; const call = u => new Promise(done => handler({ url: u }, { setHeader() {}, end: b => done(JSON.parse(b)) }));
   assert.match(await call('/api/web-facts?view=payment&question=' + encodeURIComponent('Is routing number 021000021 valid?')), /^Yes/); const k = (await kinds()).recent[0]; assert.equal(k.topic, 'payment'); assert.doesNotMatch(JSON.stringify(k), /021000021/);
 });
+test('the card list is read from our own copy, and nothing is sent anywhere', async () => { let asked = 0; globalThis.fetch = async () => { asked++; return miss; }; const r = await payment('Is BIN 411111 a valid Visa, and which bank issued it?'); assert.match(r.answer, /names JPMORGAN CHASE BANK, N\.A\. \(United States\) as its issuer, for a credit card/); assert.equal(r.issuing_country, 'United States'); assert.equal(asked, 0); });
+test('the cost is measured against the price in the best pool itself', async () => {
+  chain([{ at: UNI, fee: 3000, pair: [WETH, USDC], depth: 1e8 }, { at: CAKE, fee: 100, pair: [WETH, USDC], depth: 1e5 }]); const r = await route('Best route to swap 250,000 USDC into WETH on Base'); assert.equal(r.pool_fees_pct, 0.3); assert.ok(Math.abs(r.slippage_pct - 0.249) < 0.02, String(r.slippage_pct));
+});

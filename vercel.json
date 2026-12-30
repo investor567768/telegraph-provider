@@ -90,7 +90,8 @@
       "includeFiles": "lib/**"
     },
     "api/web-facts.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "lib/card-issuers.gz"
     },
     "api/gfs-gust.js": {
       "maxDuration": 15
