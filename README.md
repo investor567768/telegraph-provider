@@ -53,6 +53,8 @@ Thirteen miners on 17 Intents. Eleven are live. Status on 30 December 2026.
 
 Three more free tools have no matching Intent, so they are not registered miners: **Last One Out**, the **price shock** (what a power spike cost each industry) and **supply events** (did the power really go out?).
 
+**Top of its category:** from 24 to 30 December, the Australian grid price miner (#6895) was the top earner in Energy & Infrastructure on Anjoman ([picture](docs/earnings.md#top-of-its-category-for-a-week)). Anjoman's figure is an estimate that includes test traffic.
+
 **Used by another builder:** Anthony's [Cascade Desk](https://countersign.ink/cascade.html), part of Countersign, pays for the grid price and storm miners through Telegraph. Receipts: [grid price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23), [storm](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e).
 
 ## How the answers are made

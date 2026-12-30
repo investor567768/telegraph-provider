@@ -19,4 +19,12 @@ The three Part 2 miners make up $0.2396 of it.
 
 The picture is cut from phone screenshots and placed side by side. The figures are untouched.
 
+## Top of its category for a week
+
+From 24 to 30 December 2026, the Australian grid price miner (#6895) was the top earner in **Energy & Infrastructure** on Anjoman's Miners page: an estimated $0.37 of the category's $2.51, with 251 requests to all miners in it.
+
+![Energy and Infrastructure, last 7 days, on 30 December 2026](energy-top-7-days.png)
+
+Anjoman calls this an estimate and says it includes free-trial and test traffic. The picture joins parts of two pages of the same table.
+
 **What this does not show.** Earnings are rewards from Telegraph. They do not say who asked. Requests that other builders paid for, with receipts, are in the [judges' guide](../JUDGES.md#used-in-other-builders-apps).
