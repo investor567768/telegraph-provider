@@ -5,18 +5,21 @@
 // One function serves them all (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
 import { certificate, record, BadInput } from '../lib/web-facts.js';
 import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '../lib/chain-facts.js';
-import { note, kinds } from '../lib/tx-kinds.js';
+import { note, kinds, carried } from '../lib/tx-kinds.js';
 import { askTransaction, askBalance, askSupply } from '../lib/ask-facts.js';
 import { email } from '../lib/email-facts.js';
 import { wash } from '../lib/wash-facts.js';
 import { askWash } from '../lib/ask-wash.js';
 import { exit } from '../lib/exit-facts.js';
 
+// The kind of each question is noted before the reply goes out, because the server may stop as soon as it has replied.
+const askNoted = async (question, hash, chain) => { const began = new Date(); try { const r = await askTransaction(question, hash, chain); await note(question, r, new Date(), began); return r; } catch (e) { await note(question, { verdict: 'error' }, new Date(), began); throw e; } };
+
 // view -> [answer, seconds an answer may be reused]
 const MORE = {
   price: [q => cryptoPrice(q('symbol', 'coin', 'token', 'asset', 'query')), 5],
   gas: [q => gasPrice(q('chain', 'network', 'query')), 5],
-  tx: [q => q('question') ? askTransaction(q('question'), q('tx_hash', 'hash', 'tx'), q('chain', 'network')).then(r => { note(q('question'), r); return r; }) : transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
+  tx: [q => q('question') ? askNoted(q('question'), q('tx_hash', 'hash', 'tx'), q('chain', 'network')) : transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
   balance: [q => q('question') ? askBalance(q('question'), q('address', 'wallet', 'account'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')) : balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => q('question') ? askSupply(q('question'), q('token', 'symbol', 'address', 'contract'), q('chain', 'network')) : supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
@@ -30,16 +33,16 @@ export default async function handler(req, res) {
     res.setHeader('access-control-allow-origin', '*'); res.setHeader('cache-control', cache); res.end(JSON.stringify(body));
   };
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams), pick = (...k) => k.map(x => q[x]).find(v => v?.trim());
-  if (q.view === 'tx' && q.kinds) return send(200, kinds());
+  if (q.view === 'tx' && q.kinds) return send(200, await kinds());
+  if (q.view === 'tx' && q.slot) { const k = carried(req.headers); return k ? send(200, k, 's-maxage=86400') : send(404, { error: 'Nothing is kept here.' }); }
   if (MORE[q.view]) {
     const [run, reuse] = MORE[q.view];
     if (!Object.entries(q).some(([k, v]) => k !== 'view' && v.trim())) return send(400, { error: 'Nothing was asked. See the examples in the README.' });
     try {
       const out = await run(pick);
       if (/\b(NaN|undefined|Infinity)\b/.test(out.answer.replace(/"[^"]*"/g, ''))) throw new Upstream('A source sent an answer that makes no sense. Try again shortly.');
-      // A whole question gets a whole sentence back, as a JSON string. Look the transaction up by its hash alone, or add
-      // format=json, for the separate fields.
-      if (q.view === 'tx' && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
+      // The reply holds the whole sentence and the separate fields. Add format=text for the sentence alone.
+      if (q.view === 'tx' && pick('question') && q.format === 'text') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
       return send(200, out, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store'); } catch (e) {
       if (e instanceof BadInput) return send(400, { error: e.message });
       if (!(e instanceof Upstream)) console.error(e); return send(502, { error: e instanceof Upstream ? e.message : 'The check failed on our side. Try again shortly.' });

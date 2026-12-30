@@ -88,7 +88,7 @@ test('supply: a contract in the question, a coin with no contract, and no token'
 });
 test('the site: with a question the short answer is given, without one the old answer stays', async () => {
   const call = url => new Promise(done => { const res = { setHeader() {}, end: b => done([res.statusCode, JSON.parse(b)]) }; handler({ url }, res); });
-  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.equal(typeof r, 'string', 'a question gets plain text'); assert.match(r, /21,000 gas/);
+  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.match(r.answer, /gas/, 'the sentence comes with the fields'); assert.equal(Object.keys(r)[0], 'answer'); assert.match(r.answer, /21,000 gas/); const [, t] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=text&question=gas%20used`); assert.equal(typeof t, 'string');
   const [, f] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=json&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(f.gas_used, 21000);
   const [, o] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum`); assert.match(o.answer, /^Confirmed: 1\.5 ETH/); assert.ok(o.servers);
   for (const v of ['balance&address=' + A, 'supply&token=USDC']) assert.equal((await call(`/api/web-facts?view=${v}&question=on%20ethereum`))[0], 200);

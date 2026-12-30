@@ -35,7 +35,7 @@ endpoints:
     description: >-
       The transaction the question is about, answered in one short paragraph: whether it succeeded, the
       block and time, the gas used and the fee, who sent it to whom, and the amount. The
-      reply is plain text. Send the whole question, so that the answer covers what was asked.
+      reply has that paragraph first, then the separate fields. Send the whole question, so that the answer covers what was asked.
     intents: [ONCHAIN_TX_LOOKUP_GENERAL]
     params:
       query:
@@ -72,7 +72,7 @@ intent_mapping:
         how: >-
           The blockchain network the question names. Leave it out when none is named.
     output:
-      status: { path: status }
+      status: { path: answer }
       tx_hash: { path: tx_hash }
       from: { path: from }
       to: { path: to }
@@ -80,6 +80,10 @@ intent_mapping:
       value_eth: { path: value_eth }
 
 semantics:
+  signal_mapping:
+    confidence_field: confidence
+    label_field: verdict
+    reason_field: answer
   supported_intents:
     - ONCHAIN_TX_LOOKUP_GENERAL
 
@@ -102,11 +106,11 @@ input_schema:
         searched.
 
 output_schema:
-  type: [string, object]
+  type: object
   description: >-
-    With a question: one short paragraph in plain words, saying whether the transaction succeeded, its
-    block and time, who sent what to whom, the gas used and the fee. With a hash alone, or format=json:
-    the fields below.
+    The answer field is one short paragraph in plain words: the detail that was asked for, whether the
+    transaction succeeded, its block and time, who sent what to whom, the gas used and the fee. The
+    other fields hold the same facts one by one.
   properties:
     status: { type: [string, "null"] }
     answer: { type: string }

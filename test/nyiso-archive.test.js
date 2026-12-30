@@ -68,7 +68,7 @@ test('the right day is picked out of a zip holding several days', async () => {
 });
 
 test('future dates are refused before any operator is called (tester case 3)', async () => {
-  for (const q of [{ node_or_zone: 'CAISO', interval_start: '2027-01-01T00:00:00Z' }, { node_or_zone: 'NYC', interval_start: '2027-01-01T00:00:00Z' }]) {
+  for (const q of [{ node_or_zone: 'CAISO', interval_start: '2127-01-01T00:00:00Z' }, { node_or_zone: 'NYC', interval_start: '2127-01-01T00:00:00Z' }]) {
     await assert.rejects(() => answer(q), e => e.status === 404 && /in the future/.test(e.message));
   }
   assert.equal(asked.length, 0);
