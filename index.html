@@ -174,6 +174,18 @@
   .p2row em { font-style:normal; font-size:.88rem; color:var(--muted); }
   @media (max-width:640px){ .p2row { grid-template-columns:1fr; } }
 
+  #asklist h3 { margin:30px 0 8px; font-size:1.05rem; }
+  .qa { border-top:1px solid var(--line); }
+  .qa:last-child { border-bottom:1px solid var(--line); }
+  .qa > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 18px; align-items:baseline; padding:14px 0; }
+  .qa > summary::-webkit-details-marker { display:none; }
+  .qa > summary b { font-weight:600; } .qa > summary:hover b, .qa[open] > summary b { color:var(--accent); }
+  .qa > summary span { grid-column:1; color:var(--muted); font-size:.93rem; }
+  .qa > summary em { grid-row:1; grid-column:2; font-style:normal; font-size:.88rem; color:var(--muted); white-space:nowrap; }
+  .qa .in { padding:0 0 20px; }
+  .qa .say { font-size:1.12rem; line-height:1.5; font-weight:500; }
+  .qa .meta { margin-top:10px; color:var(--muted); font-size:.88rem; }
+
   /* scroll reveal */
   .js .rev { opacity:0; transform:translateY(22px); transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d,0ms); }
   .js .rev.in { opacity:1; transform:none; }
@@ -185,7 +197,7 @@
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
   <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
-  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="cascade">Cascade: Australia <small>new</small></button><button type="button" data-go="aemo">Australian grid <small>new, #6895, #7066</small></button></nav>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="ask">Ask any miner <small>all 15</small></button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="cascade">Cascade: Australia</button><button type="button" data-go="aemo">Australian grid <small>#6895, #7066</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
@@ -194,7 +206,7 @@
     <h1>Answers straight from the source, not from a guess.</h1>
     <p class="lede">Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The numbers below are being read from them as you open this page.</p>
     <p><a href="/check">Buying a token? See what you would get back if everyone sells before you.</a></p>
-    <div class="board" aria-label="Live answers from four miners">
+    <div class="board" aria-label="Live answers from four of the miners">
       <a class="read load" href="#grid" id="rg">
         <div class="rt"><span class="dot"></span><span>Grid power price</span></div>
         <div class="rv" data-v>…</div>
@@ -224,17 +236,28 @@
         <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · AEMO NEM · registration #6895</div>
       </a>
     </div>
-    <p class="regline">The first three are live on the Telegraph testnet from Season II Part 1. The Australian grid and storm miners are registered but have not passed Telegraph's entry check yet. They work here either way. Every answer carries its source, so it can be checked by hand.</p>
+    <p class="regline">Fourteen of our fifteen miners are live on the Telegraph testnet. Transaction lookup is waiting for its test, and works here either way. Every answer names its source, so it can be checked by hand.</p>
+    <section class="p2" aria-labelledby="askh">
+      <h2 id="askh">Ask any of them</h2>
+      <p class="muted">Tokens, wallets, websites, company filings, storms and power. Pick a question and see the answer. No key, wallet or sign-in.</p>
+      <p><button class="go" type="button" data-go="ask">See all fifteen miners</button></p>
+    </section>
     <section class="p2" aria-labelledby="p2h">
-      <h2 id="p2h">New in Part 2: Australia's power grid</h2>
+      <h2 id="p2h">Australia's power grid</h2>
       <p class="muted">When something hits the grid, the first of these shows what is coming and the others answer what it cost and whether the lights went out.</p>
       <a class="p2row" href="#cascade" id="toCascade"><b>See all of it for one state</b><span>Storms and fires, outages and cost together, and the Cascade apps that use this data</span><em>start here</em></a>
       <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storm risk anywhere, plus live fires and the power lines near them in New South Wales</span><em>#7066</em></a>
       <a class="p2row" href="#aemo" data-to="af"><b>What was the price?</b><span>Any 5-minute price, from the market operator's own files</span><em>#6895</em></a>
-      <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>live, not registered yet</em></a>
-      <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>live, not registered yet</em></a>
+      <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>free tool</em></a>
+      <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>free tool</em></a>
     </section>
   </header>
+
+  <section class="block" data-view="ask" id="ask">
+    <h2>Ask any miner</h2>
+    <p class="muted">Tap a question. It opens with an example, and you can type your own.</p>
+    <div id="asklist"></div>
+  </section>
 
   <section class="block" data-view="grid" id="grid">
     <h2>Grid power prices: try it</h2>
@@ -429,7 +452,7 @@
     <p class="muted" style="margin-top:18px">Rita also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 December 2026: “917 ha, under control, it matches.” Building a Cascade app? The inputs, outputs and limits are in <a href="https://github.com/investor567768/telegraph-provider/blob/main/docs/cascade-grid.md">the docs</a>.</p>
   </section>
 
-  <footer data-view="home grid route hash aemo cascade">
+  <footer data-view="home ask grid route hash aemo cascade">
     <div class="foot-links">
       <a href="https://github.com/investor567768/telegraph-provider">Code <span>↗</span></a>
       <a href="https://github.com/investor567768/telegraph-provider/actions/workflows/accuracy.yml">Accuracy runs <span>↗</span></a>
@@ -721,6 +744,68 @@
     e.preventDefault(); document.querySelector('#nav [data-go="aemo"]').click();
     document.getElementById(a.dataset.to).scrollIntoView();
   }));
+  /* ask any miner: the same public addresses that Telegraph calls */
+  (function () {
+    const A = '/api/', TX = '0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060';
+    // [question, what it does, registration, address, input label, examples: [button text, value typed, fixed extras]]
+    const ALL = [
+      ['Tokens and wallets', [
+        ["Is this token's volume real?", 'Finds the few wallets trading with themselves', '#7380', 'wash-trading', 'token', 'Token name or address', [['BRETT on Base', 'BRETT', { chain: 'base' }]]],
+        ['How many of this token exist?', 'With the burned part shown', '#7378', 'token-supply', 'token', 'Token and network', [['USDC on Celo', 'USDC on Celo'], ['USDC on Base', 'USDC on Base']]],
+        ['How much does this wallet hold?', 'Coins and tokens on 12 blockchains', '#7371', 'wallet-balance', 'address', 'Wallet address', [['The burn address on Celo', '0x000000000000000000000000000000000000dEaD', { chain: 'celo' }], ['The same address on Ethereum', '0x000000000000000000000000000000000000dEaD', { chain: 'ethereum' }]]],
+        ['What happened to this transaction?', 'Finds the network, and checks claims about it', '#7370, in testing', 'transaction', 'question', 'Your question, with the transaction hash', [['Did it go through?', 'Did transaction ' + TX + ' succeed, and what was the fee?'], ['Check a claim', 'Is it true that transaction ' + TX + ' sent 500 CELO?']]],
+        ['What is this coin worth?', 'The middle of four sources, in US dollars', '#7360', 'crypto-price', 'symbol', 'Coin', [['Bitcoin', 'BTC'], ['CELO', 'CELO'], ['A coin that does not exist', 'NOTACOIN123']]],
+        ['What does a transaction cost now?', 'The network fee, in gwei and dollars', '#7368', 'gas-price', 'chain', 'Network', [['Ethereum', 'ethereum'], ['Base', 'base'], ['Celo', 'celo']]],
+      ]],
+      ['Websites and email', [
+        ["Is this website's certificate valid?", 'Every server checked, with the reason when it is not', '#7350', 'site-certificate', 'host', 'Website', [['An expired one', 'expired.badssl.com'], ['github.com', 'github.com']]],
+        ['Can someone fake email from this domain?', 'What its records tell a mail server to do with forged mail', '#7379', 'email-security', 'domain', 'Domain', [['google.com', 'google.com', { record_type: 'DMARC' }], ['example.com', 'example.com', { record_type: 'DMARC' }]]],
+        ['Does this domain have this record?', 'Two separate servers compared', '#7351', 'dns-record', 'name', 'Domain', [['Mail servers of gmail.com', 'gmail.com', { record_type: 'MX' }], ['Address of github.com', 'github.com', { record_type: 'A' }]]],
+      ]],
+      ['Companies, weather and power', [
+        ['What has this company filed?', 'Read from the US regulator, the SEC', '#7119', 'sec-brief', 'entity', 'Company', [['Tesla, latest quarter', 'Tesla', { period: 'latest 10-Q' }], ['Apple, latest year', 'Apple', { period: 'latest 10-K' }]]],
+        ['Is a storm or fire coming here?', 'The next hours, with live fires in New South Wales', '#7066', 'storm-alert', 'location', 'Place', [['Gilgandra NSW', 'Gilgandra NSW'], ['Lagos', 'Lagos, Nigeria']]],
+        ['What does power cost in Australia?', "Any 5 minutes, from the market operator's files", '#6895', 'power-price', 'node_or_zone', 'Region', [['Victoria', 'VIC1'], ['New South Wales', 'NSW1'], ['South Australia', 'SA1']]],
+      ]],
+      ['From Part 1, on their own pages', [
+        ['What does power cost in the United States?', 'New York, California and the Midwest', '#6129', null, 'grid'],
+        ['How long will this truck take?', 'With the borders it crosses, in order', '#6224', null, 'route'],
+        ['What does Bitcoin mining earn today?', 'Worked out from the chain itself', '#6354', null, 'hash'],
+      ]],
+    ];
+    const box = document.getElementById('asklist');
+    for (const [title, list] of ALL) {
+      const g = document.createElement('div'); g.innerHTML = `<h3>${esc(title)}</h3>`; box.append(g);
+      for (const [q, does, id, path, key, label, eg] of list) {
+        if (!path) {
+          const a = document.createElement('a'); a.className = 'p2row'; a.href = '#' + key; a.innerHTML = `<b>${esc(q)}</b><span>${esc(does)}</span><em>${esc(id)}</em>`;
+          a.addEventListener('click', e => { e.preventDefault(); document.querySelector(`#nav [data-go="${key}"]`).click(); }); g.append(a); continue;
+        }
+        const d = document.createElement('details'); d.className = 'qa'; d.id = 'ask-' + path;
+        d.innerHTML = `<summary><b>${esc(q)}</b><em>${esc(id)}</em><span>${esc(does)}</span></summary><div class="in">
+          <div class="chips">${eg.map((x, i) => `<button class="chip" type="button" data-i="${i}">${esc(x[0])}</button>`).join('')}</div>
+          <form><input aria-label="${esc(label)}" placeholder="${esc(label)}" required><button class="go">Ask</button></form>
+          <div class="out" aria-live="polite"></div></div>`;
+        const input = d.querySelector('input'), out = d.querySelector('.out'), go = d.querySelector('.go'), chips = [...d.querySelectorAll('.chip')];
+        let extra = {}, turn = 0;
+        const ask = async () => {
+          const mine = ++turn, at = A + path + '?' + new URLSearchParams({ [key]: input.value.trim(), ...extra }), t0 = performance.now(), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+          go.disabled = true; out.innerHTML = '<span class="muted">Asking…</span>'; let html;
+          try {
+            const res = await fetch(at, { signal: stop.signal }), j = await res.json(), text = typeof j === 'string' ? j : j.answer || j.reason || j.error || 'It gave no answer.';
+            html = `<div class="say">${esc(text)}</div><div class="meta">Answered in ${((performance.now() - t0) / 1000).toFixed(1)} s</div><details><summary>Full reply</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>`;
+          } catch (e) { html = '<span class="err">Could not reach the miner. Try again.</span>'; }
+          clearTimeout(timer); if (mine === turn) { out.innerHTML = html; go.disabled = false; }
+        };
+        const pick = i => { input.value = eg[i][1]; extra = { ...eg[i][2] }; chips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === i))); ask(); };
+        chips.forEach((c, i) => c.addEventListener('click', () => pick(i)));
+        input.addEventListener('input', () => { delete extra.chain; chips.forEach(c => c.setAttribute('aria-pressed', 'false')); });
+        d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(); });
+        d.addEventListener('toggle', () => { if (d.open && !turn) pick(0); });
+        g.append(d);
+      }
+    }
+  })();
   /* live readouts in the hero: the same public endpoints as the try-it boxes */
   (function () {
     const BASE = 'https://telegraph-provider.vercel.app/api/';
@@ -756,7 +841,7 @@
   })();
   /* pages: one view at a time */
   (function () {
-    const names = ['home', 'grid', 'route', 'hash', 'aemo', 'cascade'];
+    const names = ['home', 'ask', 'grid', 'route', 'hash', 'aemo', 'cascade'];
     const btns = document.querySelectorAll('[data-go]');
     function show(v) {
       if (!names.includes(v)) v = 'home';

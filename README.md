@@ -2,13 +2,13 @@
 
 Miners for Telegraph that read public data, show where each answer came from, and say "unknown" instead of guessing.
 
-**[Website](https://telegraph-provider.vercel.app)** · **[Last One Out token checker](https://telegraph-provider.vercel.app/check)** · **[Judges' guide](JUDGES.md)** · **[Telegraph requests with receipts](docs/mcp-evidence.md)**
+**[Website](https://telegraph-provider.vercel.app)** · **[Ask any miner](https://telegraph-provider.vercel.app/#ask)** · **[Last One Out token checker](https://telegraph-provider.vercel.app/check)** · **[Judges' guide](JUDGES.md)** · **[Telegraph requests with receipts](docs/mcp-evidence.md)**
 
 Entry for Telegraph Hackathon Season II, Part 2 (17 December 2026 to 1 January 2027), Miners / Providers track. Built by Chrysolite, Lagos. Telegraph testnet.
 
 ## Try it in one minute
 
-No key, wallet or sign-in.
+No key, wallet or sign-in. Every miner is on [one page](https://telegraph-provider.vercel.app/#ask), with an example ready.
 
 1. **[Check a token before you buy it](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump).** This is the one the builder lost money on.
 2. **[Ask about an expired website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com).** It says what is wrong and since when.
@@ -33,7 +33,7 @@ Tools that find bundled launches, or simulate one sale, already exist. We search
 
 ## Miners added in Part 2
 
-Twelve miners, each on a different Intent. Status on 27 December 2026, 17:25 Lagos time.
+Twelve miners, each on a different Intent. Eleven are live. Status on 30 December 2026.
 
 | Miner (tap to try) | It answers | Status | Intent |
 |---|---|---|---|
@@ -43,10 +43,10 @@ Twelve miners, each on a different Intent. Status on 27 December 2026, 17:25 Lag
 | [SEC filings](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | Has this company filed, when, and what did it say? | **Live**<br>#7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
 | [Website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com) | Is this site's certificate valid now, and if not, why? | **Live**<br>#7350 | `SSL_VERIFICATION_CERT` |
 | [DNS record](https://telegraph-provider.vercel.app/api/dns-record?name=gmail.com&record_type=MX) | Does this domain have this record? | **Live**<br>#7351 | `DNS_RECORD_LOOKUP_GENERAL` |
-| [Email security](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) | What do a domain's records tell a mail server to do with forged mail? | Waiting for its test<br>#7379 | `EMAIL_SECURITY_GENERAL` |
+| [Email security](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) | What do a domain's records tell a mail server to do with forged mail? | **Live**<br>#7379 | `EMAIL_SECURITY_GENERAL` |
 | [Crypto price](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC) | What is this coin worth in US dollars? | **Live**<br>#7360 | `CRYPTO_PRICE_USD` |
 | [Network fee](https://telegraph-provider.vercel.app/api/gas-price?chain=celo) | What does a transaction cost now? | **Live**<br>#7368 | `GAS_PRICE_GENERAL` |
-| [Transaction lookup](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) | What happened to this transaction? Also checks claims about it, and works out a receipt you describe | Rebuilt twice, waiting for its test<br>#7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
+| [Transaction lookup](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) | What happened to this transaction? Also checks claims about it, and works out a receipt you describe | Failed its earlier tests, rebuilt on 30 December, waiting for a new one<br>#7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
 | [Wallet balance](https://telegraph-provider.vercel.app/api/wallet-balance?address=0x000000000000000000000000000000000000dEaD&chain=celo) | How much does this wallet hold? | **Live**<br>#7371 | `WALLET_BALANCE_CHECK_GENERAL` |
 | [Token supply](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) | How many of this token exist, and how many are burned? | **Live**<br>#7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
 
@@ -69,7 +69,7 @@ cd telegraph-provider
 npm test
 ```
 
-360 tests, no internet or key needed. Needs Node 18 or later.
+390 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 
