@@ -174,6 +174,9 @@
   .p2row em { font-style:normal; font-size:.88rem; color:var(--muted); }
   @media (max-width:640px){ .p2row { grid-template-columns:1fr; } }
 
+  #askfind { margin:20px 0 14px; } #askfind input { font-size:1.12rem; padding:15px 16px; }
+  #askcats { margin-bottom:4px; } #asknone { margin-top:22px; }
+  @media (max-width:640px){ #askfind { flex-direction:row; flex-wrap:nowrap; } #askfind input { width:auto; flex:1; min-width:0; } #askfind .go { width:auto; } }
   #asklist h3 { margin:30px 0 8px; font-size:1.05rem; }
   .qa { border-top:1px solid var(--line); }
   .qa:last-child { border-bottom:1px solid var(--line); }
@@ -182,7 +185,7 @@
   .qa > summary b { font-weight:600; } .qa > summary:hover b, .qa[open] > summary b { color:var(--accent); }
   .qa > summary span { grid-column:1; color:var(--muted); font-size:.93rem; }
   .qa > summary em { grid-row:1; grid-column:2; font-style:normal; font-size:.88rem; color:var(--muted); white-space:nowrap; }
-  .qa .in { padding:0 0 20px; }
+  .qa .in { padding:0 0 20px; } .qa { scroll-margin-top:80px; }
   .qa .say { font-size:1.12rem; line-height:1.5; font-weight:500; }
   .qa .meta { margin-top:10px; color:var(--muted); font-size:.88rem; }
 
@@ -255,7 +258,10 @@
 
   <section class="block" data-view="ask" id="ask">
     <h2>Ask any miner</h2>
-    <p class="muted">Tap a question. It opens with an example, and you can type your own.</p>
+    <p class="muted">Type what you want to know, or tap a question to see an example.</p>
+    <form id="askfind" role="search"><input id="askq" type="search" autocomplete="off" aria-label="What do you want to know?" placeholder="Search or ask"><button class="go">Find</button></form>
+    <div class="chips" id="askcats" role="group" aria-label="Show one group"></div>
+    <p class="muted" id="asknone" role="status" hidden></p>
     <div id="asklist"></div>
   </section>
 
@@ -778,13 +784,20 @@
         ['What does Bitcoin mining earn today?', 'Worked out from the chain itself', '#6354', null, 'hash'],
       ]],
     ];
+    // everyday words that lead to each miner, besides the words of its own question
+    const WORDS = { 'exit-check': 'exit slippage liquidity depth pool dump last out thin cash', 'swap-route': 'swap route trade best venue convert exchange uniswap dex buy', 'token-holders': 'holders holder owners addresses', 'balance-at-block': 'past history old earlier nonce block', 'payment-number': 'iban swift bic routing card bin visa mastercard verve bank account payment aba', 'wash-trading': 'wash fake volume bots manipulation', 'token-supply': 'supply burned minted circulating', 'wallet-balance': 'wallet balance address hold holds', transaction: 'transaction transfer tx hash failed pending sent receipt', 'crypto-price': 'price worth bitcoin btc eth sol coin dollar usd', 'gas-price': 'gas fee fees network gwei', 'site-certificate': 'ssl tls certificate https website site expired secure', 'email-security': 'email mail spoof phishing dmarc spf fake forged domain', 'dns-record': 'dns mx txt record nameserver domain', 'sec-brief': 'sec filing 10-k 10-q 8-k company earnings revenue shares hack report', 'storm-alert': 'storm fire weather wind rain bushfire lightning', 'power-price': 'power electricity energy australia victoria aemo price', grid: 'power electricity energy new york california caiso nyiso miso price', route: 'truck freight road drive border distance route lagos', hash: 'bitcoin mining miner hashprice hashrate' };
+    const COMMON = new Set('a an the is are was were do does did i it its this that of on in to for and or my me what how much many can will if with from be at by get right now please there any have has you your'.split(' ')), split = t => t.toLowerCase().replace(/0x[0-9a-f]{64}/g, ' transaction ').replace(/0x[0-9a-f]{40}/g, ' address ').replace(/[^a-z0-9-]+/g, ' ').trim().split(' ').filter(w => w && !COMMON.has(w));
+    const rows = [], cats = document.getElementById('askcats'), find = document.getElementById('askq'), empty = document.getElementById('asknone'); let shown = 'All';
+    // the best matches first; a word in a miner's own list counts more than one in its question
+    const score = (row, words) => words.reduce((n, w) => n + (row.words.includes(w) ? 3 : row.text.some(t => t === w) ? 2 : w.length > 2 && [...row.words, ...row.text].some(t => t.startsWith(w)) ? 1 : 0), 0);
+    const filter = () => { const words = split(find.value); for (const x of rows) { x.score = score(x, words); x.el.hidden = !((shown === 'All' || x.group === shown) && (!words.length || x.score)); } for (const g of box.children) g.hidden = ![...g.children].some(c => c.tagName !== 'H3' && !c.hidden); const none = rows.every(x => x.el.hidden); empty.hidden = !none; empty.textContent = none ? 'None of our miners answers that. Try a word such as wallet, website, storm or electricity.' : ''; };
     const box = document.getElementById('asklist');
     for (const [title, list] of ALL) {
-      const g = document.createElement('div'); g.innerHTML = `<h3>${esc(title)}</h3>`; box.append(g);
+      const g = document.createElement('div'), keep = (el, q, does, key, run) => rows.push({ el, group: title, words: (WORDS[key] || '').split(' '), text: split(q + ' ' + does), run }); g.innerHTML = `<h3>${esc(title)}</h3>`; box.append(g);
       for (const [q, does, id, path, key, label, eg] of list) {
         if (!path) {
           const a = document.createElement('a'); a.className = 'p2row'; a.href = '#' + key; a.innerHTML = `<b>${esc(q)}</b><span>${esc(does)}</span><em>${esc(id)}</em>`;
-          a.addEventListener('click', e => { e.preventDefault(); document.querySelector(`#nav [data-go="${key}"]`).click(); }); g.append(a); continue;
+          a.addEventListener('click', e => { e.preventDefault(); document.querySelector(`#nav [data-go="${key}"]`).click(); }); g.append(a); keep(a, q, does, key, () => a.click()); continue;
         }
         const d = document.createElement('details'); d.className = 'qa'; d.id = 'ask-' + path;
         d.innerHTML = `<summary><b>${esc(q)}</b><em>${esc(id)}</em><span>${esc(does)}</span></summary><div class="in">
@@ -793,8 +806,8 @@
           <div class="out" aria-live="polite"></div></div>`;
         const input = d.querySelector('input'), out = d.querySelector('.out'), go = d.querySelector('.go'), chips = [...d.querySelectorAll('.chip')];
         let extra = {}, turn = 0;
-        const ask = async () => {
-          const mine = ++turn, at = A + path + '?' + new URLSearchParams({ [key]: input.value.trim(), ...extra }), t0 = performance.now(), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+        const ask = async as => {
+          const mine = ++turn, at = A + path + '?' + new URLSearchParams({ [as || key]: input.value.trim(), ...extra }), t0 = performance.now(), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
           go.disabled = true; out.innerHTML = '<span class="muted">Asking…</span>'; let html;
           try {
             const res = await fetch(at, { signal: stop.signal }), j = await res.json(), text = typeof j === 'string' ? j : j.answer || j.reason || j.error || 'It gave no answer.';
@@ -805,11 +818,24 @@
         const pick = i => { input.value = eg[i][1]; extra = { ...eg[i][2] }; chips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === i))); ask(); };
         chips.forEach((c, i) => c.addEventListener('click', () => pick(i)));
         input.addEventListener('input', () => { delete extra.chain; chips.forEach(c => c.setAttribute('aria-pressed', 'false')); });
-        d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(); });
+        d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value.trim().split(/\s+/).length > 3 && ['wallet-balance', 'token-supply', 'wash-trading'].includes(path) && 'question'); });
         d.addEventListener('toggle', () => { if (d.open && !turn) pick(0); });
         g.append(d);
+        // What was typed at the top is asked as it is where the miner can read it. Where it cannot, the box is left empty to fill
+        // in, so an example is never shown as if it were the answer. A word or two on its own just opens the example.
+        keep(d, q, does, path, text => {
+          const t = text.trim(), long = t.split(/\s+/).length > 2, site = t.match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i)?.[0], own = ['host', 'domain', 'name'].includes(key) ? site : long && ['question', 'symbol', 'chain'].includes(key) ? t : long && ['wallet-balance', 'token-supply', 'wash-trading'].includes(path) ? t : null;
+          turn++; d.open = true; d.scrollIntoView({ behavior: 'smooth' });
+          if (!own && !long) return pick(0);
+          chips.forEach(c => c.setAttribute('aria-pressed', 'false')); extra = ['email-security', 'dns-record'].includes(path) ? { ...eg[0][2] } : {}; input.value = own || ''; out.innerHTML = '';
+          if (own) ask(!['question', 'symbol', 'chain', 'host', 'domain', 'name'].includes(key) && 'question'); else { out.innerHTML = `<span class="muted">Type the ${esc(label.toLowerCase())} above and tap Ask.</span>`; input.focus({ preventScroll: true }); }
+        });
       }
     }
+    cats.innerHTML = ['All', ...ALL.map(x => x[0])].map(t => `<button class="chip" type="button" aria-pressed="${t === 'All'}">${esc(t.replace(', on their own pages', ''))}</button>`).join('');
+    [...cats.children].forEach((b, i) => b.addEventListener('click', () => { shown = i ? ALL[i - 1][0] : 'All'; [...cats.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); filter(); }));
+    find.addEventListener('input', filter);
+    document.getElementById('askfind').addEventListener('submit', e => { e.preventDefault(); filter(); const best = rows.filter(x => !x.el.hidden).sort((a, b) => b.score - a.score)[0]; if (best && find.value.trim()) { find.blur(); best.run(find.value); } });
   })();
   /* live readouts in the hero: the same public endpoints as the try-it boxes */
   (function () {
