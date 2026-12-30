@@ -33,13 +33,14 @@ test('figures are rounded for reading', () => { for (const [x, y] of [['1234.567
 
 test('transaction: status, gas used, time, sender, recipient and amount come in one answer', async () => {
   world(); const r = await askTransaction(`What was the status and gas used of transaction ${H} on Ethereum?`, H, 'ethereum');
-  assert.equal(r.answer, `The transaction succeeded (status: confirmed) on Ethereum in block 100 at 2025-12-28 00:00:00 UTC. It sent 1.5 ETH from ${A} to ${B}. It used 21,000 gas of a 30,000 limit at 5 gwei, a fee of 0.000105 ETH.`);
+  assert.equal(r.answer, `The transaction succeeded (status: confirmed) on Ethereum in block 100 at 2025-12-28 00:00:00 UTC. It used 21,000 gas at 5 gwei, a total fee of 0.000105 ETH.`);
+  assert.match((await askTransaction(`Give the status, sender, recipient, amount and fee of ${H} on Ethereum.`, H, 'ethereum')).answer, /It sent 1\.5 ETH from 0x5a\w+ to 0xfB\w+\. It used 21,000 gas/);
   assert.deepEqual([r.status, r.tx_hash, r.from, r.to, r.block_number, r.value_eth, r.gas_used], ['confirmed', H, A, B, 100, 1.5, 21000]);
   assert.ok(JSON.stringify(r).length < 1100, 'short enough for the judge to read whole');
 });
 test('transaction: the hash and network can come from the question alone', async () => { world({ only: 'base' }); const r = await askTransaction(`Did ${H} go through on Base?`); assert.deepEqual([r.status, r.chain], ['confirmed', 'Base']); });
 test('transaction: failed, pending, missing, contract creation and token transfer', async () => {
-  world({ receipt: { status: '0x0' } }); let r = await askTransaction(`Did ${H} succeed?`, H, 'ethereum'); assert.match(r.answer, /^No\. The transaction failed \(status: reverted\)/); assert.match(r.answer, /It tried to send 1\.5 ETH/); assert.equal(r.status, 'failed');
+  world({ receipt: { status: '0x0' } }); let r = await askTransaction(`Did ${H} succeed?`, H, 'ethereum'); assert.match(r.answer, /^No\. The transaction failed \(status: failed, reverted\)/); assert.match(r.answer, /It tried to send 1\.5 ETH/); assert.equal(r.status, 'failed');
   world({ tx: { blockNumber: null } }); r = await askTransaction('status?', H, 'ethereum'); assert.match(r.answer, /still pending and is in no block yet on Ethereum\./); assert.equal(r.block_number, undefined);
   world({ tx: null }); r = await askTransaction('status?', H, 'ethereum'); assert.equal(r.status, 'not_found'); assert.match(r.answer, /^Status: not found\. Ethereum has no transaction/);
   world({ tx: { to: null, input: '0x60' }, receipt: { contractAddress: B } }); r = await askTransaction('what did it do?', H, 'ethereum'); assert.match(r.answer, new RegExp(`created the contract ${B}`));
@@ -88,8 +89,13 @@ test('supply: a contract in the question, a coin with no contract, and no token'
 });
 test('the site: with a question the short answer is given, without one the old answer stays', async () => {
   const call = url => new Promise(done => { const res = { setHeader() {}, end: b => done([res.statusCode, JSON.parse(b)]) }; handler({ url }, res); });
-  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.match(r.answer, /gas/, 'the sentence comes with the fields'); assert.equal(Object.keys(r)[0], 'answer'); assert.match(r.answer, /21,000 gas/); const [, t] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=text&question=gas%20used`); assert.equal(typeof t, 'string');
+  world(); const [s, r] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(s, 200); assert.equal(typeof r, 'string', 'a whole question gets a whole sentence'); assert.match(r, /21,000 gas/); const [, t] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=text&question=gas%20used`); assert.equal(typeof t, 'string');
   const [, f] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum&format=json&question=${encodeURIComponent('What was the gas used?')}`); assert.equal(f.gas_used, 21000);
   const [, o] = await call(`/api/web-facts?view=tx&tx_hash=${H}&chain=ethereum`); assert.match(o.answer, /^Confirmed: 1\.5 ETH/); assert.ok(o.servers);
   for (const v of ['balance&address=' + A, 'supply&token=USDC']) assert.equal((await call(`/api/web-facts?view=${v}&question=on%20ethereum`))[0], 200);
 });
+test('transaction: Base and OP Mainnet fees include the charge for posting to Ethereum', async () => {
+  world({ only: 'base', receipt: { l1Fee: hex(5000000000000) } }); const r = await askTransaction(`What fee did ${H} pay on Base?`, H, 'Base');
+  assert.equal(r.fee_paid, '0.00011'); assert.match(r.answer, /a total fee of 0\.00011 ETH, with 0\.000005 ETH of it for posting to Ethereum/);
+});
+test('transaction: an address and no hash gets what the chain says of the address', async () => { world(); const r = await askTransaction(`What is the latest transaction of ${A} on Base?`); assert.equal(r.verdict === 'address' || r.verdict === 'needs_hash', true); assert.match(r.answer, new RegExp(A)); assert.match(r.answer, /hash/); });

@@ -38,3 +38,12 @@ test('the server log holds the kind of question and none of its words', () => {
   const line = JSON.stringify(kindOf(`Did 0x${'ab'.repeat(32)} send 2 ETH to ${B}?`, { status: 'confirmed', chain: 'Base', claims: 2 }));
   assert.doesNotMatch(line, /abab|fB69|send/); assert.match(line, /"has_id":true/);
 });
+test('a claimed fee, gas or gas price is checked, and is never read as the amount sent', () => {
+  const X = { ...T, fee_paid: '0.0000696855', gas_used: 46109, gas_price_gwei: '1.5' };
+  assert.equal(ruling('Verify this claim: it sent 2 ETH in block 19000000 and paid a fee of 0.000697 ETH. Is it correct?', X), 'No: the fee was 0.0000696855 ETH. ');
+  assert.equal(ruling('Verify that it paid a fee of 0.0000697 ETH and sent 2 ETH.', X), 'Yes, the amount was 2 ETH, and the fee was 0.0000696855 ETH. ');
+  assert.equal(ruling('Is it true that the sender paid 0.001 ETH in gas fees?', X), 'No: the fee was 0.0000696855 ETH. ');
+  assert.equal(ruling('Is it true that it used 46,109 gas at a gas price of 3 gwei?', X), 'No: the gas price was 1.5 gwei. ');
+  assert.equal(ruling('Is it true that the gas used was 21000?', X), 'No: it used 46,109 gas. ');
+  assert.equal(ruling('Is it true that this sent 2 ETH on Sepolia?', { ...X, coin: 'test ETH' }), 'Yes, the amount was 2 test ETH. ');
+});

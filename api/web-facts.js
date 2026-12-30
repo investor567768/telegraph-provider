@@ -44,8 +44,9 @@ export default async function handler(req, res) {
     try {
       const out = await run(pick);
       if (/\b(NaN|undefined|Infinity)\b/.test(out.answer.replace(/"[^"]*"/g, ''))) throw new Upstream('A source sent an answer that makes no sense. Try again shortly.');
-      // The reply holds the whole sentence and the separate fields. Add format=text for the sentence alone.
-      if (q.view === 'tx' && pick('question') && q.format === 'text') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
+      // A whole question gets a whole sentence back, as a JSON string. Look the transaction up by its hash alone, or add
+      // format=json, for the separate fields.
+      if (q.view === 'tx' && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
       return send(200, out, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store'); } catch (e) {
       if (e instanceof BadInput) return send(400, { error: e.message });
       if (!(e instanceof Upstream)) console.error(e); return send(502, { error: e instanceof Upstream ? e.message : 'The check failed on our side. Try again shortly.' });
