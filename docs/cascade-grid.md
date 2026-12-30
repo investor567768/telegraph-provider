@@ -198,6 +198,11 @@ LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_sco
 - `count: null` means the fires could not be read or are not covered. Only `0` means none are listed.
 - `peak_gust_basis` says where the gust came from: the US National Weather Service in the United States, MET Norway in the Nordic area, and NOAA's Global Forecast System (GFS) everywhere else, blended from the four grid points around the place. It reads every third hour, or the 12 windiest of those hours in long windows, so a short peak in between can be missed. If no gust forecast can be read, the gust is estimated as MET Norway's strongest 10-minute wind times 1.52, the coastal factor in [Harper, Kepert and Ginger](https://ams.confex.com/ams/pdfpapers/138064.pdf), and labelled so.
 - Official storm warnings are read for the United States only.
+- `cyclones_and_floods` lists the current tropical cyclones within 500 km and floods within 150 km from GDACS, worldwide. The colour is the expected impact of the whole event, so it never changes the storm score. `checked: false` means GDACS could not be read in time, not that there is nothing.
+
+**Replay a past day: `/api/storm-history?location=Sydney%20NSW&date=2026-11-02`**
+
+Takes a place and a UTC date from 2000 on. Returns the strongest gust or wind measured at the nearest airport within 100 km, the time it was reported, whether thunder was reported, and any cyclone or flood GDACS lists for that day. These are measurements, not a forecast. Rain and past bushfires are not included, and a missing record is `null`, never zero. It is a free link beside miner #7066, not what the miner serves through Telegraph.
 
 **Corrections to the power data:** the source still lists Liddell (closed 28 April 2023) and Wallerawang C as operating, two aluminium smelters as power stations, and the wrong energy source for Crudine Ridge and White Rock Solar. `tools/build-storm-data.py` fixes these when it builds `lib/nsw-grid.json`.
 
@@ -208,6 +213,8 @@ LOW is under 0.25, MODERATE from 0.25, HIGH from 0.5, SEVERE from 0.75. `how_sco
 - European day-ahead prices: Bundesnetzagentur | SMARD.de, CC BY 4.0. Converted to USD and averaged by us.
 - Exchange rates: European Central Bank reference rates.
 - Weather forecast: [MET Norway](https://api.met.no/), CC BY 4.0, commercial use allowed with credit. US gusts and alerts: US National Weather Service. Gusts elsewhere: NOAA GFS, public domain.
+- Cyclones and floods: [GDACS](https://www.gdacs.org), run by the United Nations and the European Commission. Its alerts are automatic and do not replace national warnings.
+- Past wind: airport reports kept by the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), Iowa State University.
 - Fires: NSW Rural Fire Service major incidents feed, CC BY 4.0.
 - Power network: Geoscience Australia, Electricity Infrastructure (2026), CC BY 4.0, adapted; names and voltages partly from OpenStreetMap contributors.
 - Place names: GeoNames, CC BY 4.0, through the npm packages `all-the-cities` and `cities.json`.

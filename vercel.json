@@ -73,6 +73,10 @@
       "destination": "/api/web-facts?view=payment"
     },
     {
+      "source": "/api/storm-history",
+      "destination": "/api/storm-grid?view=past"
+    },
+    {
       "source": "/check",
       "destination": "/check.html"
     }

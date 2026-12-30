@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, brief, assess, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache } from '../api/storm-grid.js';
+import { answer, brief, assess, score, levelOf, readAlerts, readGusts, readFires, readHazards, sayHazards, past, readReports, fireToPoint, fireToLine, pathDist, cache } from '../api/storm-grid.js';
 import handler from '../api/storm-grid.js';
 import { readGrib, corner } from '../api/gfs-gust.js';
 import { findPlace, km } from '../lib/places.js';
@@ -274,4 +274,38 @@ test('/api/storm-alert and ?view=brief give the short answer; /api/storm-grid st
   assert.ok((await get('/api/storm-alert?location=Adelaide')).answer); assert.ok((await get('/api/storm-grid?view=brief&location=Adelaide')).answer);
   const full = await get('/api/storm-grid?location=Adelaide'); assert.equal(full.answer, undefined); assert.ok(full.how_scored);
   assert.ok((await get('/api/storm-alert')).error);
+});
+
+// Same field names as the GDACS search answer read on 30 Dec 2026.
+const gd = (type, id, lon, lat, o = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { eventtype: type, eventid: id, eventname: type === 'TC' ? 'MURASU-26' : '', alertlevel: 'Red', iscurrent: 'true', country: 'India', fromdate: '2026-11-01T00:00:00', todate: '2026-11-03T06:00:00', severitydata: { severitytext: type === 'TC' ? 'Hurricane/Typhoon > 74 mph (maximum wind speed of 157 km/h)' : 'Magnitude 0 ' }, url: { report: `https://www.gdacs.org/report.aspx?eventid=${id}` }, ...o } });
+const chennai = { lat: 13.08, lon: 80.27 };
+
+test('cyclones and floods: only current ones near enough, worst first, and old ones left out', () => {
+  const l = readHazards({ features: [gd('FL', 2, 80.2, 13.4, { alertlevel: 'Green' }), gd('TC', 1, 80.2, 15.8), gd('TC', 3, 81, 14, { iscurrent: 'false' }), gd('TC', 4, 120, 20), gd('EQ', 5, 80.2, 13)] }, [chennai]);
+  assert.deepEqual(l.map(h => h.kind), ['tropical cyclone', 'flood']); assert.equal(l[0].name, 'MURASU'); assert.equal(l[0].wind, 157);
+  assert.match(sayHazards(l), /tropical cyclone MURASU, with winds up to 157 km\/h, about 30\d km away \(red alert\) and a flood centred about \d+ km away \(green alert\)/);
+  assert.match(sayHazards([]), /no current tropical cyclone/); assert.equal(sayHazards(null), null);
+});
+
+test('a GDACS cyclone is told outside the US, does not move the score, and silence changes nothing', async () => {
+  const base = { [MET]: met({ wind: 8 }) }, quiet = (web(base), await answer({ location: 'Chennai, India' }, T0));
+  web({ ...base, 'gdacs.org': { features: [gd('TC', 1, 80.2, 15.8)] } }); const a = await answer({ location: 'Chennai, India' }, T0);
+  assert.equal(a.risk_score, quiet.risk_score); assert.equal(a.cyclones_and_floods.list.length, 1); assert.match(brief(a).answer, /MURASU/); assert.match(a.attribution, /GDACS/);
+  assert.equal(quiet.cyclones_and_floods.checked, false); assert.doesNotMatch(brief(quiet).answer, /GDACS/); assert.doesNotMatch(quiet.reason, /GDACS/);
+});
+
+const CSV = `station,valid,sknt,gust,wxcodes
+YSSY,2026-11-02 03:00,20.00,M,M
+YSSY,2026-11-02 04:12,31.00,52.00,-TSRA
+YSSY,2026-11-03 00:00,60.00,80.00,M
+YSBK,2026-11-02 04:00,M,M,M
+`;
+test('past weather: measured gust, right day only, and nothing invented when there is no report', async () => {
+  const near = [{ id: 'YSBK', name: 'Bankstown', distance_km: 5 }, { id: 'YSSY', name: 'Sydney', distance_km: 8 }], f = Date.parse('2026-11-02');
+  const l = readReports(CSV, near, f, f + 24 * H); assert.equal(l.length, 1); assert.equal(l[0].gust_kmh, 96); assert.equal(l[0].thunder, true); assert.equal(l[0].at, '2026-11-02T04:12:00.000Z');
+  const st = { features: [{ id: 'YSSY', geometry: { coordinates: [151.17, -33.95] }, properties: { sname: 'Sydney Airport', archive_begin: '1945-01-01', archive_end: null } }] };
+  web({ 'network.py?network=AU__ASOS': st, 'asos.py': () => Buffer.from(CSV), 'gdacs.org': { features: [] } });
+  const a = await past({ location: 'Sydney NSW', date: '2026-11-02' }, T0); assert.equal(a.peak_gust_kmh, 96); assert.match(a.answer, /96 km\/h.*damaging.*Thunderstorms.*no tropical cyclone/);
+  web({}); const none = await past({ location: 'Sydney NSW', date: '2026-11-02' }, T0); assert.equal(none.peak_gust_kmh, null); assert.match(none.answer, /unknown.*could not be read/);
+  await assert.rejects(past({ location: 'Sydney NSW', date: '2027-06-01' }, T0), /date is required/); await assert.rejects(past({ location: 'Sydney NSW' }, T0), /date is required/);
 });

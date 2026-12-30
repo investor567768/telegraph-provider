@@ -164,6 +164,32 @@ async function usOfficial(pt, from, to) {
   return { alerts: al.status === 'fulfilled' ? readAlerts(al.value, from, to) : null, gust_kmh: gr.status === 'fulfilled' ? readGusts(gr.value, from, to) : null };
 }
 
+/* ---------- cyclones and floods worldwide: GDACS ---------- */
+
+// GDACS, run by the United Nations and the European Commission, lists the tropical cyclones and floods going on now. Its colour
+// says how much humanitarian impact is expected, not how hard the wind blows at one place, so it is told beside the risk score
+// and never changes it. When GDACS does not answer in time, the reply is the same as without it.
+const NEAR_KM = { TC: 500, FL: 150 };
+async function hazards(points, now) {
+  const day = t => new Date(t).toISOString().slice(0, 10), url = `https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC;FL&fromdate=${day(now - 30 * 24 * HOUR)}&todate=${day(now + 24 * HOUR)}&alertlevel=green;orange;red`;
+  return readHazards(await getJson(url, { ttl: 15 * 60000, what: 'GDACS', timeout: 2600 }), points);
+}
+function readHazards(j, points, past = false) {
+  if (!Array.isArray(j?.features)) throw new AnswerError(502, 'The GDACS layout changed.');
+  const seen = new Set(), list = [];
+  for (const f of j.features) {
+    const p = f.properties || {}, [lon, lat] = f.geometry?.type === 'Point' ? f.geometry.coordinates : []; if (!NEAR_KM[p.eventtype] || (!past && String(p.iscurrent) !== 'true') || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const id = `${p.eventtype}${p.eventid}`, d = Math.min(...points.map(q => km(q, { lat, lon }))); if (seen.has(id) || d > NEAR_KM[p.eventtype]) continue; seen.add(id);
+    list.push({ kind: p.eventtype === 'TC' ? 'tropical cyclone' : 'flood', name: p.eventtype === 'TC' ? String(p.eventname || '').replace(/-\d+$/, '') || null : null, alert_level: p.alertlevel || null, distance_km: Math.round(d), wind: p.eventtype === 'TC' ? Number(/(\d+) km\/h/.exec(p.severitydata?.severitytext || '')?.[1]) || null : null, country: p.country || null, url: /^https:\/\/www\.gdacs\.org\//.test(p.url?.report || '') ? p.url.report : null });
+  }
+  const rank = { Red: 0, Orange: 1, Green: 2 };
+  return list.sort((a, b) => (rank[a.alert_level] ?? 3) - (rank[b.alert_level] ?? 3) || a.distance_km - b.distance_km).slice(0, 5);
+}
+function sayHazards(list) {
+  if (!list) return null; if (!list.length) return `GDACS lists no current tropical cyclone within ${NEAR_KM.TC} km or major flood within ${NEAR_KM.FL} km.`;
+  return `GDACS lists ${list.slice(0, 2).map(h => `${h.kind === 'flood' ? 'a flood centred' : `tropical cyclone${h.name ? ' ' + h.name : ''}${h.wind ? `, with winds up to ${h.wind} km/h,` : ''}`} about ${h.distance_km} km away${h.alert_level ? ` (${h.alert_level.toLowerCase()} alert)` : ''}`).join(' and ')}.`;
+}
+
 /* ---------- risk score ---------- */
 
 const ramp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (x - a) / (b - a); } return pts[pts.length - 1][1]; };
@@ -330,17 +356,19 @@ async function answer(params, now = Date.now()) {
 
   const nswOf = p => { const st = p.cc === 'AU' ? AU_STATE[p.a1] || null : null; return st === 'NSW' || st === 'ACT' ? nswPart(p) : null; };
   const nswEarly = place.points.length === 1 ? nswOf(place.points[0]) : null; if (nswEarly) nswEarly.catch(() => {});
+  const hazardP = within(hazards(place.points, now).catch(() => null), 2800, null);
   const got = await Promise.allSettled(place.points.map(p => onePoint(p, from, to, place.points.length > 1 ? 5 : 12)));
   const ok = got.filter(x => x.status === 'fulfilled').map(x => x.value);
   if (!ok.length) throw got[0].reason;
   const top = ok.sort((a, b) => b.risk - a.risk || b.gust - a.gust)[0], { pt, w } = top;
-  const nsw = await (nswEarly || nswOf(pt));
+  const nsw = await (nswEarly || nswOf(pt)), near = await hazardP;
   const level = levelOf(top.risk), covered = Math.min(hours, (w.until - from) / HOUR);
 
   const where = place.kind === 'region' ? `${place.label} (checked at ${ok.length} towns spread across it; the highest is ${pt.name})` : place.label;
   const says = [...(place.wider && place.note ? [place.note] : []), `Storm risk for ${where} over the next ${hours} h is ${level} (${top.risk} on a 0 to 1 scale): strongest gust about ${Math.round(top.gust)} km/h${/^estimated/.test(top.basis) ? ' (estimated)' : ''}, ${r1(w.rain_mm)} mm of rain${w.thunder ? ', thunderstorms forecast' : ''}.`];
   if (top.alerts && top.alerts.length) says.push(`Official alert in force: ${top.alerts[0].event} (${top.alerts[0].issued_by}).`);
   else if (top.usAsked) says.push(top.alerts ? 'No official US storm alert covers this point in the window.' : 'Official US alerts could not be read just now.');
+  if (near && (near.length || !top.usAsked)) says.push(sayHazards(near));
   if (nsw) {
     const F = nsw.fires, one = F.list[0];
     if (!F.checked) says.push('NSW fire incidents could not be read just now, so fires are unknown, not absent.');
@@ -385,6 +413,7 @@ async function answer(params, now = Date.now()) {
       fires: 'Bushfires are reported beside the storm score and do not change it.' },
     official_alerts: top.usAsked ? { checked: !!top.alerts, source: 'US National Weather Service', list: (top.alerts || []).slice(0, 5) }
       : { checked: false, source: null, list: [], note: 'Official storm warnings are read for the United States only. Check the national weather service elsewhere.' },
+    cyclones_and_floods: near ? { checked: true, source: 'GDACS', within_km: { tropical_cyclone: NEAR_KM.TC, flood: NEAR_KM.FL }, list: near, note: 'The colour is the expected humanitarian impact of the whole event, not the danger at this place. It does not change the risk score.' } : { checked: false, source: 'GDACS', list: [], note: 'Could not be read in time, so this is unknown, not none.' },
     nearby_fires: nsw ? nsw.fires : { checked: false, count: null, list: [], why: 'Fires are read for New South Wales only, so this is unknown, not zero.' },
     power_network: nsw ? nsw.network : null,
     supply_lost: null,
@@ -397,8 +426,8 @@ async function answer(params, now = Date.now()) {
       ...(covered < hours - 1 ? [`The forecast covers ${r1(covered)} of the ${hours} hours asked.`] : []),
       ...(nsw ? ['Whether any power asset is damaged or switched off: distance is not damage.', 'Low-voltage street wiring: the network data holds high-voltage assets (mostly 66 kV and up).'] : []),
     ],
-    sources: { forecast: 'https://api.met.no/weatherapi/locationforecast/2.0/documentation', ...(top.usAsked ? { us_alerts: 'https://api.weather.gov' } : {}), ...(nsw ? { fires: RFS_FEED, power_network: grid().source_url } : {}), ...(/GFS/.test(top.basis) ? { gusts: 'https://nomads.ncep.noaa.gov' } : {}), places: 'https://www.geonames.org' },
-    attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '') + (/GFS/.test(top.basis) ? ' Gusts: NOAA GFS.' : '')
+    sources: { forecast: 'https://api.met.no/weatherapi/locationforecast/2.0/documentation', ...(top.usAsked ? { us_alerts: 'https://api.weather.gov' } : {}), ...(near ? { cyclones_and_floods: 'https://www.gdacs.org' } : {}), ...(nsw ? { fires: RFS_FEED, power_network: grid().source_url } : {}), ...(/GFS/.test(top.basis) ? { gusts: 'https://nomads.ncep.noaa.gov' } : {}), places: 'https://www.geonames.org' },
+    attribution: 'Forecast: MET Norway (CC BY 4.0). Place names: GeoNames (CC BY 4.0).' + (top.usAsked ? ' Alerts and gusts: US National Weather Service.' : '') + (/GFS/.test(top.basis) ? ' Gusts: NOAA GFS.' : '') + (near ? ' Cyclones and floods: GDACS.' : '')
       + (nsw ? ' Fires: NSW Rural Fire Service (CC BY 4.0). Power network: Geoscience Australia (CC BY 4.0), with names and voltages from OpenStreetMap contributors; adapted: closed stations removed.' : ''),
     verdict: 'found',
     confidence: r2(Math.max(0.3, (/^estimated/.test(top.basis) ? 0.75 : 0.9) - (hours > 72 ? 0.15 : 0) - (place.kind === 'region' ? 0.1 : 0) - (place.wider ? 0.2 : 0) - (top.usAsked && !top.alerts ? 0.15 : 0))),
@@ -425,17 +454,51 @@ function brief(a) {
   const official = !us ? 'Official warnings are read for the United States only, so check the national weather service for warnings here.'
     : events.length ? `In force from the US National Weather Service${where}: ${events.slice(0, 4).join(', ')}${events.length === 1 ? until : ''}.${read && none.length ? ` No ${listOf(none)} warning, watch or advisory is in force${where || ' there'}.` : ''}`
     : read ? `No ${listOf(none)} warning, watch or advisory from the US National Weather Service is in force${where}.` : 'US National Weather Service alerts could not be read just now, so a warning cannot be ruled out.';
+  const H = a.cyclones_and_floods, hazard = H.checked && (H.list.length || !us) ? ' ' + sayHazards(H.list) : '';
   const est = /^estimated/.test(a.detail.peak_gust_basis) ? ' (estimated)' : '';
   const outlook = `Storm risk for ${place} over the next ${span(hours)} is ${a.risk_level} (${a.risk_score} on a 0 to 1 scale).`;
   const numbers = `The strongest gust expected is about ${Math.round(a.peak_gust_kmh)} km/h (${Math.round(a.peak_gust_kmh / 1.609344)} mph)${est}, with ${a.precipitation_mm} mm (${(a.precipitation_mm / 25.4).toFixed(1)} in) of rain or melted snow${a.detail.thunderstorms_forecast ? ' and thunderstorms' : ' and no thunderstorms forecast'}.`;
   const F = a.nearby_fires, fire = F.checked && F.count ? ` ${F.count} bushfire${F.count > 1 ? 's are' : ' is'} also listed within ${F.radius_km} km.` : '';
   return {
-    answer: [a.matched.note, outlook + worst, official, numbers + fire, MEANS[a.risk_level]].filter(Boolean).join(' '),
+    answer: [a.matched.note, outlook + worst, official + hazard, numbers + fire, MEANS[a.risk_level]].filter(Boolean).join(' '),
     location: place, risk_score: a.risk_score, risk_level: a.risk_level, peak_gust_kmh: a.peak_gust_kmh, precipitation_mm: a.precipitation_mm, window: a.window,
     official_alerts: us ? (read || events.length ? events : null) : null,
     confidence: a.confidence, checked_at: a.checked_at, sources: a.attribution.split(' Fires:')[0],
     full_answer: `${SITE}/api/storm-grid?${new URLSearchParams({ location: place, window_hours: hours })}`,
   };
+}
+
+// What the weather was at a place on a past day, for replays: /api/storm-history. Measured at the nearest airports, not forecast.
+async function past(params, now = Date.now()) {
+  const raw = params.location || params.place || params.query, day = String(params.date || '').match(/^\d{4}-\d\d-\d\d$/)?.[0]; if (!raw) throw new AnswerError(400, 'location is required, for example "Sydney NSW".');
+  if (!day || Number.isNaN(Date.parse(day)) || Date.parse(day) < Date.parse('2000-01-01') || Date.parse(day) > now) throw new AnswerError(400, 'date is required as YYYY-MM-DD, from 2000 up to today.');
+  const place = findAsset(raw) || findLocality(raw, true) || findPlace(raw) || findLocality(raw); if (!place) throw new AnswerError(404, `Could not find "${raw}". Use a town with its state or country, or coordinates.`);
+  const pt = place.points[0], from = Date.parse(day), to = from + 24 * HOUR, d = t => new Date(t).toISOString().slice(0, 10);
+  const [seen, hz] = await Promise.all([measured(pt, from, to), getJson(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC;FL&fromdate=${d(from - 7 * 24 * HOUR)}&todate=${d(to)}&alertlevel=green;orange;red`, { ttl: 6 * HOUR, what: 'GDACS', timeout: 6000 })
+    .then(j => readHazards({ features: (j.features || []).filter(f => Date.parse(f.properties?.fromdate + 'Z') < to && Date.parse(f.properties?.todate + 'Z') >= from) }, [pt], true)).catch(() => null)]);
+  const s = seen?.[0], gust = s?.gust_kmh ?? null, wind = s?.wind_kmh ?? null, grade = gust ?? wind, called = grade == null ? null : grade >= 125 ? 'destructive' : grade >= 90 ? 'damaging' : grade >= 63 ? 'gale force' : 'below gale force';
+  const reason = [s ? `On ${day} (UTC) the strongest ${gust != null ? `gust reported at ${s.name} (${s.distance_km} km from ${pt.name}) was ${gust} km/h` : `average wind reported at ${s.name} (${s.distance_km} km from ${pt.name}) was ${wind} km/h, with no gust reported`} at ${s.at.slice(11, 16)} UTC, ${called}.${s.thunder ? ' Thunderstorms were reported.' : ''}` : seen ? `No airport report was found within 100 km of ${pt.label} for ${day}, so the wind that day is unknown.` : `The list of airports near ${pt.label} could not be read, so the wind that day is unknown.`,
+    hz ? (hz.length ? `GDACS lists ${hz.slice(0, 2).map(h => `${h.kind === 'flood' ? 'a flood centred' : `tropical cyclone${h.name ? ' ' + h.name : ''}`} about ${h.distance_km} km away${h.alert_level ? ` (${h.alert_level.toLowerCase()} alert)` : ''}`).join(' and ')} around that day.` : 'GDACS lists no tropical cyclone or major flood near there around that day.') : 'The list of past cyclones and floods could not be read just now.'].join(' ');
+  return { answer: reason, location: pt.label, date: day, peak_gust_kmh: gust, strongest_wind_kmh: wind, measured_at: s ? { station: s.id, name: s.name, distance_km: s.distance_km, time: s.at, reports: s.reports } : null, other_stations: (seen || []).slice(1), thunderstorms_reported: s ? s.thunder : null, cyclones_and_floods: hz, past_fires: null,
+    unknowns: ['Airports report on the hour and when something changes, so a short gust between reports can be missed.', 'A cyclone\'s distance is from its last listed position, not from where it was on that day.', 'Rain and past bushfires are not included.'], as_of_replay: iso(to), sources: { wind: 'https://mesonet.agron.iastate.edu/request/download.phtml', cyclones_and_floods: 'https://www.gdacs.org' }, attribution: 'Airport reports: Iowa Environmental Mesonet, Iowa State University. Cyclones and floods: GDACS.', checked_at: iso(now) };
+}
+// The nearest airports with reports that day, nearest first. IEM lists its stations by country, and by state in the US.
+const CA_PROV = { '01': 'AB', '02': 'BC', '03': 'MB', '04': 'NB', '05': 'NF', '07': 'NS', '08': 'ON', '09': 'PE', '10': 'QC', '11': 'SK', '12': 'YT', '13': 'NT', '14': 'NU' };
+async function measured(pt, from, to) {
+  const net = pt.cc === 'US' ? `${pt.a1}_ASOS` : pt.cc === 'CA' ? `CA_${CA_PROV[pt.a1]}_ASOS` : `${pt.cc}__ASOS`, j = await getJson(`https://mesonet.agron.iastate.edu/geojson/network.py?network=${encodeURIComponent(net)}`, { ttl: 24 * HOUR, what: 'Iowa Environmental Mesonet', timeout: 8000 }).catch(() => null); if (!Array.isArray(j?.features)) return null;
+  const near = j.features.map(f => ({ id: f.id || f.properties?.sid, name: f.properties?.sname, lat: f.geometry?.coordinates?.[1], lon: f.geometry?.coordinates?.[0], since: f.properties?.archive_begin, until: f.properties?.archive_end })).filter(s => s.id && Number.isFinite(s.lat) && !(s.until && Date.parse(s.until) < from) && !(s.since && Date.parse(s.since) > to)).map(s => ({ ...s, distance_km: Math.round(km(pt, s)) })).filter(s => s.distance_km <= 100).sort((a, b) => a.distance_km - b.distance_km).slice(0, 4);
+  if (!near.length) return []; const q = t => { const d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; }, [a, b] = [q(from), q(to)];
+  const url = `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?${near.map(s => `station=${encodeURIComponent(s.id)}`).join('&')}&data=sknt&data=gust&data=wxcodes&year1=${a[0]}&month1=${a[1]}&day1=${a[2]}&year2=${b[0]}&month2=${b[1]}&day2=${b[2]}&tz=Etc/UTC&format=onlycomma&latlon=no&missing=M&trace=T&report_type=3&report_type=4`;
+  const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(12000) }).catch(() => null); if (!r?.ok) throw new AnswerError(502, 'The airport archive did not answer. Try again shortly.');
+  return readReports(await r.text(), near, from, to);
+}
+function readReports(csv, near, from, to) {
+  const rows = csv.trim().split('\n').filter(l => l && !l.startsWith('#')), head = rows.shift()?.split(',') || [], at = k => head.indexOf(k), num = v => (v == null || v === '' || v === 'M' || !Number.isFinite(Number(v)) ? null : Number(v)); if (at('valid') < 0 || at('sknt') < 0) throw new AnswerError(502, 'The airport archive changed its layout.');
+  return near.map(s => {
+    const mine = rows.map(l => l.split(',')).filter(c => c[at('station')] === s.id).map(c => ({ t: Date.parse(c[at('valid')].replace(' ', 'T') + 'Z'), w: num(c[at('sknt')]), g: num(c[at('gust')]), x: c[at('wxcodes')] || '' })).filter(o => o.t >= from && o.t < to && (o.w ?? 0) < 200 && (o.g ?? 0) < 220); if (!mine.some(o => o.w != null || o.g != null)) return null;
+    const g = mine.filter(o => o.g != null).sort((a, b) => b.g - a.g)[0], w = mine.filter(o => o.w != null).sort((a, b) => b.w - a.w)[0], best = g || w;
+    return { id: s.id, name: s.name, distance_km: s.distance_km, gust_kmh: g ? Math.round(g.g * 1.852) : null, wind_kmh: w ? Math.round(w.w * 1.852) : null, at: new Date(best.t).toISOString(), thunder: mine.some(o => /TS/.test(o.x)), reports: mine.length };
+  }).filter(Boolean);
 }
 
 export const config = { maxDuration: 30 };
@@ -446,6 +509,7 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
   try {
+    if (/storm-history/.test(url.pathname) || params.view === 'past') { const a = await past(params); res.setHeader('cache-control', a.measured_at && a.cyclones_and_floods ? 'public, s-maxage=3600' : 'no-store'); res.statusCode = 200; return res.end(JSON.stringify(a)); }
     const a = await answer(params);
     const whole = !/^estimated/.test(a.detail.peak_gust_basis) && (!a.official_alerts.source || a.official_alerts.checked) && (!a.power_network || a.nearby_fires.checked);
     res.setHeader('cache-control', whole ? 'public, s-maxage=120' : 'no-store');
@@ -456,4 +520,4 @@ export default async function handler(req, res) {
   }
 }
 
-export { answer, brief, assess, gustHours, gfsGust, score, levelOf, readAlerts, readGusts, readFires, fireToPoint, fireToLine, pathDist, cache, AnswerError };
+export { answer, brief, assess, gustHours, gfsGust, score, levelOf, readAlerts, readGusts, readFires, readHazards, sayHazards, past, readReports, fireToPoint, fireToLine, pathDist, cache, AnswerError };

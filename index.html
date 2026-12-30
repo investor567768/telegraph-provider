@@ -367,9 +367,10 @@
       <form id="sf" class="form-route">
         <input id="sl" value="Gilgandra NSW" aria-label="Town, power station or coordinates">
         <input id="sh" value="24" inputmode="numeric" aria-label="Hours ahead, 1 to 240" style="max-width:90px">
+        <input id="sd" type="date" min="2000-01-01" aria-label="Past day to replay, optional" style="max-width:170px">
         <button class="go" id="sgo">Check the risk</button>
       </form>
-      <div class="out" id="sout" aria-live="polite"><span class="muted">Pick an example above, or type a town, a New South Wales power station, or coordinates such as -31.39,148.52. The number is hours ahead.</span></div>
+      <div class="out" id="sout" aria-live="polite"><span class="muted">Pick an example above, or type a town, a New South Wales power station, or coordinates such as -31.39,148.52. The number is hours ahead. Pick a past date to see what airports measured that day instead.</span></div>
       <p class="note"><b>Not covered:</b> damage. A fire close to a line has not necessarily touched it, so the answer gives distances and the official alert level only. Fires and the power network are New South Wales only for now.</p>
     </div>
 
@@ -670,6 +671,8 @@
   const kmf = n => (n < 1 ? Math.round(n * 1000) + ' m' : n + ' km');
   const assetf = a => `${esc(a.name)} ${esc(a.kind)} (${a.kind === 'power station' ? esc(String(a.fuel).toLowerCase()) + (a.capacity_mw ? ', ' + esc(a.capacity_mw) + ' MW' : '') : (a.voltage_kv ? esc(a.voltage_kv) + ' kV' : 'voltage not listed') + (a.laid === 'underground' ? ', underground' : '')})`;
   async function runStorm() {
+    if (document.getElementById('sd').value) { const past = await askG('storm-history?' + new URLSearchParams({ location: sl.value.trim(), date: document.getElementById('sd').value }), sout, sgo, 'Reading that day’s airport reports…'); if (!past) return; const p = past.j; if (!past.ok) { sout.innerHTML = `<span class="err">${esc(p.error || 'No answer')}</span>`; return; }
+      sout.innerHTML = `<div class="status">${p.peak_gust_kmh != null ? `Strongest gust ${esc(p.peak_gust_kmh)} km/h` : p.strongest_wind_kmh != null ? `Strongest wind ${esc(p.strongest_wind_kmh)} km/h` : 'No wind record found'}</div><div class="muted">${esc(p.location)}, ${esc(p.date)}</div><div class="bd">${esc(p.answer)}</div><ul class="muted">${p.unknowns.map(u => `<li>${esc(u)}</li>`).join('')}</ul><div class="muted">${esc(p.attribution)}</div>` + rawj(p); return; }
     const res = await askG('storm-grid?' + new URLSearchParams({ location: sl.value.trim(), window_hours: sh.value.trim() }), sout, sgo, 'Reading the forecast and live incidents…'); if (!res) return;
     const j = res.j;
     if (!res.ok) { sout.innerHTML = `<span class="err">${esc(j.error || 'No answer')}</span>` + rawj(j); return; }
@@ -683,12 +686,12 @@
     sout.innerHTML = `<div class="status${cls}">${esc(j.risk_level)} storm risk (${esc(j.risk_score)} of 1)</div>`
       + `<div class="muted">${esc(j.matched.place)}, next ${esc(sh.value.trim() || 24)} hours</div>`
       + `<div class="bd">Strongest gust ${esc(Math.round(j.peak_gust_kmh))} km/h${/^estimated/.test(d.peak_gust_basis) ? ' (estimated from average wind)' : ''}, ${esc(j.precipitation_mm)} mm of rain${d.thunderstorms_forecast ? ', thunderstorms forecast' : ''}.</div>`
-      + alerts + fires + net
+      + alerts + (j.cyclones_and_floods?.checked && j.cyclones_and_floods.list.length ? `<div class="bd">GDACS lists ${j.cyclones_and_floods.list.map(h => `${h.kind === 'flood' ? 'a flood' : `tropical cyclone ${esc(h.name || '')}`} about ${esc(h.distance_km)} km away (${esc(h.alert_level)})`).join('; ')}.</div>` : '') + fires + net
       + (j.matched.other_places_with_this_name.length ? `<div class="muted">Other places with this name: ${j.matched.other_places_with_this_name.map(esc).join('; ')}. Add the state or country to pick one.</div>` : '')
       + `<ul class="muted">${j.unknowns.map(u => `<li>${esc(u)}</li>`).join('')}</ul><div class="muted">${esc(j.attribution)}</div>` + rawj(j);
   }
   document.getElementById('sf').addEventListener('submit', e => { e.preventDefault(); runStorm(); });
-  document.querySelectorAll('.chip[data-st]').forEach(b => b.addEventListener('click', () => { const [l, h] = b.dataset.st.split('|'); sl.value = l; sh.value = h; runStorm(); }));
+  document.querySelectorAll('.chip[data-st]').forEach(b => b.addEventListener('click', () => { const [l, h] = b.dataset.st.split('|'); sl.value = l; sh.value = h; document.getElementById('sd').value = ''; runStorm(); }));
 
   /* Cascade: Australia. Three separate answers for one state. */
   let csRun = 0;
