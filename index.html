@@ -197,7 +197,7 @@
 <div class="bar"><div class="wrap in">
   <a class="brand" href="/" aria-label="Telegraph Provider, reload the page"><span class="logo">P</span><b>Telegraph Provider</b></a>
   <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
-  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="ask">Ask any miner <small>all 15</small></button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="cascade">Cascade: Australia</button><button type="button" data-go="aemo">Australian grid <small>#6895, #7066</small></button></nav>
+  <nav class="navlinks" id="nav" aria-label="Pages" hidden><button type="button" data-go="home">Home</button><button type="button" data-go="ask">Ask any miner <small>all 16</small></button><button type="button" data-go="grid">Grid prices <small>#6129</small></button><button type="button" data-go="route">Freight routes <small>#6224</small></button><button type="button" data-go="hash">Hashprice <small>#6354</small></button><button type="button" data-go="cascade">Cascade: Australia</button><button type="button" data-go="aemo">Australian grid <small>#6895, #7066</small></button></nav>
   <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
 </div></div>
 
@@ -236,11 +236,11 @@
         <div class="rm mono" data-m>GRID_POWER_PRICE_GENERAL · AEMO NEM · registration #6895</div>
       </a>
     </div>
-    <p class="regline">Fourteen of our fifteen miners are live on the Telegraph testnet. Transaction lookup is waiting for its test, and works here either way. Every answer names its source, so it can be checked by hand.</p>
+    <p class="regline">Fourteen of our sixteen miners are live on the Telegraph testnet. Transaction lookup and Exit Check are still being tested, and work here either way. Every answer names its source, so it can be checked by hand.</p>
     <section class="p2" aria-labelledby="askh">
       <h2 id="askh">Ask any of them</h2>
       <p class="muted">Tokens, wallets, websites, company filings, storms and power. Pick a question and see the answer. No key, wallet or sign-in.</p>
-      <p><button class="go" type="button" data-go="ask">See all fifteen miners</button></p>
+      <p><button class="go" type="button" data-go="ask">See all sixteen miners</button></p>
     </section>
     <section class="p2" aria-labelledby="p2h">
       <h2 id="p2h">Australia's power grid</h2>
@@ -750,6 +750,7 @@
     // [question, what it does, registration, address, input label, examples: [button text, value typed, fixed extras]]
     const ALL = [
       ['Tokens and wallets', [
+        ['If I sell this much, what do I get back?', 'The money that reaches you, after slippage and fees', 'new', 'exit-check', 'question', 'Your question, with a size and a pool or token', [['50 ETH on Base', 'What do I get back if I sell 50 ETH into the WETH/USDC pool on Base?'], ['$10,000 of PEPE', 'What slippage would a $10,000 sell of PEPE take in the PEPE/WETH pool on Ethereum?'], ['A small pool', 'A pool has 40 ETH and 9,000,000 tokens. What do I get back if I sell 1,000,000 tokens?']]],
         ["Is this token's volume real?", 'Finds the few wallets trading with themselves', '#7380', 'wash-trading', 'token', 'Token name or address', [['BRETT on Base', 'BRETT', { chain: 'base' }]]],
         ['How many of this token exist?', 'With the burned part shown', '#7378', 'token-supply', 'token', 'Token and network', [['USDC on Celo', 'USDC on Celo'], ['USDC on Base', 'USDC on Base']]],
         ['How much does this wallet hold?', 'Coins and tokens on 12 blockchains', '#7371', 'wallet-balance', 'address', 'Wallet address', [['The burn address on Celo', '0x000000000000000000000000000000000000dEaD', { chain: 'celo' }], ['The same address on Ethereum', '0x000000000000000000000000000000000000dEaD', { chain: 'ethereum' }]]],

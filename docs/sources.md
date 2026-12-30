@@ -28,3 +28,5 @@ On 27 December we stopped using CoinPaprika, DefiLlama, Kraken and Coinbase pric
 ## The code
 
 It uses Node's own libraries. The place-name lists come from the npm packages `all-the-cities` and `cities.json`.
+
+**Exit Check** reads each pool's own contract through the public servers listed above, and works sales out with the quoter contracts that Uniswap and PancakeSwap publish on each network. DexScreener is used to find a pool by its address or its pair.

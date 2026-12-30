@@ -53,6 +53,10 @@
       "destination": "/api/web-facts?view=exit"
     },
     {
+      "source": "/api/exit-check",
+      "destination": "/api/web-facts?view=depth"
+    },
+    {
       "source": "/check",
       "destination": "/check.html"
     }

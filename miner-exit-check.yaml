@@ -1,0 +1,117 @@
+version: "1"
+kind: miner
+id: 7319220
+slug: chrysolite-exit-check
+protocol: generic
+name: "Exit Check: what you really get back if you sell"
+description: >-
+  If I sell this much, what do I really get back? Give it a pool, a pair or a token and a size, and it
+  answers with the amount that comes back, the slippage, the pool fee and the money in the pool. It also
+  gives the depth on the sell side and the buy side within 2% of the price, or any band you name, and the
+  effective spread. Figures are read from the pool's own contract, and Uniswap and PancakeSwap pools are
+  worked out by the exchange's own quoter contract. For a small token it can also say what is left if
+  every other holder sells first. Reserves or an order book written in the question are worked out as
+  given. Covers Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, BNB Smart Chain, Avalanche, Celo,
+  Gnosis, Linea and Solana. It does not check whether a token blocks selling, and it reads no
+  centralised exchange.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /exit-check
+    external_path: /api/exit-check
+    method: GET
+    description: >-
+      What a sale or purchase of the stated size returns from a pool, with the slippage, the pool fee, the
+      depth near the price and the liquidity in dollars, in one short paragraph of plain text. Send the
+      whole question, so that the size and the pool are read as written.
+    intents: [LIQUIDITY_DEPTH_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word, with every size, pool, fee and figure in
+              it.
+        optional:
+          - name: pool
+            type: string
+            intents: ["*"]
+            description: >-
+              The pool address, the token address, or the pair with its fee, for example WETH/USDC 0.05%.
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: >-
+              The network, for example Ethereum, Base or Solana.
+
+intent_mapping:
+  LIQUIDITY_DEPTH_VERIFY_GENERAL:
+    endpoint: /exit-check
+    input:
+      pool:
+        from: pool
+        how: >-
+          The pool or token address exactly as written in the question. If there is no address, the pair
+          with its fee, for example WETH/USDC 0.05%.
+      chain:
+        from: chain
+        how: >-
+          The blockchain network the question names. Leave it out when none is named.
+    output:
+      liquidity_usd: { path: liquidity_usd }
+
+semantics:
+  supported_intents:
+    - LIQUIDITY_DEPTH_VERIFY_GENERAL
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word.
+    pool:
+      type: string
+      description: >-
+        The pool address, the token address, or the pair with its fee.
+    chain:
+      type: string
+      description: >-
+        The network, for example Ethereum, Base or Solana.
+
+output_schema:
+  type: [string, object]
+  description: >-
+    One short paragraph in plain words. With format=json, the fields below.
+  properties:
+    answer: { type: string }
+    liquidity_usd: { type: [number, "null"] }
+    slippage_pct: { type: [number, "null"] }
+    pool: { type: [string, "null"] }
+    chain: { type: [string, "null"] }
+    you_get: { type: [number, "null"] }
+    you_get_token: { type: string }
+    you_get_usd: { type: [number, "null"] }
+    sell_depth_usd: { type: [number, "null"] }
+    buy_depth_usd: { type: [number, "null"] }
+    pool_fee_pct: { type: [number, "null"] }
+    block_number: { type: [number, "null"] }
+    confidence: { type: number }
+    verdict: { type: string }
+    as_of: { type: string }
