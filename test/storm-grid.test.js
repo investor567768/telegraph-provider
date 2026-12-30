@@ -290,7 +290,7 @@ test('cyclones and floods: only current ones near enough, worst first, and old o
 test('a GDACS cyclone is told outside the US, does not move the score, and silence changes nothing', async () => {
   const base = { [MET]: met({ wind: 8 }) }, quiet = (web(base), await answer({ location: 'Chennai, India' }, T0));
   web({ ...base, 'gdacs.org': { features: [gd('TC', 1, 80.2, 15.8)] } }); const a = await answer({ location: 'Chennai, India' }, T0);
-  assert.equal(a.risk_score, quiet.risk_score); assert.equal(a.cyclones_and_floods.list.length, 1); assert.match(brief(a).answer, /MURASU/); assert.match(a.attribution, /GDACS/);
+  assert.equal(a.risk_score, quiet.risk_score); assert.equal(a.cyclones_and_floods.list.length, 1); assert.match(brief(a).answer, /MURASU/); assert.match(brief(a).answer, /follow official instructions/); assert.doesNotMatch(brief(a).answer, /unlikely/); assert.match(a.attribution, /GDACS/);
   assert.equal(quiet.cyclones_and_floods.checked, false); assert.doesNotMatch(brief(quiet).answer, /GDACS/); assert.doesNotMatch(quiet.reason, /GDACS/);
 });
 

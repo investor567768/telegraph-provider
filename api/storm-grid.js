@@ -460,7 +460,7 @@ function brief(a) {
   const numbers = `The strongest gust expected is about ${Math.round(a.peak_gust_kmh)} km/h (${Math.round(a.peak_gust_kmh / 1.609344)} mph)${est}, with ${a.precipitation_mm} mm (${(a.precipitation_mm / 25.4).toFixed(1)} in) of rain or melted snow${a.detail.thunderstorms_forecast ? ' and thunderstorms' : ' and no thunderstorms forecast'}.`;
   const F = a.nearby_fires, fire = F.checked && F.count ? ` ${F.count} bushfire${F.count > 1 ? 's are' : ' is'} also listed within ${F.radius_km} km.` : '';
   return {
-    answer: [a.matched.note, outlook + worst, official + hazard, numbers + fire, MEANS[a.risk_level]].filter(Boolean).join(' '),
+    answer: [a.matched.note, outlook + worst, official + hazard, numbers + fire, H.checked && H.list.some(h => h.kind !== 'flood' && h.alert_level !== 'Green') ? 'With that cyclone nearby the forecast can change fast, so follow official instructions.' : MEANS[a.risk_level]].filter(Boolean).join(' '),
     location: place, risk_score: a.risk_score, risk_level: a.risk_level, peak_gust_kmh: a.peak_gust_kmh, precipitation_mm: a.precipitation_mm, window: a.window,
     official_alerts: us ? (read || events.length ? events : null) : null,
     confidence: a.confidence, checked_at: a.checked_at, sources: a.attribution.split(' Fires:')[0],
