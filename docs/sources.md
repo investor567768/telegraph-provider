@@ -32,3 +32,5 @@ It uses Node's own libraries. The place-name lists come from the npm packages `a
 **Exit Check** reads each pool's own contract through the public servers listed above, and works sales out with the quoter contracts that Uniswap and PancakeSwap publish on each network. DexScreener is used to find a pool by its address or its pair.
 
 Its other four topics use: Blockscout and GoPlus (holder counts), RugCheck (holders on Solana), public servers that keep older blocks (past balances), and [binlist-data](https://github.com/iannuttall/binlist-data) by Ian Nuttall, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the bank behind a card prefix; we kept the issuer, country and type and packed them into one small file). It is read from our own copy, so no card digits are sent anywhere, and replies hide the middle digits.
+
+For a question about an exchange's order book, Binance's own public market data (data-api.binance.vision) is read.

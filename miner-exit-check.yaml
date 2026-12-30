@@ -5,14 +5,14 @@ slug: chrysolite-exit-check
 protocol: generic
 name: "Exit Check: what to ask before money moves"
 description: >-
-  Five questions people have before they sell, swap, send or pay. If I sell this much, what do I really
-  get back, after slippage and fees? Which pool, or which two pools in a row, gives the most for this swap?
-  How many addresses hold this token? What did this address hold, or how many transactions had it sent, at
-  that block? Is this card prefix, routing number, IBAN or SWIFT code valid, and whose is it? Pools are
-  read from their own contracts, and Uniswap and PancakeSwap trades are worked out by the exchange's own
-  quoter contract. Figures written in the question are worked out as given. No language model is used, and
-  when a source cannot answer, the reply says so. It does not check whether a token blocks selling, and it
-  cannot say whether a bank account is open.
+  Three questions people have before they sell, send or pay. If I sell this much, what do I really get
+  back, after slippage and fees? What did this address hold, or how many transactions had it sent, at that
+  block? Is this card prefix, routing number, IBAN or SWIFT code valid, and whose is it? Pools are read
+  from their own contracts, and Uniswap and PancakeSwap trades are worked out by the exchange's own quoter
+  contract. For an exchange's order book, Binance's public market data is read. Reserves, bids, asks and
+  depth figures written in the question are worked out as given. No language model is used, and when a
+  source cannot answer, the reply says so. It does not check whether a token blocks selling, and it cannot
+  say whether a bank account is open.
 base_url: https://telegraph-provider.vercel.app
 
 rate_limit_per_sec: 2
@@ -48,51 +48,6 @@ endpoints:
             intents: ["*"]
             description: >-
               The pool address, the token address, or the pair with its fee, for example WETH/USDC 0.05%.
-          - name: chain
-            type: string
-            intents: ["*"]
-            description: >-
-              The network, for example Ethereum, Base or Solana.
-  - path: /swap-route
-    external_path: /api/swap-route
-    method: GET
-    description: >-
-      Which pool, or which two pools in a row, return the most for a swap of the stated size, with the cost and the next best routes. The reply is one short paragraph of plain text. Send the whole question.
-    intents: [OPTIMAL_EXECUTION_ROUTE_GENERAL]
-    params:
-      query:
-        required:
-          - name: question
-            type: string
-            intents: ["*"]
-            description: >-
-              The user's complete question, copied word for word, with every address, size and figure in it.
-        optional:
-          - name: chain
-            type: string
-            intents: ["*"]
-            description: >-
-              The network, for example Ethereum, Base or Solana.
-  - path: /token-holders
-    external_path: /api/token-holders
-    method: GET
-    description: >-
-      How many addresses hold a token, with a second count where there is one. The reply is one short paragraph of plain text. Send the whole question.
-    intents: [TOKEN_HOLDER_COUNT_GENERAL]
-    params:
-      query:
-        required:
-          - name: question
-            type: string
-            intents: ["*"]
-            description: >-
-              The user's complete question, copied word for word, with every address, size and figure in it.
-        optional:
-          - name: token
-            type: string
-            intents: ["*"]
-            description: >-
-              The token contract address, or its ticker.
           - name: chain
             type: string
             intents: ["*"]
@@ -163,31 +118,6 @@ intent_mapping:
           The blockchain network the question names. Leave it out when none is named.
     output:
       liquidity_usd: { path: liquidity_usd }
-  OPTIMAL_EXECUTION_ROUTE_GENERAL:
-    endpoint: /swap-route
-    input:
-      chain:
-        from: chain
-        how: >-
-          The blockchain network the question names. Leave it out when none is named.
-    output:
-      amount_out: { path: amount_out }
-  TOKEN_HOLDER_COUNT_GENERAL:
-    endpoint: /token-holders
-    input:
-      token:
-        from: token
-        how: >-
-          The token contract address exactly as written in the question. If there is no address, the ticker.
-      chain:
-        from: chain
-        how: >-
-          The blockchain network the question names. Leave it out when none is named.
-    output:
-      token: { path: token }
-      chain: { path: chain }
-      holders_count: { path: holders_count }
-      token_symbol: { path: token_symbol }
   ONCHAIN_METRIC_VERIFY_GENERAL:
     endpoint: /balance-at-block
     input:
@@ -226,8 +156,6 @@ intent_mapping:
 semantics:
   supported_intents:
     - LIQUIDITY_DEPTH_VERIFY_GENERAL
-    - OPTIMAL_EXECUTION_ROUTE_GENERAL
-    - TOKEN_HOLDER_COUNT_GENERAL
     - ONCHAIN_METRIC_VERIFY_GENERAL
     - PAYMENT_METHOD_VERIFY_GENERAL
 
@@ -247,10 +175,6 @@ input_schema:
       type: string
       description: >-
         The network, for example Ethereum, Base or Solana.
-    token:
-      type: string
-      description: >-
-        The token contract address, or its ticker.
     address:
       type: string
       description: >-
@@ -271,11 +195,7 @@ output_schema:
   properties:
     answer: { type: string }
     liquidity_usd: { }
-    amount_out: { }
-    token: { }
     chain: { }
-    holders_count: { }
-    token_symbol: { }
     balance_gwei: { }
     address: { }
     block: { }
