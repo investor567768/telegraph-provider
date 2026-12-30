@@ -13,13 +13,16 @@ import { askWash } from '../lib/ask-wash.js';
 import { exit } from '../lib/exit-facts.js';
 
 // The kind of each question is noted before the reply goes out, because the server may stop as soon as it has replied.
-const askNoted = async (question, hash, chain) => { const began = new Date(); try { const r = await askTransaction(question, hash, chain); await note(question, r, new Date(), began); return r; } catch (e) { await note(question, { verdict: 'error' }, new Date(), began); throw e; } };
+const noted = async (question, hash, chain, run) => {
+  const began = new Date(), sent = Object.entries({ question, tx_hash: hash, chain }).filter(([, v]) => v).map(([k]) => k);
+  try { const r = await run(); await note(question, r, new Date(), began, sent); return r; } catch (e) { await note(question, { verdict: 'error' }, new Date(), began, sent); throw e; }
+};
 
 // view -> [answer, seconds an answer may be reused]
 const MORE = {
   price: [q => cryptoPrice(q('symbol', 'coin', 'token', 'asset', 'query')), 5],
   gas: [q => gasPrice(q('chain', 'network', 'query')), 5],
-  tx: [q => q('question') ? askNoted(q('question'), q('tx_hash', 'hash', 'tx'), q('chain', 'network')) : transaction(q('tx_hash', 'hash', 'tx', 'query'), q('chain', 'network')), 10],
+  tx: [q => { const text = q('question'), hash = q('tx_hash', 'hash', 'tx', ...(text ? [] : ['query'])), chain = q('chain', 'network'); return noted(text, hash, chain, () => (text ? askTransaction(text, hash, chain) : transaction(hash, chain))); }, 10],
   balance: [q => q('question') ? askBalance(q('question'), q('address', 'wallet', 'account'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')) : balance(q('address', 'wallet', 'account', 'query'), q('chain', 'network'), q('token', 'token_symbol', 'symbol')), 5],
   supply: [q => q('question') ? askSupply(q('question'), q('token', 'symbol', 'address', 'contract'), q('chain', 'network')) : supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],

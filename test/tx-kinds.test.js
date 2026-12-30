@@ -14,9 +14,9 @@ test('on the live site the kinds outlive the server, two at once are both kept, 
   globalThis.fetch = async (u, o) => { let hit = cache.get(u); if (!hit) { const r = await call(u.replace('https://telegraph-provider.vercel.app', ''), o.headers); if (/s-maxage/.test(r.cache)) cache.set(u, r); hit = r; } return { ok: hit.status === 200, status: hit.status, json: async () => hit.body }; };
   process.env.VERCEL = '1';
   try {
-    for (let i = 0; i < 5; i++) await note(`Why is ${hash} pending?`, { status: 'pending', chain: 'Ethereum', verdict: 'pending' }, new Date(Date.now() + i));
-    assert.ok(cache.size >= 4, 'kept outside the memory'); assert.doesNotMatch(JSON.stringify([...cache.values()]), /abab/);
-    const again = await import('../lib/tx-kinds.js?fresh'); const out = await again.kinds(); assert.ok(out.count >= 4, `a new server still sees them: ${out.count}`); assert.equal(out.recent[0].status, 'pending');
+    const now = new Date(); await Promise.all(Array.from({ length: 5 }, () => note(`Why is ${hash} pending?`, { status: 'pending', chain: 'Ethereum', verdict: 'pending' }, now)));
+    assert.ok(cache.size === 5, 'kept outside the memory'); assert.doesNotMatch(JSON.stringify([...cache.values()]), /abab/);
+    const again = await import('../lib/tx-kinds.js?fresh'); const out = await again.kinds(); assert.equal(out.recent.filter(k => k.at === now.toISOString()).length, 5, 'five in the same moment are all kept'); assert.equal(out.recent[0].status, 'pending');
   } finally { delete process.env.VERCEL; globalThis.fetch = real; }
   const b64 = o => ({ 'x-question-kind': Buffer.from(JSON.stringify(o)).toString('base64') });
   assert.equal(carried(b64({ at: 'x', text: 'anything' })), null); assert.equal(carried({}), null); assert.equal((await call('/api/web-facts?view=tx&slot=1')).status, 404);
