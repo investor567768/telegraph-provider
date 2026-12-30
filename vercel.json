@@ -57,6 +57,22 @@
       "destination": "/api/web-facts?view=depth"
     },
     {
+      "source": "/api/swap-route",
+      "destination": "/api/web-facts?view=route"
+    },
+    {
+      "source": "/api/token-holders",
+      "destination": "/api/web-facts?view=holders"
+    },
+    {
+      "source": "/api/balance-at-block",
+      "destination": "/api/web-facts?view=atblock"
+    },
+    {
+      "source": "/api/payment-number",
+      "destination": "/api/web-facts?view=payment"
+    },
+    {
       "source": "/check",
       "destination": "/check.html"
     }

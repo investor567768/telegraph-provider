@@ -33,11 +33,11 @@ Tools that find bundled launches, or simulate one sale, already exist. We search
 
 ## Miners added in Part 2
 
-Thirteen miners, each on a different Intent. Eleven are live. Status on 30 December 2026.
+Thirteen miners on 17 Intents. Eleven are live. Status on 30 December 2026.
 
 | Miner (tap to try) | It answers | Status | Intent |
 |---|---|---|---|
-| [Exit Check](https://telegraph-provider.vercel.app/api/exit-check?question=What%20do%20I%20get%20back%20if%20I%20sell%2050%20ETH%20into%20the%20WETH/USDC%20pool%20on%20Base?) | If I sell this much, what do I really get back? Last One Out, made into a miner: slippage, fee and the real money in the pool | New, not tested by Telegraph yet | `LIQUIDITY_DEPTH_VERIFY_GENERAL` |
+| [Exit Check](https://telegraph-provider.vercel.app/api/exit-check?question=What%20do%20I%20get%20back%20if%20I%20sell%2050%20ETH%20into%20the%20WETH/USDC%20pool%20on%20Base?) | If I sell this much, what do I really get back? Last One Out, made into a miner. The same miner also says [where to swap](https://telegraph-provider.vercel.app/api/swap-route?question=Best%20route%20to%20swap%20250000%20USDC%20into%20WETH%20on%20Base), [how many wallets hold a token](https://telegraph-provider.vercel.app/api/token-holders?question=How%20many%20addresses%20hold%20USDC%20on%20Base), what an address held at a past block, and [whether a payment number is valid](https://telegraph-provider.vercel.app/api/payment-number?question=Is%20routing%20number%20021000021%20valid) | New, not tested by Telegraph yet | `LIQUIDITY_DEPTH_VERIFY_GENERAL`, `OPTIMAL_EXECUTION_ROUTE_GENERAL`, `TOKEN_HOLDER_COUNT_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `PAYMENT_METHOD_VERIFY_GENERAL` |
 | [Wash trading check](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base) | Is this token's volume real, or a few wallets trading with themselves? Also judges trades you describe | **Live**<br>#7380 | `WASH_TRADING_DETECTION_GENERAL` |
 | [Australian grid price](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | What did power cost in this region, in this 5 minutes? | **Live**, not graded yet<br>#6895 | `GRID_POWER_PRICE_GENERAL` |
 | [Storm and fire risk](https://telegraph-provider.vercel.app/api/storm-alert?location=Gilgandra%20NSW) | How bad is the storm risk here, and are there fires near? | **Live**<br>#7066 | `STORM_ALERT_GENERAL` |
@@ -70,7 +70,7 @@ cd telegraph-provider
 npm test
 ```
 
-401 tests, no internet or key needed. Needs Node 18 or later.
+409 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 

@@ -12,11 +12,12 @@ import { wash } from '../lib/wash-facts.js';
 import { askWash } from '../lib/ask-wash.js';
 import { exit } from '../lib/exit-facts.js';
 import { depth } from '../lib/depth-facts.js';
+import { route, holders, atBlock, payment } from '../lib/money-facts.js';
 
 // The kind of each question is noted before the reply goes out, because the server may stop as soon as it has replied.
-const noted = async (question, hash, chain, run) => {
+const noted = async (question, hash, chain, run, topic = 'transaction') => {
   const began = new Date(), sent = Object.entries({ question, tx_hash: hash, chain }).filter(([, v]) => v).map(([k]) => k);
-  try { const r = await run(); await note(question, r, new Date(), began, sent); return r; } catch (e) { await note(question, { verdict: 'error' }, new Date(), began, sent); throw e; }
+  try { const r = await run(); await note(question, r, new Date(), began, sent, topic); return r; } catch (e) { await note(question, { verdict: 'error' }, new Date(), began, sent, topic); throw e; }
 };
 
 // view -> [answer, seconds an answer may be reused]
@@ -28,7 +29,11 @@ const MORE = {
   supply: [q => q('question') ? askSupply(q('question'), q('token', 'symbol', 'address', 'contract'), q('chain', 'network')) : supply(q('token', 'symbol', 'address', 'contract', 'query'), q('chain', 'network')), 10],
   email: [q => email(q('domain', 'name', 'host', 'query'), q('record_type', 'type'), q('selector')), 60],
   wash: [q => q('question') ? askWash(q('question'), q('token', 'pool', 'address', 'contract', 'symbol'), q('chain', 'network'), q('trades')) : wash(q('token', 'pool', 'address', 'contract', 'symbol', 'query'), q('chain', 'network'), q('trades')), 60],
-  depth: [q => depth(q('question', 'query'), q('pool', 'pair', 'token', 'address'), q('chain', 'network')), 10],
+  depth: [q => { const t = q('question', 'query'), p = q('pool', 'pair', 'token', 'address'), c = q('chain', 'network'); return noted(t, p, c, () => depth(t, p, c), 'depth'); }, 10],
+  route: [q => { const t = q('question', 'query'), c = q('chain', 'network'); return noted(t, null, c, () => route(t, c), 'route'); }, 10],
+  holders: [q => { const t = q('question', 'query'), p = q('token', 'address', 'contract'), c = q('chain', 'network'); return noted(t, p, c, () => holders(t, p, c), 'holders'); }, 60],
+  atblock: [q => { const t = q('question', 'query'), p = q('address', 'wallet'), c = q('chain', 'network'); return noted(t, p, c, () => atBlock(t, p, q('block', 'block_number'), c), 'at block'); }, 60],
+  payment: [q => { const t = q('question', 'query'), p = q('bin'); return noted(t, p, null, () => payment(t, p), 'payment'); }, 60],
   exit: [q => exit(q('token', 'address', 'mint', 'contract', 'query'), q('chain', 'network'), q('usd', 'amount')), 20],
 };
 
@@ -48,7 +53,7 @@ export default async function handler(req, res) {
       if (/\b(NaN|undefined|Infinity)\b/.test(out.answer.replace(/"[^"]*"/g, ''))) throw new Upstream('A source sent an answer that makes no sense. Try again shortly.');
       // A whole question gets a whole sentence back, as a JSON string. Look the transaction up by its hash alone, or add
       // format=json, for the separate fields.
-      if ((q.view === 'tx' || q.view === 'depth') && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
+      if (['tx', 'depth', 'route', 'holders', 'atblock', 'payment'].includes(q.view) && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
       return send(200, out, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store'); } catch (e) {
       if (e instanceof BadInput) return send(400, { error: e.message });
       if (!(e instanceof Upstream)) console.error(e); return send(502, { error: e instanceof Upstream ? e.message : 'The check failed on our side. Try again shortly.' });
