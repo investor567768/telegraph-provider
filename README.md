@@ -40,8 +40,8 @@ Twelve miners, each on a different Intent. Eleven are live. Status on 30 Decembe
 | [Wash trading check](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base) | Is this token's volume real, or a few wallets trading with themselves? Also judges trades you describe | **Live**<br>#7380 | `WASH_TRADING_DETECTION_GENERAL` |
 | [Australian grid price](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | What did power cost in this region, in this 5 minutes? | **Live**, not graded yet<br>#6895 | `GRID_POWER_PRICE_GENERAL` |
 | [Storm and fire risk](https://telegraph-provider.vercel.app/api/storm-alert?location=Gilgandra%20NSW) | How bad is the storm risk here, and are there fires near? | **Live**<br>#7066 | `STORM_ALERT_GENERAL` |
-| [SEC filings](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | Has this company filed, when, and what did it say? | **Live**<br>#7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
-| [Website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com) | Is this site's certificate valid now, and if not, why? | **Live**<br>#7350 | `SSL_VERIFICATION_CERT` |
+| [SEC filings](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | Has this company filed, when, and what did it say? Reads the filing itself, so it can find a hack that was not reported under the official cyber item | **Live**<br>#7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
+| [Website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com) | Is this site's certificate valid now, and if not, why? Checks up to three of the site's servers, so one bad server is caught | **Live**<br>#7350 | `SSL_VERIFICATION_CERT` |
 | [DNS record](https://telegraph-provider.vercel.app/api/dns-record?name=gmail.com&record_type=MX) | Does this domain have this record? | **Live**<br>#7351 | `DNS_RECORD_LOOKUP_GENERAL` |
 | [Email security](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) | What do a domain's records tell a mail server to do with forged mail? | **Live**<br>#7379 | `EMAIL_SECURITY_GENERAL` |
 | [Crypto price](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC) | What is this coin worth in US dollars? | **Live**<br>#7360 | `CRYPTO_PRICE_USD` |
@@ -77,6 +77,7 @@ npm test
 |---|---|
 | [JUDGES.md](JUDGES.md) | A five-minute path, and each judging criterion with its proof |
 | [docs/part-2.md](docs/part-2.md) | Last One Out in detail, what failed and was fixed, work with other builders, limits |
+| [docs/earnings.md](docs/earnings.md) | What six miners have earned on Telegraph testnet, with the screenshot |
 | [docs/mcp-evidence.md](docs/mcp-evidence.md) | Requests made through Telegraph's MCP server, with receipts |
 | [docs/sources.md](docs/sources.md) | Every data source, its terms and the credits it asks for |
 | [docs/mission-12](docs/mission-12/README.md) | The run-or-pause tool for a Bitcoin mining site |
