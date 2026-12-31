@@ -2,6 +2,8 @@
 
 Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 January 2027). Part 1 work is on [its own page](docs/part-1.md) and is not submitted again.
 
+**Short on time?** [Watch the 2-minute demo](https://x.com/kingChrys494/status/2138697894240702635).
+
 ## The five minutes
 
 **Minute 1: use it.** Open [Last One Out](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump). No sign-in. A wallet may say $50, but a seller is paid from the token's pool, so the real figure can be much lower. This is the token the builder lost money on: almost everyone has left, and only about $43 of real money remained in its pool on 31 December. Paste any other new token to compare.
@@ -58,6 +60,7 @@ Only the first two were run by us.
 
 ## Used in other builders' apps
 
+- **Telegraph Cascade**, the [community app](https://telegraph-cascade-community.vercel.app/) led by ace, uses the Australian price (#6895) and the storm miner (#7066). [Our merged changes](https://github.com/ace-coderr/telegraph-cascade/commits/main/?author=investor567768) are in its history.
 - **Rita's** Cascade app shows our [grid card](https://github.com/Ritapossible/AdversarialEval/pull/4) and [storm card](https://github.com/Ritapossible/AdversarialEval/pull/7). She merged both.
 - **Anthony's** [Cascade Desk](https://countersign.ink/cascade.html) calls two of our miners through Telegraph and pays for each answer: the [Australian price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e). It also reads our price shock tool, live and in replay. On 27 December he called that tool "rock solid".
 

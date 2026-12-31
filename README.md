@@ -2,7 +2,7 @@
 
 **Specialist intelligence, served through Telegraph.** Ask a plain question and get an answer from public data, with its source. If a miner does not know, it says so instead of guessing.
 
-**[Open the app](https://telegraph-provider.vercel.app)** · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
+**[Open the app](https://telegraph-provider.vercel.app)** · **[Watch the 2-minute demo](https://x.com/kingChrys494/status/2138697894240702635)** · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
 
 Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built by Chrysolite.
 
@@ -13,6 +13,7 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 - **All 15 live miners have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026).
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
 - **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
+- **Two of them run inside Telegraph Cascade.** The [community app](https://telegraph-cascade-community.vercel.app/) shows who else is affected when a company in Australia is hacked. The [code](https://github.com/ace-coderr/telegraph-cascade) is led by ace. We added the power grid route, the live power price and storm risk, "what to do next" for your own situation, and clearer loss figures.
 
 Everything runs on Telegraph's testnet, paid in test USDC.
 
