@@ -46,6 +46,7 @@ The table above is what Telegraph's tests caught. These are faults we caught by 
 | Swap route (free tool) | Measured the cost of a swap against another pool's price: 0.54% where about 0.3% was right | Measures it against the price in the pool being used |
 | Exit Check | Read "base fee" as the network called Base | Tells the two apart |
 | Payment numbers | Could read the digits of an IBAN as a card number | Takes the IBAN out first |
+| Wash trading | Read a different pool from one hour to the next when two had almost the same volume, so its answer changed | Reads the pool with the most money in it, and says how much of the volume that pool carries |
 | Storm and fire | Could end with "disruption is unlikely" while a serious cyclone was near | Tells people to follow official instructions |
 
 ## Work with other builders

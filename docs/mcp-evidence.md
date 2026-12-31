@@ -69,9 +69,36 @@ Sent one after another on 31 December 2026 at 11:54 UTC, with server version 2.4
 | Is there storm, fire, cyclone or flood risk in Sydney? | #7066 | LOW, 0.232 out of 1. Gusts up to about 60 km/h, one bushfire within 50 km, no cyclone or major flood listed near | 4.6 | [0x567f…6575](https://devnode.telegraphprotocol.com/engine/v1/signal/0x567f8c9f48108dc6966fdc62684d07f4521f66a8493e68ab05b842a13cd76575) |
 | Did this payment go through? | #7370 | Yes, it succeeded in block 46147 on 7 August 2015 | 3.2 | [0xa527…a643](https://devnode.telegraphprotocol.com/engine/v1/signal/0xa5271d234b7b1ab88b764e82a051028b93efb3709aafc7273c14bedf4ce4a643) |
 
+## 4. All fifteen live miners, through LangChain
+
+LangChain is one of the platforms on Telegraph's Integrations page. Sent on 31 December 2026 from 12:56 UTC with LangChain 1.7.0 and its MCP adapter. All sixteen questions were answered, at $0.01 each. [The full replies](../mcp/2026-12-31-langchain.md) and [the notebook](../mcp/ask-with-langchain.ipynb) are here.
+
+| Question | Miner | Answer | Seconds | Receipt |
+|---|---|---|---|---|
+| Should I trade BRETT on Base? Is its volume real? | #7380 | Some signs, not enough to call it: one wallet made 38% of the volume in the pool it read | 6.7 | [0xfcbf…a7d8](https://devnode.telegraphprotocol.com/engine/v1/signal/0xfcbf6f224c05cb4446993ec4e1dfc5feb4f5538835068ac5a3b3d1276b21a7d8) |
+| How many BRETT exist, and how many are burned? | #7378 | 9,999,997,544, of which 90,526,892 sit in burn addresses | 2.5 | [0x4e35…7dda](https://devnode.telegraphprotocol.com/engine/v1/signal/0x4e35733a4f647485f82b4d5eace849817cb924a518127f309ac9f100d5af7dda) |
+| What does a transaction on Base cost now? | #7368 | 0.006 gwei, so a simple transfer costs about $0.0002 | 2.5 | [0x48e9…674a](https://devnode.telegraphprotocol.com/engine/v1/signal/0x48e9c20b1fbb6d9db0b09e03884f549df7f030f3cc4eaa848097aa715795674a) |
+| What is ETH worth now? | #7360 | $1,637.20 | 3.1 | [0xbd9d…b234](https://devnode.telegraphprotocol.com/engine/v1/signal/0xbd9df3bd5f311a1394e22cc84fdf4c0ef77bd451579d4413311a17cb006eb234) |
+| How much ETH is in the Base burn address? | #7371 | 4.63755 ETH | 2.3 | [0x8920…994d](https://devnode.telegraphprotocol.com/engine/v1/signal/0x8920da973e7399d1a734dbb1d8a4836f59043346af5c4fbbe4ed602a6ebb994d) |
+| Did this payment go through? | #7370 | Yes, in block 46147 on 7 August 2015 | 3.5 | [0x613e…872a](https://devnode.telegraphprotocol.com/engine/v1/signal/0x613e48f6a721366adffb5cc24f19c011ea8f5617c815791a8715328bad7b872a) |
+| Is the certificate of microsoft.com valid? | #7350 | Yes, until 17 March 2027 | 1.9 | [0x1b2c…8f05](https://devnode.telegraphprotocol.com/engine/v1/signal/0x1b2c0939ae85f8365edc91bf2e4c8f28515c080ad3cd02baefdbfed6208c8f05) |
+| Where does its mail go? | #7351 | To Microsoft's own Outlook service | 1.9 | [0xc96a…dd2e](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc96aa680832283d0a8f46172b07b5153526a592dc214b6f78f26ca866e1add2e) |
+| Can someone fake its email? | #7379 | Its records tell mail servers to reject forged mail | 2.0 | [0x043b…ac44](https://devnode.telegraphprotocol.com/engine/v1/signal/0x043bc787e149887fd8a105e9c0780b6aa37bb65b900ac0f12cd1dcdc2fb5ac44) |
+| What did Microsoft last file with the SEC? | #7119 | A 10-Q on 28 October 2026, with revenue of $92.28 billion | 2.9 | [0xcc3d…2e5f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xcc3d72dbedb2668be7007027fcc87b0d1fbbf48c002554bd52e837c369cc2e5f) |
+| What does power cost in Sydney now? | #6895 | 84.67 AUD per MWh | 6.0 | [0xcec4…847f](https://devnode.telegraphprotocol.com/engine/v1/signal/0xcec4834b574b5e4edc815e141576b7d8af3060d0f060e3e4d3e09790c6c4847f) |
+| Is there storm, fire, cyclone or flood risk in Sydney? | #7066 | LOW, 0.234 out of 1. One bushfire within 50 km, no cyclone or major flood listed near | 5.6 | [0xa7b1…877d](https://devnode.telegraphprotocol.com/engine/v1/signal/0xa7b18bbbc0bdc61a662aefc4837899ae9f1ce696e29a894a450f8e7cb5c3877d) |
+| What does power cost in western New York now? | #6129 | $36.45 per MWh | 3.3 | [0x9c57…12ea](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9c57273a200dc3536cf0b8b9e4f7be83533eef5542ec32267b4d094e0abc12ea) |
+| How long does a truck take from Lagos to Accra? | #6224 | About 10 h 52 min by truck, across 3 borders | 5.5 | [0x75a1…974b](https://devnode.telegraphprotocol.com/engine/v1/signal/0x75a1692ec8a2abc9acd94c94d79d3b381c8c86de3afc4e7c775865a650e4974b) |
+| What does Bitcoin mining earn today? | #6354 | $25.41 per PH/s per day | 5.0 | [0xc27a…8320](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc27a380392da046eefdb0320d3efa82e00e5f99861a9c2b1f34853a8715f8320) |
+| Telegraph picks the miner: what is ETH worth now? | Telegraph chose | $1,637.15, from another builder's miner (#7129) | 19.9 | [0x3138…f67f](https://devnode.telegraphprotocol.com/engine/v1/signal/0x3138ab1ce70f5ac34916ab69530ffe605d163caf9d651ebda9abc2e34768f67f) |
+
+**An independent check.** For the last question Telegraph picked the miner itself, and it chose another builder's. Its ETH price was within 5 cents of ours.
+
+**A weakness this run showed us.** An hour earlier the wash trading miner had found no clear sign on BRETT. Two pools had almost the same volume, and it read a different one each time. It now reads the one with the most money in it when volumes are close, and says how much of the token's volume that pool carries.
+
 ## What did not work
 
-- **No price came back** when we let Telegraph choose the miner for the NYISO question. Nothing was charged.
+- **No price came back** when we let Telegraph choose the miner for the NYISO question on 25 December. Nothing was charged. The same kind of request worked for the ETH price on 31 December.
 - **"Miner not found"** for both miners in a run shortly before 16:13 UTC on 25 December. The tool answered HOLD and paid nothing. We had asked by name; it now asks by registration number.
 
 ## Not done yet

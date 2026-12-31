@@ -20,7 +20,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
-**Minute 5: run the tests.** `npm test` runs 423 of them with no key and no internet.
+**Minute 5: run the tests.** `npm test` runs 424 of them with no key and no internet.
 
 ## How Part 2 is judged
 
@@ -42,7 +42,7 @@ Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/seaso
 | **Cost, latency and serving economics** | 10 | $0.01 for each answer. No paid data source and no language model, so an answer costs almost nothing to serve. Telegraph's own record of single requests: Australian price 2.5 seconds, storm 7.4 seconds (Anthony's calls, 27 December), and 0.6 seconds for two of our Part 1 miners | One request each is not an average. The other Part 2 miners have not been timed |
 | **Integration and documentation** | 10 | Every miner has a registration file, a link to try it, and the same reply shape: the answer, the source, the time and how sure it is. [Sources and their terms](docs/sources.md) | |
 
-**Telegraph MCP (required).** We used Telegraph's own MCP server for five real tasks: whether a Bitcoin mining site should run, what an attack on Woolworths affected, whether to trade a token, whether to trust a supplier, and what is happening to power in Sydney. On 31 December it asked twelve of our Part 2 miners and all twelve answered, in 2 to 6 seconds. [Requests, answers and receipts](docs/mcp-evidence.md), and [a notebook to repeat them](mcp/ask-our-miners.ipynb).
+**Telegraph MCP (required).** We used Telegraph's own MCP server for five real tasks: whether a Bitcoin mining site should run, what an attack on Woolworths affected, whether to trade a token, whether to trust a supplier, and what is happening to power in Sydney. On 31 December all fifteen live miners answered through LangChain, one of the platforms on Telegraph's Integrations page, in 2 to 7 seconds each. [Requests, answers and receipts](docs/mcp-evidence.md), and [a notebook to repeat them](mcp/ask-with-langchain.ipynb).
 
 ## Checked against other people's figures
 

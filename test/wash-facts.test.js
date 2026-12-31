@@ -88,3 +88,9 @@ test('a long stretch is covered in parts, and a gap is admitted', async () => {
   make(x => x < 115000); a = await wash(T, 'base'); assert.equal(a.linked_check, 'the newer part of the trades'); assert.match(a.answer, /older part was not checked/);
 });
 test('pennies going round are not named as a loop', () => { const r = judge([...loop(w(1), 12, 0.2), ...crowd(100)]); assert.equal(r.loops.length, 0); });
+
+test('two pools with nearly the same volume: the one with the most money is read every time, and its share is told', async () => {
+  const thin = '0x' + 'ee'.repeat(20), deep = (v, u) => [pair({ volume: { h24: v }, liquidity: { usd: 432654 } }), pair({ pairAddress: thin, volume: { h24: u }, liquidity: { usd: 10257 } })];
+  for (const [v, u] of [[25231, 24000], [24000, 25500]]) { world({ pairs: deep(v, u), rows: crowd(120) }); const a = await wash(T, 'base'); assert.equal(a.pool, P); assert.match(a.answer, /That pool carries (4|5)\d(\.\d)?% of the token's 24-hour volume/); }
+  world({ pairs: deep(1000, 25500), rows: crowd(120) }); assert.equal((await wash(T, 'base')).pool, thin);
+});
