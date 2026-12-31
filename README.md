@@ -22,6 +22,8 @@ Everything runs on Telegraph's testnet, paid in test USDC.
 
 **To try it:** [open the app](https://telegraph-provider.vercel.app). No key, wallet or sign-in. These answers are free previews, straight from the miner.
 
+**For something that changes all day:** [Australia, right now](https://telegraph-provider.vercel.app/#now) shows the live power price and storm risk in five cities, and the two Telegraph requests behind it.
+
 **To request it from an app or AI agent:** connect [Telegraph's MCP server](https://anjoman.ai/dashboard/integrations) and call `telegraph_ask_miner` with the miner's number. Telegraph passes on the request, takes the payment and gives a receipt. In the app, **Request it through Telegraph** shows the exact call for every live miner.
 
 ## The 13 miners added in Part 2

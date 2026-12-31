@@ -66,10 +66,10 @@ async function share(m, params, asked, a) {
   if (navigator.share) { try { await navigator.share({ title: 'Telegraph Provider', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copy(text + '\n' + url);
 }
-function telegraph(m, params) {
-  const d = $('#sheet'), body = JSON.stringify({ miner: m.id, endpoint: m.at, method: 'GET', payload: params }, null, 2);
+function telegraph(m, params, ...rest) {
+  const d = $('#sheet'), one = (x, p) => JSON.stringify({ miner: x.id, endpoint: x.at, method: 'GET', payload: p }, null, 2), body = [one(m, params), ...rest.map(r => one(...r))].join('\n\n');
   d.innerHTML = `<div class="sheet"><h2>Request it through Telegraph</h2><p>This answer was a free preview, straight from the miner. An app or AI agent requests the same intelligence through Telegraph, pays for it, and gets a receipt anyone can check.</p>
-    ${m.test ? `<p><b>Miner #${m.id} is still in Telegraph's own test,</b> so it cannot be requested there yet.</p>` : `<p>With Telegraph's MCP server connected, the tool is <b>telegraph_ask_miner</b>:</p><pre>${esc(body)}</pre>`}
+    ${m.test ? `<p><b>Miner #${m.id} is still in Telegraph's own test,</b> so it cannot be requested there yet.</p>` : `<p>With Telegraph's MCP server connected, the tool is <b>telegraph_ask_miner</b>${rest.length ? ', once for each' : ''}:</p><pre>${esc(body)}</pre>`}
     <div class="acts">${m.test ? '' : '<button class="act full" type="button" data-s="copy">Copy</button>'}<a class="act" href="https://anjoman.ai/dashboard/integrations" target="_blank" rel="noopener">Connect Telegraph</a><button class="act" type="button" data-s="close">Close</button></div></div>`;
   d.onclick = e => { const k = e.target.closest('[data-s]')?.dataset.s; if (k === 'copy') copy(body); if (k === 'close' || e.target === d) d.close(); }; d.showModal();
 }
@@ -83,7 +83,7 @@ function askScreen(text) {
   const arm = () => screen.querySelector('form').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); send($('#q').value); });
   if (!text) {
     screen.innerHTML = `<div class="in body">${top('Telegraph testnet')}<div class="hello"><h1>What do you need to know?</h1><p>Specialist intelligence, served through Telegraph. 16 miners, 13 of them new in Part&nbsp;2.</p></div>${askBox('Ask a question')}
-      <p class="sub">Try one</p><ul class="list">${TRY.map(t => { const m = find(t)[0]; return `<li><a href="#ask?q=${encodeURIComponent(t)}">${tile(m)}<span><b>${esc(t)}</b><small>${esc(m.name)}</small></span><em>#${m.id}</em></a></li>`; }).join('')}<li><a class="trust" href="#receipts"><span class="ic night">${icon('proof')}</span><span><b>Paid through Telegraph</b><small>Open the receipts</small></span><em>15</em></a></li></ul></div>`;
+      <p class="sub">Try one</p><ul class="list"><li><a class="trust" href="#now"><span class="ic storm">${icon('bolt')}</span><span><b>Power and weather in Australia, right now</b><small>Five cities, new prices every 5 minutes</small></span><em>live</em></a></li>${TRY.map(t => { const m = find(t)[0]; return `<li><a href="#ask?q=${encodeURIComponent(t)}">${tile(m)}<span><b>${esc(t)}</b><small>${esc(m.name)}</small></span><em>#${m.id}</em></a></li>`; }).join('')}<li><a class="trust" href="#receipts"><span class="ic night">${icon('proof')}</span><span><b>Paid through Telegraph</b><small>Open the receipts</small></span><em>15</em></a></li></ul></div>`;
     arm(); return;
   }
   const near = find(text)[0], params = near && near.take(text), box = inner => `<article class="card in-new">${inner}</article>`;
@@ -94,13 +94,36 @@ function askScreen(text) {
     : box(`${head('Not one of ours')}<p class="words">None of these 16 miners covers that. Another builder's miner may, and Telegraph can choose one for you.</p><div class="acts"><a class="act full" href="#miners">See what ours answer</a><a class="act" href="https://anjoman.ai/dashboard/explore" target="_blank" rel="noopener">Explore Telegraph</a></div>`);
 }
 
+/* right now: two live miners asked about five cities at once */
+const CITIES = [['Sydney', 'NSW1', 'Sydney NSW'], ['Melbourne', 'VIC1', 'Melbourne VIC'], ['Brisbane', 'QLD1', 'Brisbane QLD'], ['Adelaide', 'SA1', 'Adelaide SA'], ['Hobart', 'TAS1', 'Hobart TAS']];
+const PRICE = MINERS.find(m => m.id === '6895'), STORM = MINERS.find(m => m.id === '7066');
+const aud = j => { const x = /^(-?[\d.]+) AUD/.exec(j?.original_price || ''); return x ? +x[1] : null; };
+const money = x => x == null ? 'No price' : (x < 0 ? '-' : '') + 'A$' + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const warn = x => x == null ? '' : x >= 300 ? 'Power is expensive' : x < 0 ? 'Power is below zero' : '';
+async function nowScreen() {
+  screen.className = 'screen one'; const mine = turn;
+  screen.innerHTML = `<div class="in last"><div class="top"><a class="back" href="#ask">${icon('back')}Ask</a><span>Free preview</span></div><div class="pagehead"><h1>Australia, right now</h1><p id="when">What power costs, and whether a storm is near. Tap a city for the full answer.</p></div>
+    <ul class="list" id="now" style="padding:0;border-top:1px solid var(--line)">${CITIES.map(([c, z], i) => `<li><a href="#miner/power-price?node_or_zone=${z}"><span class="ic storm">${icon('bolt')}</span><span><b>${c}</b><small data-w="${i}">Asking about the weather</small></span><em class="n" data-p="${i}">...</em></a></li>`).join('')}</ul>
+    <p class="meta">Wholesale price for one megawatt-hour, from the market operator. It is not a household bill.</p>
+    <div class="acts"><button class="act full" type="button" id="fresh">Check again</button></div><button class="act tele" type="button" id="both">Request both through Telegraph</button></div>`;
+  $('#fresh').onclick = () => { turn++; nowScreen(); }; $('#both').onclick = () => telegraph(PRICE, { node_or_zone: 'NSW1' }, [STORM, { location: 'Sydney NSW', window_hours: 24 }]);
+  const set = (k, i, t) => { const el = mine === turn && screen.querySelector(`[data-${k}="${i}"]`); if (el) el.textContent = t; };
+  let last = '';
+  await Promise.all(CITIES.map(async ([, z, place], i) => { // each city: the price first, then the weather
+    const p = await call(PRICE, { node_or_zone: z }), x = p.ok ? aud(p.j) : null; set('p', i, money(x));
+    if (p.j?.interval_end > last && mine === turn) { last = p.j.interval_end; const t = new Date(last); if (!isNaN(t)) $('#when').textContent = `Power prices for the five minutes to ${t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Australia/Brisbane' })}, market time (Brisbane). Tap a city for the full answer.`; }
+    if (mine !== turn) return; const w = await call(STORM, { location: place, window_hours: 24 }), j = w.ok ? w.j : null;
+    const risk = j?.risk_level ? `${STORM.head(j).replace(' risk', ' storm risk')}${j.peak_gust_kmh != null ? `, gusts to ${Math.round(j.peak_gust_kmh)} km/h` : ''}` : 'Weather not known'; set('w', i, [warn(x), risk].filter(Boolean).join('. '));
+  }));
+}
+
 /* miners */
 let kind = -1;
 function minersScreen() {
   screen.className = 'screen miners';
   const row = m => `<li><a href="#miner/${m.path}">${tile(m)}<span><b>${esc(m.q)}</b><small>${esc(m.does)}</small></span><em>${m.id ? '#' + m.id : 'free tool'}${m.test ? '<br>in testing' : ''}</em></a></li>`;
   const draw = () => { $('#list').innerHTML = MINERS.filter(m => kind < 0 || m.g === kind).map(row).join(''); screen.querySelectorAll('.kinds button').forEach((b, i) => b.setAttribute('aria-pressed', String(i - 1 === kind))); };
-  screen.innerHTML = `<div class="in">${top('15 of 16 live')}<div class="pagehead"><h1>16 miners, one tap each</h1><p>Each one is a service on Telegraph that apps and AI agents can request.</p></div><div class="kinds" role="group" aria-label="Topic">${['All', ...GROUPS].map(g => `<button type="button">${g}</button>`).join('')}</div><ul class="list" id="list"></ul></div>`;
+  screen.innerHTML = `<div class="in">${top('All live on Telegraph')}<div class="pagehead"><h1>16 miners, one tap each</h1><p>Each one is a service on Telegraph that apps and AI agents can request.</p></div><div class="kinds" role="group" aria-label="Topic">${['All', ...GROUPS].map(g => `<button type="button">${g}</button>`).join('')}</div><ul class="list" id="list"></ul></div>`;
   screen.querySelectorAll('.kinds button').forEach((b, i) => b.addEventListener('click', () => { kind = i - 1; draw(); })); draw();
 }
 function minerScreen(m, given) {
@@ -174,7 +197,7 @@ const item = (ic, tint, t, sub, to, end = '') => `<li><a href="${to}"${/^http/.t
 function proofScreen() {
   screen.className = 'screen one';
   screen.innerHTML = `<div class="in last">${top('Telegraph testnet')}<div class="pagehead"><h1>Check our work</h1><p>Every line opens something you can check yourself.</p></div>
-    <ul class="list" style="padding:0;border-top:1px solid var(--line)">${item('receipt', 'amb', 'Paid through Telegraph', 'Fifteen miners asked through its MCP server, with receipts', '#receipts', 15)}${item('timer', 'paper', "Judges' guide", 'Five minutes, with proof for each criterion', REPO + 'JUDGES.md')}${item('clock', 'paper', 'Are the miners up?', 'All 15 checked about twice an hour, failures included', 'https://github.com/investor567768/telegraph-provider/tree/uptime#readme')}${item('wrench', 'red', 'Mistakes we found and fixed', 'In our own miners, each now with a test', REPO + 'docs/part-2.md#wrong-answers-we-found-ourselves-and-fixed', 7)}${item('stop', 'storm', 'What each miner will not answer', 'Limits for every Part 2 miner', REPO + 'docs/part-2.md#what-each-miner-will-not-answer', 13)}</ul>
+    <ul class="list" style="padding:0;border-top:1px solid var(--line)">${item('receipt', 'amb', 'Paid through Telegraph', 'Fifteen miners asked through its MCP server, with receipts', '#receipts', 15)}${item('timer', 'paper', "Judges' guide", 'Five minutes, with proof for each criterion', REPO + 'JUDGES.md')}${item('clock', 'paper', 'Are the miners up?', 'Each asked a question every 30 minutes, failures included', 'https://github.com/investor567768/telegraph-provider/tree/uptime#readme')}${item('wrench', 'red', 'Mistakes we found and fixed', 'In our own miners, each now with a test', REPO + 'docs/part-2.md#wrong-answers-we-found-ourselves-and-fixed', 7)}${item('stop', 'storm', 'What each miner will not answer', 'Limits for every Part 2 miner', REPO + 'docs/part-2.md#what-each-miner-will-not-answer', 13)}</ul>
     <h2 class="sect">Used by other builders</h2><ul class="list" style="padding:0">${item('people', 'paper', "Anthony's Cascade Desk", 'Has paid for our power price and storm miners through Telegraph', 'https://countersign.ink/cascade.html')}${item('people', 'paper', "Rita's Cascade app", 'Shows our power price and storm cards', 'https://adversarialeval.vercel.app/cascade')}</ul>
     <h2 class="sect">Go deeper</h2><ul class="list" style="padding:0">${item('bolt', 'storm', "Australia's power grid", 'Storms, power cuts and what a price spike cost', '/grid#cascade')}${item('doc', 'night', 'Every Telegraph request', 'Each question with its full reply', REPO + 'docs/mcp-evidence.md')}${item('data', 'night', 'Data sources and terms', 'Where each miner reads from', REPO + 'docs/sources.md')}${item('code', 'night', 'Code', 'On GitHub', 'https://github.com/investor567768/telegraph-provider')}</ul></div>`;
 }
@@ -194,7 +217,7 @@ function route() {
   if (!checking && /^\/check/.test(location.pathname)) history.replaceState(null, '', '/' + location.hash);
   const m = name.startsWith('miner/') && MINERS.find(x => x.path === name.slice(6) || x.id === name.slice(6)), tab = checking ? 'out' : m ? 'miners' : name === 'receipts' ? 'proof' : TABS.some(t => t[0] === name) ? name : 'ask';
   document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (m) minerScreen(m, p); else if (name === 'receipts') receiptsScreen(); else if (tab === 'out') outScreen(checking ? q.get('token') : p.token, checking ? q.get('usd') : p.usd); else ({ ask: () => askScreen(p.q?.trim()), miners: minersScreen, slips: slipsScreen, proof: proofScreen })[tab]();
+  if (m) minerScreen(m, p); else if (name === 'now') nowScreen(); else if (name === 'receipts') receiptsScreen(); else if (tab === 'out') outScreen(checking ? q.get('token') : p.token, checking ? q.get('usd') : p.usd); else ({ ask: () => askScreen(p.q?.trim()), miners: minersScreen, slips: slipsScreen, proof: proofScreen })[tab]();
   screen.scrollTop = 0;
 }
 document.addEventListener('click', e => { const a = e.target.closest('a[href="#ask"]'); if (!a) return; e.preventDefault(); if (location.hash === '#ask' || (!location.hash && location.pathname === '/')) location.reload(); else if (location.pathname !== '/') location.href = '/#ask'; else location.hash = '#ask'; });
