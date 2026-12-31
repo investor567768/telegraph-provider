@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MINERS, PAID, find } from '../app/miners.js';
+
+const ask = q => { const m = find(q)[0]; return m && [m.path, m.take(q)]; };
+
+test('a typed question goes to the right miner with the right detail', () => {
+  assert.deepEqual(ask('Is a storm coming to Lagos?'), ['storm-alert', { location: 'Lagos' }]);
+  assert.deepEqual(ask('will it rain in Abuja tomorrow'), ['storm-alert', { location: 'Abuja' }]);
+  assert.deepEqual(ask('Can someone fake email from paypal.com?'), ['email-security', { domain: 'paypal.com', record_type: 'DMARC' }]);
+  assert.deepEqual(ask('mail servers of gmail.com'), ['dns-record', { name: 'gmail.com', record_type: 'MX' }]);
+  assert.deepEqual(ask('Did Tesla file anything recently?'), ['sec-brief', { entity: 'Tesla', period: 'latest 10-Q' }]);
+  assert.deepEqual(ask('Nvidia latest 10-K'), ['sec-brief', { entity: 'Nvidia', period: 'latest 10-K' }]);
+  assert.deepEqual(ask('How long from Lagos to Accra by truck?'), ['route-eta', { origin: 'Lagos', destination: 'Accra' }]);
+  assert.deepEqual(ask('What does power cost in Sydney?'), ['power-price', { node_or_zone: 'NSW1' }]);
+});
+test('a question none of them covers is not forced onto one, and a missing detail is not made up', () => {
+  assert.equal(ask('who won the football match'), undefined);
+  assert.deepEqual(ask('Is my certificate ok'), ['site-certificate', null]);
+  assert.deepEqual(ask('What is the weather like'), ['storm-alert', null]);
+});
+test('every address in the app exists, and each registered miner has its own number', () => {
+  const routes = new Set(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).rewrites.map(r => r.source));
+  for (const m of MINERS) assert.ok(routes.has('/api/' + m.path) || readFileSync(new URL(`../api/${m.path}.js`, import.meta.url)), m.path);
+  assert.equal(new Set(MINERS.map(m => m.id).filter(Boolean)).size, 16);
+});
+test('the fifteen paid answers shown in the app are the ones in the evidence page', () => {
+  const page = readFileSync(new URL('../docs/mcp-evidence.md', import.meta.url), 'utf8');
+  assert.equal(PAID.length, 15); for (const p of PAID) assert.ok(page.includes(p.url), p.id);
+});

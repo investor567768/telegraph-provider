@@ -1,14 +1,14 @@
 # Telegraph Provider
 
-Miners for Telegraph that read public data, show where each answer came from, and say "unknown" instead of guessing.
+Specialist intelligence, served through Telegraph. Sixteen miners that any app or AI agent can request through Telegraph. They read public data, show where each answer came from, and say "unknown" instead of guessing.
 
-**[Website](https://telegraph-provider.vercel.app)** · **[Ask any miner](https://telegraph-provider.vercel.app/#ask)** · **[Last One Out token checker](https://telegraph-provider.vercel.app/check)** · **[Judges' guide](JUDGES.md)** · **[Telegraph requests with receipts](docs/mcp-evidence.md)**
+**[Open the app](https://telegraph-provider.vercel.app)** · **[All the miners](https://telegraph-provider.vercel.app/#miners)** · **[Last One Out token checker](https://telegraph-provider.vercel.app/check)** · **[Judges' guide](JUDGES.md)** · **[Telegraph requests with receipts](docs/mcp-evidence.md)**
 
 Entry for Telegraph Hackathon Season II, Part 2 (17 December 2026 to 1 January 2027), Miners / Providers track. Built by Chrysolite, Lagos. Telegraph testnet.
 
 ## Try it in one minute
 
-No key, wallet or sign-in. Every miner is on [one page](https://telegraph-provider.vercel.app/#ask), with an example ready.
+No key, wallet or sign-in. [Ask a question in the app](https://telegraph-provider.vercel.app), or open [any miner](https://telegraph-provider.vercel.app/#miners) with an example ready. Answers there are free previews, straight from the miner. Answers requested through Telegraph are paid for and come with a [receipt](docs/mcp-evidence.md).
 
 1. **[Check a token before you buy it](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump).** This is the one the builder lost money on.
 2. **[Ask about an expired website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com).** It says what is wrong and since when.
@@ -74,7 +74,7 @@ cd telegraph-provider
 npm test
 ```
 
-422 tests, no internet or key needed. Needs Node 18 or later.
+426 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 
@@ -89,4 +89,4 @@ npm test
 | [docs/cascade-grid.md](docs/cascade-grid.md) | The Australian grid and fire tools: inputs, outputs, sources and licences |
 | [docs/part-1.md](docs/part-1.md) | The three Part 1 miners (#6129, #6224, #6354). Not submitted again |
 
-The code is in [api/](api) and [lib/](lib), the tests are in [test/](test), and each miner's registration file is `miner-*.yaml`.
+The code is in [api/](api) and [lib/](lib), the app is in [app/](app), the tests are in [test/](test), and each miner's registration file is `miner-*.yaml`.

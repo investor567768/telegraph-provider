@@ -78,7 +78,15 @@
     },
     {
       "source": "/check",
-      "destination": "/check.html"
+      "destination": "/index.html"
+    },
+    {
+      "source": "/check.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/grid",
+      "destination": "/grid.html"
     }
   ],
   "functions": {

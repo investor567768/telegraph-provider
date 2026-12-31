@@ -6,7 +6,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 1: use it.** Open [Last One Out](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump). No sign-in. It shows what you would get back from a token if everyone sold before you.
 
-**Minute 2: try your own question.** [Every miner is on one page](https://telegraph-provider.vercel.app/#ask). Or change the address in any of these:
+**Minute 2: try your own question.** [Type it into the app](https://telegraph-provider.vercel.app), or pick [any miner](https://telegraph-provider.vercel.app/#miners). These are free previews; the paid ones are in minute 4. Or change the address in any of these:
 
 - [Is this certificate valid?](https://telegraph-provider.vercel.app/api/site-certificate?host=github.com)
 - [What does Bitcoin cost?](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC)
@@ -20,7 +20,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
-**Minute 5: run the tests.** `npm test` runs 422 of them with no key and no internet.
+**Minute 5: run the tests.** `npm test` runs 426 of them with no key and no internet.
 
 ## How Part 2 is judged
 
