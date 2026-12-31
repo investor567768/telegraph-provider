@@ -110,7 +110,7 @@ cd telegraph-provider
 npm test
 ```
 
-426 tests, no internet or key needed. Needs Node 18 or later.
+429 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 
@@ -120,9 +120,14 @@ npm test
 | [docs/part-2.md](docs/part-2.md) | Last One Out in detail, what failed and was fixed, work with other builders, limits |
 | [docs/earnings.md](docs/earnings.md) | What six miners have earned on Telegraph testnet, with the screenshot |
 | [docs/mcp-evidence.md](docs/mcp-evidence.md) | Requests made through Telegraph's MCP server, with receipts |
+| [Are the miners up?](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) | All 15 live miners checked about twice an hour since 31 December, every result kept |
 | [docs/sources.md](docs/sources.md) | Every data source, its terms and the credits it asks for |
 | [docs/mission-12](docs/mission-12/README.md) | The run-or-pause tool for a Bitcoin mining site |
 | [docs/cascade-grid.md](docs/cascade-grid.md) | The Australian grid and fire tools: inputs, outputs, sources and licences |
 | [docs/part-1.md](docs/part-1.md) | The three Part 1 miners (#6129, #6224, #6354). Not submitted again |
 
 The code is in [api/](api) and [lib/](lib), the app is in [app/](app), the tests are in [test/](test), and each miner's registration file is `miner-*.yaml`.
+
+## Licence
+
+Our code is under the [MIT licence](LICENSE): anyone may use it, with credit. The data and typefaces it uses keep their own terms, listed in [docs/sources.md](docs/sources.md).

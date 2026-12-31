@@ -1,0 +1,44 @@
+name: Are the miners up?
+# Asks each live miner one question about twice an hour. Results go to the "uptime" branch, so main stays clean.
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/uptime.mjs', '.github/workflows/uptime.yml']
+permissions:
+  contents: write
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get the results so far
+        run: |
+          if git fetch --depth 1 origin uptime; then
+            git worktree add -B uptime results FETCH_HEAD
+          else
+            git worktree add --detach results
+            cd results
+            git checkout --orphan uptime
+            git rm -rfq .
+            echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          fi
+      - name: Ask every miner once
+        run: node tools/uptime.mjs results
+      - name: Save the results
+        run: |
+          cd results
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Uptime check $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push origin HEAD:uptime
