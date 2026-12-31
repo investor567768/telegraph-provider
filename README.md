@@ -69,11 +69,21 @@ Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what
 
 </details>
 
-## Last One Out: how much would I get back?
+## Last One Out: could you really cash out?
 
-**You put $100 into a new token. Everyone else sells before you. How much do you get back?**
+**Your token is down, and your wallet says $50. You may not even get that $50.**
 
-I bought a new token, watched the developer sell, and could not get my money out. Most token checkers rate how a token is built. I wanted to know how many dollars I would get back, so I built that.
+When you sell, you are paid from the token's pool, and your own sale pushes the price down. How much you lose depends on how much real money is left in there:
+
+| Your wallet says | Real money in the pool | You would get about |
+|---|---|---|
+| $50 | $10,000 | $49.75 |
+| $50 | $500 | $45 |
+| $50 | $50 | **$25** |
+
+If others sell before you, you get even less. (Figures are for a simple pool, before fees.)
+
+I learned this by losing money. I bought a new token, watched the developer sell, and could not get out. Most token checkers rate how a token is built. This one shows how many dollars you would get back if you sold last.
 
 1. You paste a token and the amount you would put in.
 2. It counts the real money in the token's pool: the SOL, ETH or dollars you could be paid with.
