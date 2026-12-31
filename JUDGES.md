@@ -22,7 +22,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
-**Minute 5: run the tests.** `npm test` runs 432 of them with no key and no internet.
+**Minute 5: run the tests.** `npm test` runs 435 of them with no key and no internet.
 
 ## How Part 2 is judged
 

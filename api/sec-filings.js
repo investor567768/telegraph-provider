@@ -245,6 +245,12 @@ async function resolveEntity(text) {
   const list = Object.values(await getJson(TICKERS_URL, 86400000, 'The SEC company list'));
   if (!Array.isArray(list) || !list.length) throw new AnswerError(502, 'The SEC company list returned an unexpected answer.');
   const up = t.toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+  // "CB (Chubb Ltd)" and "Chubb Ltd (CB)": a ticker and a name together. Used only when both point to the same company.
+  const both = /^([^()]{1,80}?)\s*\(([^()]{1,80})\)$/.exec(t);
+  if (both) for (const [tick, name] of [[both[1], both[2]], [both[2], both[1]]]) {
+    const c = list.find(x => String(x.ticker).toUpperCase() === tick.trim().toUpperCase().replace(/^(NYSE|NASDAQ)\s*:\s*/, ''));
+    if (c && core(name) && (core(c.title).startsWith(core(name)) || core(name).startsWith(core(c.title)))) return { cik: c.cik_str, name: c.title, via: `ticker ${c.ticker}` };
+  }
   const byTicker = list.filter(c => String(c.ticker).toUpperCase() === up);
   if (byTicker.length === 1 && /^[A-Za-z.\-]{1,6}$/.test(t)) return { cik: byTicker[0].cik_str, name: byTicker[0].title, via: `ticker ${byTicker[0].ticker}` };
   let key = core(t);
@@ -258,12 +264,15 @@ async function resolveEntity(text) {
       key = trimmed;
     }
   }
-  let hits = list.filter(c => core(c.title) === key);
+  let hits = list.filter(c => core(c.title) === key); const exact = hits.length > 0;
   if (!hits.length) hits = list.filter(c => core(c.title).startsWith(key + ' ') || key.startsWith(core(c.title) + ' ') && core(c.title).length > 3);
   const byCik = new Map();
   for (const h of hits) if (!byCik.has(h.cik_str)) byCik.set(h.cik_str, h);
   const uniq = [...byCik.values()];
   if (uniq.length === 1) return { cik: uniq[0].cik_str, name: uniq[0].title, via: 'company name' };
+  // One name shared by a parent and a company or two spun out of it ("Honeywell"): the SEC lists companies largest first, so the
+  // first is taken and the answer names the others. Two companies with the very same name are still asked about.
+  if (!exact && uniq.length > 1 && uniq.length < 4 && key.length > 4) return { cik: uniq[0].cik_str, name: uniq[0].title, via: 'company name', assumed: `This is about ${uniq[0].title} (${uniq[0].ticker}), the first of ${uniq.length} SEC companies whose names begin that way; the other${uniq.length > 2 ? 's are' : ' is'} ${uniq.slice(1).map(c => `${c.title} (${c.ticker})`).join(' and ')}.` };
   if (uniq.length > 1) throw new AnswerError(422, `"${t}" matches more than one SEC registrant. Name the exact company or give its ticker.`, { options: uniq.slice(0, 8).map(c => ({ name: c.title, ticker: c.ticker, cik: c.cik_str })) });
   if (byTicker.length) return { cik: byTicker[0].cik_str, name: byTicker[0].title, via: `ticker ${byTicker[0].ticker}` };
   throw new AnswerError(404, `No SEC-listed company matches "${t}". This miner covers companies on the SEC's company list; ask with the exact name, ticker or CIK.`);
@@ -379,7 +388,8 @@ async function answer(params) {
     summary: count ? filings.slice(0, 5).map(f => f.summary).join(' ') : null,
     sources: ['SEC EDGAR submissions (data.sec.gov)', 'SEC XBRL company facts (data.sec.gov/api/xbrl)', 'SEC company list (sec.gov/files/company_tickers.json)'],
     verdict: count ? 'found' : 'none_in_period',
-    confidence: 1,
+    confidence: who.assumed ? 0.8 : 1,
+    ...(who.assumed && { assumed: who.assumed }),
     reason: count
       ? `Yes. ${data.name} has ${count} ${label} on SEC EDGAR for ${windowText}. The newest: ${newest.summary} Link: ${newest.url}.${count > MAX_LISTED ? ` Only the newest ${MAX_LISTED} are listed.` : ''}${data.truncated ? ' Some older archive pages were not read.' : ''}${periodNote}`
       : `No. SEC EDGAR lists no ${label} for ${data.name} in ${windowText}. That is the register's answer, not a failure to look.${periodNote}`,
@@ -411,6 +421,7 @@ function brief(a, params = {}) {
   }
   const note = / The period "[^"]*" could not be read as a date[^.]*\./.exec(a.reason);
   if (note) text += note[0];
+  if (a.assumed) text += ` ${a.assumed}`;
   const line = x => `${x.filing_date} ${x.form}${what(x) ? `: ${what(x)}` : x.report_date && PERIODIC.includes(x.form) ? ` for the period ending ${x.report_date}` : ''}`;
   const top = f ? [f, ...older.slice(0, 4)] : [];
   // The newest line repeats the key facts, in case a reader is given only the scored fields and not the sentence above.
