@@ -31,6 +31,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const all = []; for (let o = 0; o < 5000; o += 500) { const d = await get(`/scores?intent=${p.intent}&limit=500&offset=${o}`); all.push(...(d.scores || [])); if ((d.scores || []).length < 500) break; }
       if (!shown && all[0]) { shown = true; console.log('fields: ' + Object.keys(all[0]).join(', ') + '\n'); }
       const r = place(all, p.slug, rounds); console.log(`${p.slug} | ${p.intent} | ${r.place ? `place ${r.place} of ${r.of}${r.shared ? ` (level with ${r.shared})` : ''}` : 'not placed'} | ${r.rounds} rounds | mean ${r.mean} | first: ${r.best?.slug} ${r.best?.mean} | ${r.each.map(e => `${e.round}:${+e.score.toFixed(3)}`).join(' ')}`);
+      // why a round went badly: our score and reason, beside how everyone else did on the same question
+      for (const e of r.each.filter(x => x.score < 0.5)) { const same = all.filter(s => +s.epoch_id === e.round), us = same.find(s => s.miner_slug === p.slug), rest = same.filter(s => s.miner_slug !== p.slug).map(s => +s.score); console.log(`   round ${e.round}: ours ${+e.score.toFixed(3)}, reason ${JSON.stringify(us?.failure_reason ?? null).slice(0, 200)}, best ${Math.max(0, ...rest).toFixed(2)}, above 0: ${rest.filter(x => x > 0).length} of ${rest.length}`); }
     } catch (e) { console.log(`${p.slug} | ${p.intent} | could not be read: ${e.message}`); }
   }
   const slugs = new Set(list.map(p => p.slug)), page = o => get(`/daemon/api/questions?since_hours=${hours}&limit=100&offset=${o}`), first = await page(0), asks = [], keep = d => asks.push(...(d.results || []).filter(r => slugs.has(r.routing?.miner_slug)));
