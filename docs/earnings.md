@@ -35,6 +35,6 @@ The website certificate miner (#7350) holds two Anjoman badges. **Sharpshooter, 
 
 <img src="certificate-badges-31dec.png" width="420" alt="Two Anjoman badges for the website certificate miner, 31 December 2026">
 
-Read from Anjoman on 31 December 2026 at 19:23 Lagos time. Badges are live, so they can change. This is one miner, not all of them.
+Read from Anjoman on 31 December 2026 at 19:23 Lagos time. Badges are live, so they can change. The miner went live on 27 December, so the average covers about four days. This is one miner, not all of them.
 
 **What this does not show.** Earnings are rewards from Telegraph. They do not say who asked. Requests that other builders paid for, with receipts, are in the [judges' guide](../JUDGES.md#used-in-other-builders-apps).
