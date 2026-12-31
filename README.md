@@ -1,63 +1,89 @@
 # Telegraph Provider
 
-Specialist intelligence, served through Telegraph. Sixteen miners that any app or AI agent can request through Telegraph. They read public data, show where each answer came from, and say "unknown" instead of guessing.
+**Specialist intelligence, served through Telegraph.** Ask a plain question and get an answer from public data, with its source. If a miner does not know, it says so instead of guessing.
 
-**[Open the app](https://telegraph-provider.vercel.app)** · **[All the miners](https://telegraph-provider.vercel.app/#miners)** · **[Last One Out token checker](https://telegraph-provider.vercel.app/check)** · **[Judges' guide](JUDGES.md)** · **[Telegraph requests with receipts](docs/mcp-evidence.md)**
+**[Open the app](https://telegraph-provider.vercel.app)** · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
 
-Entry for Telegraph Hackathon Season II, Part 2 (17 December 2026 to 1 January 2027), Miners / Providers track. Built by Chrysolite, Lagos. Telegraph testnet.
+Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built by Chrysolite.
 
-## Try it in one minute
+## At a glance
 
-No key, wallet or sign-in. [Ask a question in the app](https://telegraph-provider.vercel.app), or open [any miner](https://telegraph-provider.vercel.app/#miners) with an example ready. Answers there are free previews, straight from the miner. Answers requested through Telegraph are paid for and come with a [receipt](docs/mcp-evidence.md).
+- **16 miners.** 13 are new in Part 2, and 3 are from Part 1.
+- **15 are live on Telegraph.** The other one, Exit Check, is still in Telegraph's own test.
+- **All 15 live miners have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026).
+- **Another builder pays for two of them.** Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requests the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
+- **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
 
-1. **[Check a token before you buy it](https://telegraph-provider.vercel.app/check?token=7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump).** This is the one the builder lost money on.
-2. **[Ask about an expired website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com).** It says what is wrong and since when.
-3. **[See an Australian power price spike](https://telegraph-provider.vercel.app/#cascade)** and what it cost each industry in the state.
+Everything runs on Telegraph's testnet, paid in test USDC.
 
-## The idea we are proudest of: Last One Out
+## How to use it
 
-> If you put $100 into a token and everyone else sells before you, how much do you get back?
+**To try it:** [open the app](https://telegraph-provider.vercel.app). No key, wallet or sign-in. These answers are free previews, straight from the miner.
 
-The builder bought a launch, watched the developer sell, and could not get out. Most token checks score how a token is built. This one puts you at the back of the queue and answers in dollars, from the money really sitting in the pool.
+**To request it from an app or AI agent:** connect [Telegraph's MCP server](https://anjoman.ai/dashboard/integrations) and call `telegraph_ask_miner` with the miner's number. Telegraph passes on the request, takes the payment and gives a receipt. In the app, **Request it through Telegraph** shows the exact call for every live miner.
 
-| Most token checks | This one |
+## The 13 miners added in Part 2
+
+Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what-each-miner-will-not-answer).
+
+**Tokens and wallets**
+
+- **[Wash trading check](https://telegraph-provider.vercel.app/#miner/wash-trading)** (#7380): is this token's volume real, or a few wallets trading with themselves?
+- **[Crypto price](https://telegraph-provider.vercel.app/#miner/crypto-price)** (#7360): what is this coin worth?
+- **[Token supply](https://telegraph-provider.vercel.app/#miner/token-supply)** (#7378): how many exist, and how many are burned?
+- **[Wallet balance](https://telegraph-provider.vercel.app/#miner/wallet-balance)** (#7371): how much does this wallet hold?
+- **[Transaction lookup](https://telegraph-provider.vercel.app/#miner/transaction)** (#7370): did it go through, and is this claim about it true?
+- **[Network fee](https://telegraph-provider.vercel.app/#miner/gas-price)** (#7368): what does a transaction cost now?
+- **[Exit Check](https://telegraph-provider.vercel.app/#miner/exit-check)** (#7861, still in testing): if I sell this much, what do I really get back? It also checks [past balances](https://telegraph-provider.vercel.app/#miner/balance-at-block) and [payment numbers](https://telegraph-provider.vercel.app/#miner/payment-number).
+
+**Websites, email and companies**
+
+- **[Website certificate](https://telegraph-provider.vercel.app/#miner/site-certificate)** (#7350): is this site's certificate valid, and if not, why?
+- **[Email security](https://telegraph-provider.vercel.app/#miner/email-security)** (#7379): can someone fake email from this domain?
+- **[DNS record](https://telegraph-provider.vercel.app/#miner/dns-record)** (#7351): does this domain have this record?
+- **[SEC filings](https://telegraph-provider.vercel.app/#miner/sec-brief)** (#7119): what has this company filed, and what did it say?
+
+**Weather and power**
+
+- **[Storm and fire](https://telegraph-provider.vercel.app/#miner/storm-alert)** (#7066): is a storm, cyclone, flood or fire near this place?
+- **[Australian grid price](https://telegraph-provider.vercel.app/#miner/power-price)** (#6895): what did power cost, in any five minutes? It went live because Telegraph's test timed out, so its answers are not graded yet.
+
+<details>
+<summary><b>Telegraph Intent for each miner</b></summary>
+
+| Miner | Intent |
 |---|---|
-| Score who can mint or freeze the token | Says how many dollars reach you if you sell last |
-| Count the token itself as "liquidity" | Counts only the SOL, ETH or dollars you could be paid with |
-| Show trading volume | Shows how much of it is the same few wallets, with their transactions |
-| Give a verdict | Says when it does not know, and never calls a token safe |
+| #7380 | `WASH_TRADING_DETECTION_GENERAL` |
+| #7360 | `CRYPTO_PRICE_USD` |
+| #7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
+| #7371 | `WALLET_BALANCE_CHECK_GENERAL` |
+| #7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
+| #7368 | `GAS_PRICE_GENERAL` |
+| #7861 | `LIQUIDITY_DEPTH_VERIFY_GENERAL`<br>`ONCHAIN_METRIC_VERIFY_GENERAL`<br>`PAYMENT_METHOD_VERIFY_GENERAL` |
+| #7350 | `SSL_VERIFICATION_CERT` |
+| #7379 | `EMAIL_SECURITY_GENERAL` |
+| #7351 | `DNS_RECORD_LOOKUP_GENERAL` |
+| #7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
+| #7066 | `STORM_ALERT_GENERAL` |
+| #6895 | `GRID_POWER_PRICE_GENERAL` |
 
-**Example.** On 27 December 2026 [RugCheck](https://api.rugcheck.xyz/v1/tokens/7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump/report) listed no risks for that token and showed about $2,403 of liquidity. About $42.50 of it was SOL.
+</details>
 
-Tools that find bundled launches, or simulate one sale, already exist. We searched on 27 December and did not find one that answers this question. [How it works and its limits](docs/part-2.md#last-one-out).
+## Last One Out: how much would I get back?
 
-## Miners added in Part 2
+**You put $100 into a new token. Everyone else sells before you. How much do you get back?**
 
-Thirteen miners on 15 Intents. Twelve are live. Status on 31 December 2026. What each one will not answer is [listed here](docs/part-2.md#what-each-miner-will-not-answer).
+I bought a new token, watched the developer sell, and could not get my money out. Most token checkers rate how a token is built. I wanted to know how many dollars I would get back, so I built that.
 
-| Miner (tap to try) | It answers | Status | Intent |
-|---|---|---|---|
-| [Exit Check](https://telegraph-provider.vercel.app/api/exit-check?question=What%20do%20I%20get%20back%20if%20I%20sell%2050%20ETH%20into%20the%20WETH/USDC%20pool%20on%20Base?) | If I sell this much, what do I really get back? Last One Out, made into a miner. The same miner also says what an address held at a past block, and [whether a payment number is valid](https://telegraph-provider.vercel.app/api/payment-number?question=Is%20routing%20number%20021000021%20valid) | Failed its first test on 30 December: payment numbers passed, two other topics did not and were taken out. Sent again<br>#7861 | `LIQUIDITY_DEPTH_VERIFY_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `PAYMENT_METHOD_VERIFY_GENERAL` |
-| [Wash trading check](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base) | Is this token's volume real, or a few wallets trading with themselves? Also judges trades you describe | **Live**<br>#7380 | `WASH_TRADING_DETECTION_GENERAL` |
-| [Australian grid price](https://telegraph-provider.vercel.app/api/aemo-price?node_or_zone=VIC1) | What did power cost in this region, in this 5 minutes? | **Live**, not graded yet<br>#6895 | `GRID_POWER_PRICE_GENERAL` |
-| [Storm and fire risk](https://telegraph-provider.vercel.app/api/storm-alert?location=Gilgandra%20NSW) | How bad is the storm risk here, and are there fires near? | **Live**<br>#7066 | `STORM_ALERT_GENERAL` |
-| [SEC filings](https://telegraph-provider.vercel.app/api/sec-brief?entity=Tesla&period=latest%2010-Q) | Has this company filed, when, and what did it say? Reads the filing itself, so it can find a hack that was not reported under the official cyber item | **Live**<br>#7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
-| [Website certificate](https://telegraph-provider.vercel.app/api/site-certificate?host=expired.badssl.com) | Is this site's certificate valid now, and if not, why? Checks up to three of the site's servers, so one bad server is caught | **Live**<br>#7350 | `SSL_VERIFICATION_CERT` |
-| [DNS record](https://telegraph-provider.vercel.app/api/dns-record?name=gmail.com&record_type=MX) | Does this domain have this record? | **Live**<br>#7351 | `DNS_RECORD_LOOKUP_GENERAL` |
-| [Email security](https://telegraph-provider.vercel.app/api/email-security?domain=google.com&record_type=DMARC) | What do a domain's records tell a mail server to do with forged mail? | **Live**<br>#7379 | `EMAIL_SECURITY_GENERAL` |
-| [Crypto price](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC) | What is this coin worth in US dollars? | **Live**<br>#7360 | `CRYPTO_PRICE_USD` |
-| [Network fee](https://telegraph-provider.vercel.app/api/gas-price?chain=celo) | What does a transaction cost now? | **Live**<br>#7368 | `GAS_PRICE_GENERAL` |
-| [Transaction lookup](https://telegraph-provider.vercel.app/api/transaction?tx_hash=0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060) | What happened to this transaction? Also checks claims about it, and works out a receipt you describe | **Live** since 30 December, after several failed tests<br>#7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
-| [Wallet balance](https://telegraph-provider.vercel.app/api/wallet-balance?address=0x000000000000000000000000000000000000dEaD&chain=celo) | How much does this wallet hold? | **Live**<br>#7371 | `WALLET_BALANCE_CHECK_GENERAL` |
-| [Token supply](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) | How many of this token exist, and how many are burned? | **Live**<br>#7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
+1. You paste a token and the amount you would put in.
+2. It counts the real money in the token's pool: the SOL, ETH or dollars you could be paid with.
+3. It works out what is left for you, in dollars, after every other holder has sold.
 
-Five more free tools are not registered miners: [where to swap](https://telegraph-provider.vercel.app/api/swap-route?question=Best%20route%20to%20swap%20250000%20USDC%20into%20WETH%20on%20Base), [how many wallets hold a token](https://telegraph-provider.vercel.app/api/token-holders?question=How%20many%20addresses%20hold%20USDC%20on%20Base), **Last One Out**, the **price shock** (what a power spike cost each industry) and **supply events** (did the power really go out?).
+**The token I lost money on:** on 27 December 2026, [RugCheck](https://api.rugcheck.xyz/v1/tokens/7T8KfqBrBrW7ZvgkhgzqvfogmBahRZ8bdsRqYS8Lpump/report) listed no risks for it and showed about $2,403 of liquidity. Only about **$42.50** of that was real SOL. The rest was the token itself.
 
-**All fifteen live miners asked through Telegraph's MCP server** on 31 December, from LangChain, a platform on Telegraph's Integrations page. Every one answered, with a [receipt for each](docs/mcp-evidence.md). Twelve are from Part 2 and three from Part 1.
+**[Check a token](https://telegraph-provider.vercel.app/check)** · [How it works and its limits](docs/part-2.md#last-one-out)
 
-**Top of its category:** from 24 to 30 December, the Australian grid price miner (#6895) was the top earner in Energy & Infrastructure on Anjoman ([picture](docs/earnings.md#top-of-its-category-for-a-week)). Anjoman's figure is an estimate that includes test traffic.
-
-**Used by another builder:** Anthony's [Cascade Desk](https://countersign.ink/cascade.html), part of Countersign, pays for the grid price and storm miners through Telegraph. Receipts: [grid price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23), [storm](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e).
+It never calls a token safe. It is a free tool, not one of the 16 miners, because no Telegraph Intent asks this question. Exit Check, one of the miners, answers a related one: what a sale of a given size returns.
 
 ## How the answers are made
 
