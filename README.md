@@ -11,7 +11,7 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 - **16 miners.** 13 are new in Part 2, and 3 are from Part 1.
 - **15 are live on Telegraph.** The other one, Exit Check, is still in Telegraph's own test.
 - **All 15 live miners have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026).
-- **Another builder pays for two of them.** Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requests the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
+- **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
 - **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
 
 Everything runs on Telegraph's testnet, paid in test USDC.
