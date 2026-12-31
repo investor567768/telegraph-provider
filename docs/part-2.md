@@ -43,7 +43,7 @@ The table above is what Telegraph's tests caught. These are faults we caught by 
 |---|---|---|
 | Transaction lookup | Said "Yes" to a claim with the wrong fee, because it checked only the block and the amount | Checks the fee, gas used and gas price in the claim too |
 | Transaction lookup | Left out the extra fee that Base and Optimism charge | Adds it and says so |
-| Exit Check | Measured the cost of a sale against another pool's price: 0.54% where about 0.3% was right | Measures it against the price of the pool being sold into |
+| Swap route (free tool) | Measured the cost of a swap against another pool's price: 0.54% where about 0.3% was right | Measures it against the price in the pool being used |
 | Exit Check | Read "base fee" as the network called Base | Tells the two apart |
 | Payment numbers | Could read the digits of an IBAN as a card number | Takes the IBAN out first |
 | Storm and fire | Could end with "disruption is unlikely" while a serious cyclone was near | Tells people to follow official instructions |
