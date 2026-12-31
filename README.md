@@ -2,15 +2,16 @@
 
 **Specialist intelligence, served through Telegraph.** Ask a plain question and get an answer from public data, with its source. If a miner does not know, it says so instead of guessing.
 
-**[Open the app](https://telegraph-provider.vercel.app)** · **[Watch the 2-minute demo](https://x.com/kingChrys494/status/2138697894240702635)** · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
+**[Open the app](https://telegraph-provider.vercel.app)** · **[Watch the 2-minute demo](https://youtu.be/Vrdo2q0vnSo)** ([also on X](https://x.com/kingChrys494/status/2138697894240702635)) · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
 
 Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built by Chrysolite.
 
 ## At a glance
 
 - **16 miners.** 13 are new in Part 2, and 3 are from Part 1.
-- **15 are live on Telegraph.** The other one, Exit Check, is still in Telegraph's own test.
-- **All 15 live miners have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026).
+- **All 16 are live on Telegraph.** The newest, Exit Check, went live on 31 December.
+- **A perfect week for one of them.** The website certificate miner averaged **1.000** over seven days, Anjoman's Diamond badge ([picture](docs/earnings.md#a-perfect-7-day-average)).
+- **15 of them have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026). Exit Check went live after that run.
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
 - **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
 - **Two of them run inside Telegraph Cascade.** The [community app](https://telegraph-cascade-community.vercel.app/) shows who else is affected when a company in Australia is hacked. The [code](https://github.com/ace-coderr/telegraph-cascade) is led by ace. We added the power grid route, the live power price and storm risk, "what to do next" for your own situation, and clearer loss figures.
@@ -35,7 +36,7 @@ Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what
 - **[Wallet balance](https://telegraph-provider.vercel.app/#miner/wallet-balance)** (#7371): how much does this wallet hold?
 - **[Transaction lookup](https://telegraph-provider.vercel.app/#miner/transaction)** (#7370): did it go through, and is this claim about it true?
 - **[Network fee](https://telegraph-provider.vercel.app/#miner/gas-price)** (#7368): what does a transaction cost now?
-- **[Exit Check](https://telegraph-provider.vercel.app/#miner/exit-check)** (#7861, still in testing): if I sell this much, what do I really get back? It also checks [past balances](https://telegraph-provider.vercel.app/#miner/balance-at-block) and [payment numbers](https://telegraph-provider.vercel.app/#miner/payment-number).
+- **[Exit Check](https://telegraph-provider.vercel.app/#miner/exit-check)** (#7861): if I sell this much, what do I really get back? It also checks [past balances](https://telegraph-provider.vercel.app/#miner/balance-at-block) and [payment numbers](https://telegraph-provider.vercel.app/#miner/payment-number).
 
 **Websites, email and companies**
 
@@ -50,23 +51,25 @@ Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what
 - **[Australian grid price](https://telegraph-provider.vercel.app/#miner/power-price)** (#6895): what did power cost, in any five minutes? It went live because Telegraph's test timed out, so its answers are not graded yet.
 
 <details>
-<summary><b>Telegraph Intent for each miner</b></summary>
+<summary><b>Telegraph Intent and test result for each miner</b></summary>
 
-| Miner | Intent |
-|---|---|
-| #7380 | `WASH_TRADING_DETECTION_GENERAL` |
-| #7360 | `CRYPTO_PRICE_USD` |
-| #7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
-| #7371 | `WALLET_BALANCE_CHECK_GENERAL` |
-| #7370 | `ONCHAIN_TX_LOOKUP_GENERAL` |
-| #7368 | `GAS_PRICE_GENERAL` |
-| #7861 | `LIQUIDITY_DEPTH_VERIFY_GENERAL`<br>`ONCHAIN_METRIC_VERIFY_GENERAL`<br>`PAYMENT_METHOD_VERIFY_GENERAL` |
-| #7350 | `SSL_VERIFICATION_CERT` |
-| #7379 | `EMAIL_SECURITY_GENERAL` |
-| #7351 | `DNS_RECORD_LOOKUP_GENERAL` |
-| #7119 | `REGULATORY_FILING_MONITOR_GENERAL` |
-| #7066 | `STORM_ALERT_GENERAL` |
-| #6895 | `GRID_POWER_PRICE_GENERAL` |
+Telegraph asks each new miner a few questions before letting it in. These are its own counts, read on 31 December 2026 from its public record of each miner (tap a number).
+
+| Miner | Intent | Answers that passed |
+|---|---|---|
+| [#7380](https://devnode.telegraphprotocol.com/api/miners/7380) | `WASH_TRADING_DETECTION_GENERAL` | 4 of 5 |
+| [#7360](https://devnode.telegraphprotocol.com/api/miners/7360) | `CRYPTO_PRICE_USD` | 2 of 2 |
+| [#7378](https://devnode.telegraphprotocol.com/api/miners/7378) | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | 5 of 5 |
+| [#7371](https://devnode.telegraphprotocol.com/api/miners/7371) | `WALLET_BALANCE_CHECK_GENERAL` | 3 of 5 |
+| [#7370](https://devnode.telegraphprotocol.com/api/miners/7370) | `ONCHAIN_TX_LOOKUP_GENERAL` | 3 of 5 |
+| [#7368](https://devnode.telegraphprotocol.com/api/miners/7368) | `GAS_PRICE_GENERAL` | Passed |
+| [#7861](https://devnode.telegraphprotocol.com/api/miners/7861) | `LIQUIDITY_DEPTH_VERIFY_GENERAL`<br>`ONCHAIN_METRIC_VERIFY_GENERAL`<br>`PAYMENT_METHOD_VERIFY_GENERAL` | 4 of 5<br>3 of 4<br>3 of 5 |
+| [#7350](https://devnode.telegraphprotocol.com/api/miners/7350) | `SSL_VERIFICATION_CERT` | 1 of 1 |
+| [#7379](https://devnode.telegraphprotocol.com/api/miners/7379) | `EMAIL_SECURITY_GENERAL` | 3 of 3 |
+| [#7351](https://devnode.telegraphprotocol.com/api/miners/7351) | `DNS_RECORD_LOOKUP_GENERAL` | Passed |
+| [#7119](https://devnode.telegraphprotocol.com/api/miners/7119) | `REGULATORY_FILING_MONITOR_GENERAL` | 3 of 3 |
+| [#7066](https://devnode.telegraphprotocol.com/api/miners/7066) | `STORM_ALERT_GENERAL` | 3 of 5 |
+| [#6895](https://devnode.telegraphprotocol.com/api/miners/6895) | `GRID_POWER_PRICE_GENERAL` | Not graded: the test timed out |
 
 </details>
 
@@ -111,7 +114,7 @@ cd telegraph-provider
 npm test
 ```
 
-429 tests, no internet or key needed. Needs Node 18 or later.
+430 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 
@@ -121,7 +124,7 @@ npm test
 | [docs/part-2.md](docs/part-2.md) | Last One Out in detail, what failed and was fixed, work with other builders, limits |
 | [docs/earnings.md](docs/earnings.md) | What six miners have earned on Telegraph testnet, with the screenshot |
 | [docs/mcp-evidence.md](docs/mcp-evidence.md) | Requests made through Telegraph's MCP server, with receipts |
-| [Are the miners up?](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) | All 15 live miners checked about twice an hour since 31 December, every result kept |
+| [Are the miners up?](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) | Every live miner asked a question every 30 minutes, every result kept, failures included |
 | [docs/sources.md](docs/sources.md) | Every data source, its terms and the credits it asks for |
 | [docs/mission-12](docs/mission-12/README.md) | The run-or-pause tool for a Bitcoin mining site |
 | [docs/cascade-grid.md](docs/cascade-grid.md) | The Australian grid and fire tools: inputs, outputs, sources and licences |

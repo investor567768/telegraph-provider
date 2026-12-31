@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { MINERS } from '../app/miners.js';
 
 const HEAD = 'time_utc,miner,result,http_status,milliseconds,cache';
-export const LIVE = MINERS.filter(m => m.id && !m.test);
+export const LIVE = MINERS.filter((m, i) => m.id && !m.test && MINERS.findIndex(x => x.id === m.id) === i); // a miner with several topics is asked about its first
 
 export async function check(m, base, ask = fetch) {
   const t0 = performance.now();
@@ -13,7 +13,7 @@ export async function check(m, base, ask = fetch) {
     const r = await ask(`${base}/api/${m.path}?${new URLSearchParams(m.eg[0][1])}`, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'telegraph-provider uptime check' } });
     const j = await r.json(), ms = Math.round(performance.now() - t0), text = typeof j === 'string' ? j : j.answer || j.reason || '';
     // "answered" means a real result came back. A polite "unknown" is counted apart, and anything else is a failure.
-    let head = null; try { head = m.head(j); } catch { head = null; }
+    let head = null; try { head = m.head ? m.head(j) : text; } catch { head = null; }
     const result = !r.ok ? 'failed' : /^Unknown\b/.test(text) || !head || head === 'No price given' ? 'unknown' : 'answered';
     return { id: m.id, result, status: r.status, ms, cache: r.headers?.get?.('x-vercel-cache') || '' };
   } catch (e) { return { id: m.id, result: 'failed', status: e.name === 'TimeoutError' ? 'timeout' : 'no reply', ms: Math.round(performance.now() - t0), cache: '' }; }
@@ -29,7 +29,7 @@ export function summary(csv) {
   const bad = rows.filter(r => r.result !== 'answered').slice(-25).reverse();
   return `# Are the miners up?
 
-Each of the 15 live miners is asked one real question about twice an hour, by GitHub's servers. Nobody edits this page: [the check](https://github.com/investor567768/telegraph-provider/blob/main/tools/uptime.mjs) writes it, and every result is in [uptime.csv](uptime.csv).
+Each of the ${LIVE.length} live miners is asked one real question every 30 minutes, by GitHub's servers. Nobody edits this page: [the check](https://github.com/investor567768/telegraph-provider/blob/main/tools/uptime.mjs) writes it, and every result is in [uptime.csv](uptime.csv).
 
 **${pct(n(rows, 'answered'), rows.length)} answered:** ${n(rows, 'answered')} of ${rows.length} questions, in ${times.length} round${times.length === 1 ? '' : 's'}, from ${when(times[0])} to ${when(times.at(-1))}.
 
@@ -43,7 +43,8 @@ ${LIVE.map(line).join('\n')}
 
 - These go straight to the miners' own address, not through Telegraph.
 - The same question is asked every time, so some replies come from a short cache. The last column of the file says which.
-- GitHub sometimes starts a round late or skips one, so the gaps are not even.
+- The first two rounds were started by hand. A round can still start late, so the gaps are not always even.
+- Exit Check (#7861) went live on the evening of 31 December, so it has been asked fewer times.
 
 ## When something was not answered
 

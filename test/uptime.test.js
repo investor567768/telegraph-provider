@@ -6,7 +6,13 @@ import { LIVE, check, summary } from '../tools/uptime.mjs';
 const price = MINERS.find(m => m.id === '7360'), tx = MINERS.find(m => m.id === '7370');
 const reply = (body, status = 200) => async () => ({ ok: status < 400, status, json: async () => body, headers: { get: () => 'MISS' } });
 
-test('fifteen live miners are checked, and the one still in testing is not', () => { assert.equal(LIVE.length, 15); assert.ok(!LIVE.some(m => m.id === '7861')); });
+test('all sixteen live miners are checked, each once', () => { assert.equal(LIVE.length, 16); assert.equal(new Set(LIVE.map(m => m.id)).size, 16); });
+test('a miner without a headline still counts as answered only when it says something', async () => {
+  const exit = MINERS.find(m => m.path === 'exit-check');
+  assert.equal((await check(exit, '', reply('Selling 50 ETH returns about 81,650 USDC.'))).result, 'answered');
+  assert.equal((await check(exit, '', reply('Unknown: no pool was found.'))).result, 'unknown');
+  assert.equal((await check(exit, '', reply({}))).result, 'unknown');
+});
 test('a real answer, an honest unknown and a failure are told apart', async () => {
   assert.equal((await check(price, '', reply({ answer: 'Bitcoin is $50,000.', price_usd: 50000 }))).result, 'answered');
   assert.equal((await check(tx, '', reply('The transaction succeeded (status: confirmed) on Celo.'))).result, 'answered');

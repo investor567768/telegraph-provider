@@ -10,9 +10,9 @@ These are real requests sent through Telegraph's own MCP server, with the result
 | Who asked | Us. These are our own requests, not outside demand |
 | Dates | 25 December and 31 December 2026 |
 
-**Start with section 1.** It covers all fifteen live miners, through a platform on Telegraph's Integrations page. The sections after it are earlier requests, newest first.
+**Start with section 1.** It covers fifteen miners, all that were live at the time, through a platform on Telegraph's Integrations page. The sections after it are earlier requests, newest first.
 
-## 1. All fifteen live miners, through LangChain
+## 1. Fifteen live miners, through LangChain
 
 LangChain is one of the platforms on Telegraph's Integrations page. Sent on 31 December 2026 from 12:56 UTC with LangChain 1.7.0 and its MCP adapter. All sixteen questions were answered, at $0.01 each. [The full replies](../mcp/2026-12-31-langchain.md) and [the notebook](../mcp/ask-with-langchain.ipynb) are here.
 
@@ -106,4 +106,4 @@ The seconds are for a batch of ten requests sent together. Telegraph's own recor
 
 ## Not done yet
 
-Exit Check (#7861) is still in Telegraph's own test, so it has not been asked through the MCP server.
+Exit Check (#7861) went live on the evening of 31 December, after these requests, so it has not been asked through the MCP server yet.

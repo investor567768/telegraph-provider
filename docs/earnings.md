@@ -27,4 +27,14 @@ From 24 to 30 December 2026, the Australian grid price miner (#6895) was the top
 
 Anjoman calls this an estimate and says it includes free-trial and test traffic. The picture joins parts of two pages of the same table.
 
+On 31 December the storm miner (#7066) was a top earner in its category too, with an estimated $0.33 beside $0.53 for the power price.
+
+## A perfect 7-day average
+
+The website certificate miner (#7350) holds two Anjoman badges. **Sharpshooter, Diamond:** a best 7-day average score of **1.000** in its Intent. **Ironclad, Silver:** 3.9 days since its last failed or zero-score round.
+
+<img src="certificate-badges-31dec.png" width="420" alt="Two Anjoman badges for the website certificate miner, 31 December 2026">
+
+Read from Anjoman on 31 December 2026 at 19:23 Lagos time. Badges are live, so they can change. This is one miner, not all of them.
+
 **What this does not show.** Earnings are rewards from Telegraph. They do not say who asked. Requests that other builders paid for, with receipts, are in the [judges' guide](../JUDGES.md#used-in-other-builders-apps).
