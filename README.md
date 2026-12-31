@@ -1,26 +1,27 @@
 # Are the miners up?
 
-Each of the 15 live miners is asked one real question about twice an hour, by GitHub's servers. Nobody edits this page: [the check](https://github.com/investor567768/telegraph-provider/blob/main/tools/uptime.mjs) writes it, and every result is in [uptime.csv](uptime.csv).
+Each of the 16 live miners is asked one real question every 30 minutes, by GitHub's servers. Nobody edits this page: [the check](https://github.com/investor567768/telegraph-provider/blob/main/tools/uptime.mjs) writes it, and every result is in [uptime.csv](uptime.csv).
 
-**100% answered:** 30 of 30 questions, in 2 rounds, from 2026-12-31 17:30 UTC to 2026-12-31 18:26 UTC.
+**100% answered:** 46 of 46 questions, in 3 rounds, from 2026-12-31 17:30 UTC to 2026-12-31 21:23 UTC.
 
 | Miner | Number | Asked | Answered | Said "unknown" | Failed | Usual time | Slowest |
 |---|---|---|---|---|---|---|---|
-| Wash trading check | #7380 | 2 | 100% | 0 | 0 | 0.7 s | 0.7 s |
-| Crypto price | #7360 | 2 | 100% | 0 | 0 | 0.3 s | 0.3 s |
-| Wallet balance | #7371 | 2 | 100% | 0 | 0 | 0.3 s | 0.4 s |
-| Transaction lookup | #7370 | 2 | 100% | 0 | 0 | 1.7 s | 1.8 s |
-| Token supply | #7378 | 2 | 100% | 0 | 0 | 0.3 s | 0.5 s |
-| Network fee | #7368 | 2 | 100% | 0 | 0 | 0.2 s | 0.2 s |
-| Website certificate | #7350 | 2 | 100% | 0 | 0 | 0.5 s | 0.5 s |
-| Email security | #7379 | 2 | 100% | 0 | 0 | 0.2 s | 0.2 s |
-| DNS record | #7351 | 2 | 100% | 0 | 0 | 0.1 s | 0.1 s |
-| SEC filings | #7119 | 2 | 100% | 0 | 0 | 0.7 s | 0.7 s |
-| Storm and fire | #7066 | 2 | 100% | 0 | 0 | 3.0 s | 3.8 s |
-| Australian grid price | #6895 | 2 | 100% | 0 | 0 | 5.4 s | 6.1 s |
-| US grid price | #6129 | 2 | 100% | 0 | 0 | 0.3 s | 0.3 s |
-| Bitcoin hashprice | #6354 | 2 | 100% | 0 | 0 | 2.1 s | 2.3 s |
-| Freight route | #6224 | 2 | 100% | 0 | 0 | 3.4 s | 3.4 s |
+| Wash trading check | #7380 | 3 | 100% | 0 | 0 | 0.7 s | 1.4 s |
+| Crypto price | #7360 | 3 | 100% | 0 | 0 | 0.2 s | 0.3 s |
+| Wallet balance | #7371 | 3 | 100% | 0 | 0 | 0.2 s | 0.4 s |
+| Transaction lookup | #7370 | 3 | 100% | 0 | 0 | 1.5 s | 1.8 s |
+| Token supply | #7378 | 3 | 100% | 0 | 0 | 0.2 s | 0.5 s |
+| Network fee | #7368 | 3 | 100% | 0 | 0 | 0.2 s | 0.4 s |
+| Exit check | #7861 | 1 | 100% | 0 | 0 | 0.4 s | 0.4 s |
+| Website certificate | #7350 | 3 | 100% | 0 | 0 | 0.4 s | 0.5 s |
+| Email security | #7379 | 3 | 100% | 0 | 0 | 0.1 s | 0.2 s |
+| DNS record | #7351 | 3 | 100% | 0 | 0 | 0.1 s | 0.1 s |
+| SEC filings | #7119 | 3 | 100% | 0 | 0 | 0.6 s | 0.7 s |
+| Storm and fire | #7066 | 3 | 100% | 0 | 0 | 2.3 s | 3.8 s |
+| Australian grid price | #6895 | 3 | 100% | 0 | 0 | 4.7 s | 6.1 s |
+| US grid price | #6129 | 3 | 100% | 0 | 0 | 0.3 s | 0.3 s |
+| Bitcoin hashprice | #6354 | 3 | 100% | 0 | 0 | 1.8 s | 2.3 s |
+| Freight route | #6224 | 3 | 100% | 0 | 0 | 3.4 s | 3.4 s |
 
 "Usual time" is the middle one. A miner is asked once each round and is not given a second try. It has 30 seconds.
 
@@ -28,7 +29,8 @@ Each of the 15 live miners is asked one real question about twice an hour, by Gi
 
 - These go straight to the miners' own address, not through Telegraph.
 - The same question is asked every time, so some replies come from a short cache. The last column of the file says which.
-- GitHub sometimes starts a round late or skips one, so the gaps are not even.
+- The first two rounds were started by hand. A round can still start late, so the gaps are not always even.
+- Exit Check (#7861) went live on the evening of 31 December, so it has been asked fewer times.
 
 ## When something was not answered
 
