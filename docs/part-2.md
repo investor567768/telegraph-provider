@@ -35,6 +35,19 @@ It also judges trades that the question describes, such as "Wallet A sells to B,
 | Transaction, wallet balance, token supply | Rejected on 28 December: 0 of 4, 2 of 5 and 1 of 5 answers passed. They never saw the full question | They now read the whole question and answer it first. Balance and supply passed the same day. Transaction lookup failed again, 0 of 5: it now also checks claims, works out a receipt that the question describes, reads ten more networks, and replies to a question in plain text instead of JSON. We ran Telegraph's published grading model on 22 questions of our own: the same sentence passed 22 of 22 as plain text and 10 of 22 inside a JSON object. Over three lengths of reference answer, plain text passed 26 of 30 |
 | Last One Out | Gave misleading figures for PEPE and Fartcoin, which sell in many places | Large tokens no longer get a figure |
 
+## Wrong answers we found ourselves, and fixed
+
+The table above is what Telegraph's tests caught. These are faults we caught by checking our own miners. Each one now has a test.
+
+| Miner | What it did wrong | What it does now |
+|---|---|---|
+| Transaction lookup | Said "Yes" to a claim with the wrong fee, because it checked only the block and the amount | Checks the fee, gas used and gas price in the claim too |
+| Transaction lookup | Left out the extra fee that Base and Optimism charge | Adds it and says so |
+| Exit Check | Measured the cost of a sale against another pool's price: 0.54% where about 0.3% was right | Measures it against the price of the pool being sold into |
+| Exit Check | Read "base fee" as the network called Base | Tells the two apart |
+| Payment numbers | Could read the digits of an IBAN as a card number | Takes the IBAN out first |
+| Storm and fire | Could end with "disruption is unlikely" while a serious cyclone was near | Tells people to follow official instructions |
+
 ## Work with other builders
 
 Anthony's [Cascade Desk](https://countersign.ink/cascade.html) reads the price shock endpoint live and shows it beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/countersign-miners/commits)). On his suggestion it now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly. Since 27 December his desk also calls the price miner (#6895) and the storm miner (#7066) through Telegraph, paying for each answer. Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4) to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on [her Cascade page](https://adversarialeval.vercel.app/cascade). The storm card followed in [pull request #7](https://github.com/Ritapossible/AdversarialEval/pull/7), merged by her on 24 Dec. That project is hers; our part is the two cards. She also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 Dec: "917 ha, under control, it matches." Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia: 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the share of the region affected.
@@ -53,7 +66,8 @@ Receipts and dates: [used by other builders](cascade-grid.md#used-by-other-build
 
 - Price shock is the size of the move at spot prices, not what any business paid.
 - Supply events cover what AEMO reports, not a local fault in one suburb. An outage length is given only when AEMO says when supply came back. No real notice has done that yet, so that step is tested with a notice we wrote ourselves, labelled as synthetic in [the test](../test/aemo-events.test.js).
-- The storm answer says what is near, never what is damaged. Fires and power lines cover New South Wales only.
+- The storm answer says what is near, never what is damaged. Fires and power lines cover New South Wales only. Cyclones and floods come from GDACS for the whole world, and official storm warnings for the United States only.
+- The replay of a past day gives wind measured at the nearest airport. It has no rain and no past fires.
 
 ## Also done in Part 2
 
