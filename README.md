@@ -118,7 +118,7 @@ cd telegraph-provider
 npm test
 ```
 
-435 tests, no internet or key needed. Needs Node 18 or later.
+450 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 

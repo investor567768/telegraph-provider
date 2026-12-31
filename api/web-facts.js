@@ -2,6 +2,7 @@
 // GET /api/crypto-price?symbol=BTC   /api/gas-price?chain=celo   /api/transaction?tx_hash=0x...&chain=base
 // GET /api/wallet-balance?address=0x...&chain=celo&token=USDC   /api/token-supply?token=USDC on Base   /api/email-security?domain=example.com&record_type=MX
 // GET /api/wash-trading?token=0x...&chain=base   /api/token-exit?token=...&usd=100
+// GET /api/temperature?location=Lagos   /api/sensor-check?question=...
 // One function serves them all (see the rewrites in vercel.json), because the hosting plan limits how many functions a site can have.
 import { certificate, record, BadInput } from '../lib/web-facts.js';
 import { cryptoPrice, gasPrice, transaction, balance, supply, Upstream } from '../lib/chain-facts.js';
@@ -13,6 +14,8 @@ import { askWash } from '../lib/ask-wash.js';
 import { exit } from '../lib/exit-facts.js';
 import { depth } from '../lib/depth-facts.js';
 import { route, holders, atBlock, payment } from '../lib/money-facts.js';
+import { temperature } from '../lib/temperature.js';
+import { sensor } from '../lib/sensor.js';
 
 // The kind of each question is noted before the reply goes out, because the server may stop as soon as it has replied.
 const noted = async (question, hash, chain, run, topic = 'transaction') => {
@@ -34,6 +37,8 @@ const MORE = {
   holders: [q => { const t = q('question', 'query'), p = q('token', 'address', 'contract'), c = q('chain', 'network'); return noted(t, p, c, () => holders(t, p, c), 'holders'); }, 60],
   atblock: [q => { const t = q('question', 'query'), p = q('address', 'wallet'), c = q('chain', 'network'); return noted(t, p, c, () => atBlock(t, p, q('block', 'block_number'), c), 'at block'); }, 60],
   payment: [q => { const t = q('question', 'query'), p = q('bin'); return noted(t, p, null, () => payment(t, p), 'payment'); }, 60],
+  temperature: [q => temperature(q('location', 'city', 'place', 'query', 'question')), 300],
+  sensor: [q => { const t = q('question', 'query'), s = q('sensor', 'device'), m = q('metric'); return noted(t, s, null, () => sensor(t, s, m), 'sensor'); }, 30],
   exit: [q => exit(q('token', 'address', 'mint', 'contract', 'query'), q('chain', 'network'), q('usd', 'amount')), 20],
 };
 
@@ -53,7 +58,7 @@ export default async function handler(req, res) {
       if (/\b(NaN|undefined|Infinity)\b/.test(out.answer.replace(/"[^"]*"/g, ''))) throw new Upstream('A source sent an answer that makes no sense. Try again shortly.');
       // A whole question gets a whole sentence back, as a JSON string. Look the transaction up by its hash alone, or add
       // format=json, for the separate fields.
-      if (['tx', 'depth', 'route', 'holders', 'atblock', 'payment'].includes(q.view) && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
+      if (['tx', 'depth', 'route', 'holders', 'atblock', 'payment', 'sensor'].includes(q.view) && pick('question') && q.format !== 'json') return send(200, out.answer, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store');
       return send(200, out, out.confidence > 0 ? `s-maxage=${reuse}` : 'no-store'); } catch (e) {
       if (e instanceof BadInput) return send(400, { error: e.message });
       if (!(e instanceof Upstream)) console.error(e); return send(502, { error: e instanceof Upstream ? e.message : 'The check failed on our side. Try again shortly.' });

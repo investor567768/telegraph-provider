@@ -1,0 +1,19 @@
+name: Try the newest miners
+# Asks the newest miners real questions on the live site and prints the replies in the log.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lib/temperature.js', 'lib/sensor.js', 'lib/sensor-words.js', 'tools/try-live.mjs']
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/try-live.mjs

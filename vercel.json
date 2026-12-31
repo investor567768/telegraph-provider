@@ -13,6 +13,14 @@
       "destination": "/api/aemo-price?view=brief"
     },
     {
+      "source": "/api/temperature",
+      "destination": "/api/web-facts?view=temperature"
+    },
+    {
+      "source": "/api/sensor-check",
+      "destination": "/api/web-facts?view=sensor"
+    },
+    {
       "source": "/api/site-certificate",
       "destination": "/api/web-facts?view=certificate"
     },

@@ -1,0 +1,110 @@
+version: "1"
+kind: miner
+id: 7319222
+slug: chrysolite-sensor-check
+protocol: generic
+name: "Sensor Check: can this reading be trusted?"
+description: >-
+  Tells whether a sensor's reading can be believed. Four separate checks: is it still reporting, are the
+  readings believable (frozen, jumping, drifting or a known error code), are they inside the allowed or
+  calibrated range, and does the HMAC signature match. Each is worked out from the figures in the
+  question, and whatever the question does not give is named, never assumed. NOAA buoys, USGS river gauges
+  and airport weather stations are read live. A private device cannot be read from outside, and the reply
+  says so. No language model is used.
+base_url: https://telegraph-provider.vercel.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  repository: https://github.com/investor567768/telegraph-provider
+  documentation: https://github.com/investor567768/telegraph-provider#readme
+
+errors:
+  message_path: error
+
+endpoints:
+  - path: /sensor-check
+    external_path: /api/sensor-check
+    method: GET
+    description: >-
+      Whether a sensor is live, its readings believable and in range, and its signature right. The reply is
+      one short paragraph of plain text. Send the whole question.
+    intents: [SENSOR_TELEMETRY_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The user's complete question, copied word for word, with every reading, time, limit and
+              signature in it.
+        optional:
+          - name: sensor
+            type: string
+            intents: ["*"]
+            description: >-
+              The device, topic or station the question names.
+          - name: metric
+            type: string
+            intents: ["*"]
+            description: >-
+              What it measures, for example temperature.
+
+intent_mapping:
+  SENSOR_TELEMETRY_VERIFY_GENERAL:
+    endpoint: /sensor-check
+    input:
+      sensor:
+        from: sensor
+        how: >-
+          The device, topic or station the question names.
+      metric:
+        from: metric
+        how: >-
+          What the sensor measures, if the question says.
+    output:
+      sensor: { path: sensor }
+      metric: { path: metric }
+      value: { path: value }
+      unit: { path: unit }
+      observed_at: { path: observed_at }
+
+semantics:
+  supported_intents:
+    - SENSOR_TELEMETRY_VERIFY_GENERAL
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: >-
+        The user's complete question, copied word for word.
+    sensor:
+      type: string
+      description: >-
+        The device, topic or station the question names.
+    metric:
+      type: string
+      description: >-
+        What it measures, for example temperature.
+
+output_schema:
+  type: [string, object]
+  description: >-
+    One short paragraph in plain words. With format=json, the fields below and more.
+  properties:
+    answer: { type: string }
+    sensor: { }
+    metric: { }
+    value: { }
+    unit: { }
+    observed_at: { }
+    confidence: { type: number }
+    verdict: { type: string }
+    as_of: { type: string }
