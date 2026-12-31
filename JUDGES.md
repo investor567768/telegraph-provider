@@ -12,7 +12,7 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 - [What does Bitcoin cost?](https://telegraph-provider.vercel.app/api/crypto-price?symbol=BTC)
 - [Is this token's volume real?](https://telegraph-provider.vercel.app/api/wash-trading?token=BRETT&chain=base)
 
-**Minute 3: break it.** It should refuse, not guess:
+**Minute 3: break it.** It should refuse, not guess ([what each miner will not answer](docs/part-2.md#what-each-miner-will-not-answer)):
 
 - [A coin that does not exist](https://telegraph-provider.vercel.app/api/crypto-price?symbol=NOTACOIN123)
 - [A network we do not read](https://telegraph-provider.vercel.app/api/gas-price?chain=Tron)
@@ -20,11 +20,11 @@ Everything counted here was made or rebuilt in Part 2 (17 December 2026 to 1 Jan
 
 **Minute 4: see it paid through Telegraph.** Open a receipt: [New York power price, 25 December](https://devnode.telegraphprotocol.com/engine/v1/signal/0x5fbc223e8b0aafa66b98e2dfbe209516d355626e33d440148acbd686419fc851), bought for the run-or-pause tool from our Part 1 miner. [All receipts](docs/mcp-evidence.md).
 
-**Minute 5: run the tests.** `npm test` runs 424 of them with no key and no internet.
+**Minute 5: run the tests.** `npm test` runs 422 of them with no key and no internet.
 
 ## How Part 2 is judged
 
-Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules), read on 27 December 2026.
+Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/season-2/part-2/rules), read again on 31 December 2026.
 
 - **Quality is the way in.** An entry needs 70 out of 100, and each counted miner needs 24 of the 35 quality points.
 - **Then the count decides.** The more distinct, working miners pass, the higher the entry ranks. Copies and thin wrappers do not add to the count.

@@ -167,6 +167,7 @@
 
   #aemo-shock, #aemo-out, #af { scroll-margin-top:90px; }
   .p2 { margin-top:34px; }
+  .livehead { margin-top:38px; }
   .p2 h2 { margin-bottom:6px; }
   .p2row { display:grid; grid-template-columns:minmax(0,14rem) minmax(0,1fr) auto; gap:4px 18px; align-items:baseline; padding:14px 0; border-top:1px solid var(--line); color:var(--text); text-decoration:none; }
   .p2row:hover b { color:var(--accent); }
@@ -207,8 +208,16 @@
 <main class="wrap">
   <header class="hero" data-view="home">
     <h1>Answers straight from the source, not from a guess.</h1>
-    <p class="lede">Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. The numbers below are being read from them as you open this page.</p>
-    <p><a href="/check">Buying a token? See what you would get back if everyone sells before you.</a></p>
+    <p class="lede">Telegraph miners that read public data, show where each number came from and refuse what they cannot answer. Built for Telegraph Hackathon Season II. Thirteen miners were added in Part 2.</p>
+    <section class="p2" aria-labelledby="askh">
+      <h2 id="askh">Ask any of them</h2>
+      <p class="muted">Tokens, wallets, websites, company filings, storms and power. Pick a question and see the answer. No key, wallet or sign-in.</p>
+      <p><button class="go" type="button" data-go="ask">See all sixteen miners</button></p>
+      <a class="p2row" href="/check"><b>What if everyone sells before me?</b><span>Last One Out: what you would get back from a token, in dollars</span><em>free tool</em></a>
+      <a class="p2row" href="https://github.com/investor567768/telegraph-provider/blob/main/docs/mcp-evidence.md" target="_blank" rel="noopener"><b>See them paid through Telegraph</b><span>All fifteen live miners asked through Telegraph's MCP server on 31 December 2026, with a receipt for each answer</span><em>receipts</em></a>
+      <a class="p2row" href="https://github.com/investor567768/telegraph-provider/blob/main/JUDGES.md" target="_blank" rel="noopener"><b>Judging this entry?</b><span>A five-minute path, and the proof for each criterion</span><em>guide</em></a>
+    </section>
+    <h2 class="livehead">Being read right now</h2>
     <div class="board" aria-label="Live answers from four of the miners">
       <a class="read load" href="#grid" id="rg">
         <div class="rt"><span class="dot"></span><span>Grid power price</span></div>
@@ -240,16 +249,11 @@
       </a>
     </div>
     <p class="regline">Fifteen of our sixteen miners are live on the Telegraph testnet. Exit Check is still being tested, and works here either way. Every answer names its source, so it can be checked by hand.</p>
-    <section class="p2" aria-labelledby="askh">
-      <h2 id="askh">Ask any of them</h2>
-      <p class="muted">Tokens, wallets, websites, company filings, storms and power. Pick a question and see the answer. No key, wallet or sign-in.</p>
-      <p><button class="go" type="button" data-go="ask">See all sixteen miners</button></p>
-    </section>
     <section class="p2" aria-labelledby="p2h">
       <h2 id="p2h">Australia's power grid</h2>
       <p class="muted">When something hits the grid, the first of these shows what is coming and the others answer what it cost and whether the lights went out.</p>
       <a class="p2row" href="#cascade" id="toCascade"><b>See all of it for one state</b><span>Storms and fires, outages and cost together, and the Cascade apps that use this data</span><em>start here</em></a>
-      <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storm risk anywhere, plus live fires and the power lines near them in New South Wales</span><em>#7066</em></a>
+      <a class="p2row" href="#storm" data-to="storm"><b>What is heading for the grid?</b><span>Storms, cyclones and floods anywhere, past days too, plus live fires near power lines in New South Wales</span><em>#7066</em></a>
       <a class="p2row" href="#aemo" data-to="af"><b>What was the price?</b><span>Any 5-minute price, from the market operator's own files</span><em>#6895</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-shock"><b>Who pays when it spikes?</b><span>The extra cost for households and each industry in the state</span><em>free tool</em></a>
       <a class="p2row" href="#aemo" data-to="aemo-out"><b>Did the power go out?</b><span>What the operator's emergency notices say, with links</span><em>free tool</em></a>
@@ -778,7 +782,7 @@
       ]],
       ['Companies, weather and power', [
         ['What has this company filed?', 'Read from the US regulator, the SEC', '#7119', 'sec-brief', 'entity', 'Company', [['Tesla, latest quarter', 'Tesla', { period: 'latest 10-Q' }], ['Apple, latest year', 'Apple', { period: 'latest 10-K' }]]],
-        ['Is a storm or fire coming here?', 'The next hours, with live fires in New South Wales', '#7066', 'storm-alert', 'location', 'Place', [['Gilgandra NSW', 'Gilgandra NSW'], ['Lagos', 'Lagos, Nigeria']]],
+        ['Is a storm or fire coming here?', 'Wind, rain, cyclones and floods anywhere, plus live fires in New South Wales', '#7066', 'storm-alert', 'location', 'Place', [['Gilgandra NSW', 'Gilgandra NSW'], ['Lagos', 'Lagos, Nigeria']]],
         ['What does power cost in Australia?', "Any 5 minutes, from the market operator's files", '#6895', 'power-price', 'node_or_zone', 'Region', [['Victoria', 'VIC1'], ['New South Wales', 'NSW1'], ['South Australia', 'SA1']]],
       ]],
       ['From Part 1, on their own pages', [

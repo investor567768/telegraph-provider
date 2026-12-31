@@ -33,7 +33,7 @@ Tools that find bundled launches, or simulate one sale, already exist. We search
 
 ## Miners added in Part 2
 
-Thirteen miners on 15 Intents. Twelve are live. Status on 30 December 2026.
+Thirteen miners on 15 Intents. Twelve are live. Status on 31 December 2026. What each one will not answer is [listed here](docs/part-2.md#what-each-miner-will-not-answer).
 
 | Miner (tap to try) | It answers | Status | Intent |
 |---|---|---|---|
@@ -52,6 +52,8 @@ Thirteen miners on 15 Intents. Twelve are live. Status on 30 December 2026.
 | [Token supply](https://telegraph-provider.vercel.app/api/token-supply?token=USDC%20on%20Celo) | How many of this token exist, and how many are burned? | **Live**<br>#7378 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
 
 Five more free tools are not registered miners: [where to swap](https://telegraph-provider.vercel.app/api/swap-route?question=Best%20route%20to%20swap%20250000%20USDC%20into%20WETH%20on%20Base), [how many wallets hold a token](https://telegraph-provider.vercel.app/api/token-holders?question=How%20many%20addresses%20hold%20USDC%20on%20Base), **Last One Out**, the **price shock** (what a power spike cost each industry) and **supply events** (did the power really go out?).
+
+**All fifteen live miners asked through Telegraph's MCP server** on 31 December, from LangChain, a platform on Telegraph's Integrations page. Every one answered, with a [receipt for each](docs/mcp-evidence.md). Twelve are from Part 2 and three from Part 1.
 
 **Top of its category:** from 24 to 30 December, the Australian grid price miner (#6895) was the top earner in Energy & Infrastructure on Anjoman ([picture](docs/earnings.md#top-of-its-category-for-a-week)). Anjoman's figure is an estimate that includes test traffic.
 
@@ -72,7 +74,7 @@ cd telegraph-provider
 npm test
 ```
 
-418 tests, no internet or key needed. Needs Node 18 or later.
+422 tests, no internet or key needed. Needs Node 18 or later.
 
 ## Where everything is
 

@@ -49,6 +49,26 @@ The table above is what Telegraph's tests caught. These are faults we caught by 
 | Wash trading | Read a different pool from one hour to the next when two had almost the same volume, so its answer changed | Reads the pool with the most money in it, and says how much of the volume that pool carries |
 | Storm and fire | Could end with "disruption is unlikely" while a serious cyclone was near | Tells people to follow official instructions |
 
+## What each miner will not answer
+
+These are the limits of each miner. When it cannot answer, it says so and gives the reason instead of guessing.
+
+| Miner | It will not | What you get instead |
+|---|---|---|
+| Exit Check (#7861) | Say whether a token blocks selling, or whether a bank account is open | What the pool would pay, and whether the number itself is valid |
+| Wash trading (#7380) | Call a token safe, or accuse a person | A pattern, the wallets behind it, and how much of the trading it could read |
+| Australian grid price (#6895) | Estimate a price for a grid it does not read | A reason |
+| Storm and fire (#7066) | Say that something is damaged, or that power was cut. Say "no fires" outside New South Wales | "Not checked", which is different from "none" |
+| SEC filings (#7119) | Cover companies outside the SEC's list | A reason. A period with no filing is answered as zero |
+| Website certificate (#7350) | See a certificate that was cancelled early, or judge a site that does not respond | "Unknown", with what happened |
+| DNS record (#7351) | Report broken name servers as a missing record | Three separate answers: no such domain, no such record, broken servers |
+| Email security (#7379) | Say whether one particular email is genuine | What the domain's records tell a mail server to do |
+| Crypto price (#7360) | Choose between two coins that may share a ticker | No price, and the reason |
+| Network fee (#7368) | Guess the fee of a network it does not read | The list of networks it reads |
+| Transaction lookup (#7370) | Accept a cut-off transaction number | What is wrong with it |
+| Wallet balance (#7371) | Accept an address with a typing mistake | The reason |
+| Token supply (#7378) | Give a figure for a contract that does not carry the token's name | No figure, and the reason |
+
 ## Work with other builders
 
 Anthony's [Cascade Desk](https://countersign.ink/cascade.html) reads the price shock endpoint live and shows it beside his port data ([his commit list, 23 Dec](https://github.com/ANThonyRix/countersign-miners/commits)). On his suggestion it now answers for the latest window by default and returns a ready-made graph, which his desk now reads directly. Since 27 December his desk also calls the price miner (#6895) and the storm miner (#7066) through Telegraph, paying for each answer. Rita asked for a grid card in her Cascade app: [pull request #4](https://github.com/Ritapossible/AdversarialEval/pull/4) to her project AdversarialEval, tested and merged by her on 23 Dec: "Tested Victoria live, 36 of 36 prices found". It is on [her Cascade page](https://adversarialeval.vercel.app/cascade). The storm card followed in [pull request #7](https://github.com/Ritapossible/AdversarialEval/pull/7), merged by her on 24 Dec. That project is hers; our part is the two cards. She also checked a fire reported by the storm miner against the Rural Fire Service's own feed on 23 Dec: "917 ha, under control, it matches." Go Hard Sensei reviewed the output for his contract cost miner (#7040), then ran supply events for all five regions, week by week, from 30 Oct to 23 Dec 2026. It found two real losses of supply, both in South Australia: 12 Nov (about 28 MW) and 19 Nov (about 30 MW). He also reported two faults, both fixed: an answer of "no loss" when no notice could be read, and the wrong AEMO sentence quoted beside a loss. On his suggestion the price endpoint returns `supply_lost: null` instead of `false`, and supply events report the share of the region affected.
