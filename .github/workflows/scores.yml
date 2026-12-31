@@ -1,0 +1,19 @@
+name: How are we scored?
+# Reads Telegraph's public scoring records and prints them in the log. Started by hand, or when the script changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/scores.mjs', '.github/workflows/scores.yml']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/scores.mjs 12 360
