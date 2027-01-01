@@ -95,7 +95,7 @@ export function find(text) {
     .filter(x => x.s).map(x => ({ ...x, s: x.s + (x.m.take(text) ? 0.5 : 0) + (x.m.id ? 0.1 : 0) })).sort((a, b) => b.s - a.s).map(x => x.m);
 }
 
-// Asked and paid for through Telegraph's MCP server on 31 December 2026. docs/mcp-evidence.md has the full replies.
+// Asked and paid for through Telegraph's MCP server on 31 December 2026 and 1 January 2027. docs/mcp-evidence.md has the full replies.
 const R = 'https://devnode.telegraphprotocol.com/engine/v1/signal/';
 export const PAID = [
   ['7380', 'Is the volume of BRETT on Base real?', 'Some signs', '0xfcbf6f224c05cb4446993ec4e1dfc5feb4f5538835068ac5a3b3d1276b21a7d8'],
@@ -113,4 +113,7 @@ export const PAID = [
   ['6129', 'What does power cost in western New York?', '$36.45 per MWh', '0x9c57273a200dc3536cf0b8b9e4f7be83533eef5542ec32267b4d094e0abc12ea'],
   ['6224', 'How long from Lagos to Accra by truck?', '10 h 52 min', '0x75a1692ec8a2abc9acd94c94d79d3b381c8c86de3afc4e7c775865a650e4974b'],
   ['6354', 'What does Bitcoin mining earn?', '$25.41 a day', '0xc27a380392da046eefdb0320d3efa82e00e5f99861a9c2b1f34853a8715f8320'],
+  ['7861', 'What do I get back if I sell 50 ETH?', '80,536 USDC', '0x4a314c8cb1eb54612934b838e4ea1b614208f035ef6a848ef649ff126a334b8d'],
+  ['7937', 'How hot is it in Lagos?', '28.3°C', '0x7eb97897dc1294f2d4b2ef0a35d4b47caddd523b078bfe267b22e5dca272e5ca'],
+  ['7938', 'Can I trust this cold room sensor?', 'No, it looks frozen', '0xb4bbee4669327bb0d06bf6cad04aa53c1952eaa42542672b1ba38858ffd0c4fa'],
 ].map(([id, q, a, h]) => ({ id, q, a, short: h.slice(0, 6) + '…' + h.slice(-4), url: R + h }));

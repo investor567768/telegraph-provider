@@ -25,6 +25,14 @@ Through Telegraph, call `telegraph_ask_miner` on its MCP server with miner `7937
 
 Compared with Open-Meteo, which is not one of its sources, twice on 1 January. Nine cities: 0.6 degrees apart on average. Twelve cities: 1.4 on average and 4.4 at most, in New York, where the miner said that its own two sources disagreed.
 
+## Paid requests, with receipts
+
+Through Telegraph's MCP server on 1 January 2027, at $0.01 each ([all requests](../../docs/mcp-evidence.md)).
+
+| Question | Answer | Seconds | Receipt |
+|---|---|---|---|
+| How hot is it in Lagos now? | 28.3°C, from one source: no airport nearby had reported, and it said so | 7.6 | [0x7eb9…e5ca](https://devnode.telegraphprotocol.com/engine/v1/signal/0x7eb97897dc1294f2d4b2ef0a35d4b47caddd523b078bfe267b22e5dca272e5ca) |
+
 ## What it will not do
 
 It gives no forecast and no past temperature. When its two sources disagree, it says so and by how much.

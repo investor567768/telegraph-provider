@@ -27,7 +27,7 @@ test('every address in the app exists, and each registered miner has its own num
   for (const m of MINERS) assert.ok(routes.has('/api/' + m.path) || readFileSync(new URL(`../api/${m.path}.js`, import.meta.url)), m.path);
   assert.equal(new Set(MINERS.map(m => m.id).filter(Boolean)).size, 18);
 });
-test('the fifteen paid answers shown in the app are the ones in the evidence page', () => {
+test('the eighteen paid answers shown in the app are the ones in the evidence page', () => {
   const page = readFileSync(new URL('../docs/mcp-evidence.md', import.meta.url), 'utf8');
-  assert.equal(PAID.length, 15); for (const p of PAID) assert.ok(page.includes(p.url), p.id);
+  assert.equal(PAID.length, 18); for (const p of PAID) assert.ok(page.includes(p.url), p.id);
 });

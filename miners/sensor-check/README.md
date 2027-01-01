@@ -21,6 +21,15 @@ Says whether a sensor reading can be trusted: is the sensor live, believable, in
 
 Through Telegraph, call `telegraph_ask_miner` on its MCP server with miner `7938`.
 
+## Paid requests, with receipts
+
+Through Telegraph's MCP server on 1 January 2027, at $0.01 each ([all requests](../../docs/mcp-evidence.md)).
+
+| Question | Answer | Seconds | Receipt |
+|---|---|---|---|
+| Can I trust this cold room sensor, stuck at 4.0°C for 9 hours? | No, it looks frozen | 3.2 | [0xb4bb…c4fa](https://devnode.telegraphprotocol.com/engine/v1/signal/0xb4bbee4669327bb0d06bf6cad04aa53c1952eaa42542672b1ba38858ffd0c4fa) |
+| Is NOAA buoy 44013 still reporting? | Yes, its last message was 23 minutes old | 2.2 | [0x9619…77ce](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9619c11bbe8f42ec50ef51240ac1c93530f2aadabaac78d69640677d19a677ce) |
+
 ## What it will not do
 
 A sudden jump on a danger detector is never talked down: it says to treat it as a real alarm until someone checks. It cannot read a private device. In both of our live checks the USGS river gauge service did not answer, and it said "Unknown" instead of guessing.

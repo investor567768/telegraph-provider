@@ -8,11 +8,11 @@ These are real requests sent through Telegraph's own MCP server, with the result
 | Network | Telegraph testnet (Ethereum Sepolia), paid in test USDC |
 | Spending limit | $0.05 for one request |
 | Who asked | Us. These are our own requests, not outside demand |
-| Dates | 25 December and 31 December 2026 |
+| Dates | 25 and 31 December 2026, and 1 January 2027 |
 
-**Start with section 1.** It covers fifteen miners, all that were live at the time, through a platform on Telegraph's Integrations page. The sections after it are earlier requests, newest first.
+**Start with section 1.** It covers all eighteen miners, through a platform on Telegraph's Integrations page. The sections after it are earlier requests, newest first.
 
-## 1. Fifteen live miners, through LangChain
+## 1. All eighteen miners, through LangChain
 
 LangChain is one of the platforms on Telegraph's Integrations page. Sent on 31 December 2026 from 12:56 UTC with LangChain 1.7.0 and its MCP adapter. All sixteen questions were answered, at $0.01 each. [The full replies](../mcp/2026-12-31-langchain.md) and [the notebook](../mcp/ask-with-langchain.ipynb) are here.
 
@@ -35,7 +35,18 @@ LangChain is one of the platforms on Telegraph's Integrations page. Sent on 31 D
 | What does Bitcoin mining earn today? | #6354 | $25.41 per PH/s per day | 5.0 | [0xc27a…8320](https://devnode.telegraphprotocol.com/engine/v1/signal/0xc27a380392da046eefdb0320d3efa82e00e5f99861a9c2b1f34853a8715f8320) |
 | Telegraph picks the miner: what is ETH worth now? | Telegraph chose | $1,637.15, from another builder's miner (#7129) | 19.9 | [0x3138…f67f](https://devnode.telegraphprotocol.com/engine/v1/signal/0x3138ab1ce70f5ac34916ab69530ffe605d163caf9d651ebda9abc2e34768f67f) |
 
-**An independent check.** For the last question Telegraph picked the miner itself, and it chose another builder's. Its ETH price was within 5 cents of ours.
+**The three newest miners.** Exit Check, Temperature now and Sensor check went live after that run. They were asked the same way on 1 January 2027 at 11:01 UTC, at $0.01 each. [The full replies](../mcp/2027-01-01-langchain.md) and [the notebook](../mcp/ask-three-newest.ipynb).
+
+| Question | Miner | Answer | Seconds | Receipt |
+|---|---|---|---|---|
+| What do I get back if I sell 50 ETH into the WETH/USDC pool on Base? | #7861 | About 80,536 USDC for $80,790 of WETH, after the pool fee and slippage | 5.9 | [0x4a31…4b8d](https://devnode.telegraphprotocol.com/engine/v1/signal/0x4a314c8cb1eb54612934b838e4ea1b614208f035ef6a848ef649ff126a334b8d) |
+| What did this wallet hold at block 23,000,000? | #7861 | 4.7796 ETH | 3.0 | [0x6c49…dfad](https://devnode.telegraphprotocol.com/engine/v1/signal/0x6c492496de4617f820d28044d1ebc333bec705d5de2d5c80b00f0ef7af1ddfad) |
+| Is this US routing number valid? | #7861 | Yes, it belongs to JPMorgan Chase | 2.7 | [0x2481…7a58](https://devnode.telegraphprotocol.com/engine/v1/signal/0x24819d9a476b658698db52803b7603ec967dde28d4d96ed867289faea8f67a58) |
+| How hot is it in Lagos now? | #7937 | 28.3°C, from one source: no airport nearby had reported, and it said so | 7.6 | [0x7eb9…e5ca](https://devnode.telegraphprotocol.com/engine/v1/signal/0x7eb97897dc1294f2d4b2ef0a35d4b47caddd523b078bfe267b22e5dca272e5ca) |
+| Can I trust this cold room sensor, stuck at 4.0°C for 9 hours? | #7938 | No, it looks frozen | 3.2 | [0xb4bb…c4fa](https://devnode.telegraphprotocol.com/engine/v1/signal/0xb4bbee4669327bb0d06bf6cad04aa53c1952eaa42542672b1ba38858ffd0c4fa) |
+| Is NOAA buoy 44013 still reporting? | #7938 | Yes, its last message was 23 minutes old | 2.2 | [0x9619…77ce](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9619c11bbe8f42ec50ef51240ac1c93530f2aadabaac78d69640677d19a677ce) |
+
+**An independent check.** For the last question on 31 December Telegraph picked the miner itself, and it chose another builder's. Its ETH price was within 5 cents of ours.
 
 **A weakness this run showed us.** An hour earlier the wash trading miner had found no clear sign on BRETT. Two pools had almost the same volume, and it read a different one each time. It now reads the one with the most money in it when volumes are close, and says how much of the token's volume that pool carries.
 
@@ -103,7 +114,4 @@ The seconds are for a batch of ten requests sent together. Telegraph's own recor
 
 - **No price came back** when we let Telegraph choose the miner for the NYISO question on 25 December. Nothing was charged. The same kind of request worked for the ETH price on 31 December.
 - **"Miner not found"** for both miners in a run shortly before 16:13 UTC on 25 December. The tool answered HOLD and paid nothing. We had asked by name; it now asks by registration number.
-
-## Not done yet
-
-Exit Check (#7861) went live on the evening of 31 December, after these requests, so it has not been asked through the MCP server yet.
+- **No receipt** for a security question on 1 January, when we let Telegraph choose the miner. An answer came back, but it named no miner and cost nothing, so we do not count it as a paid request.

@@ -13,7 +13,7 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 - **18 miners.** 15 are new in Part 2, and 3 are from Part 1.
 - **All 18 are live on Telegraph.** The newest two, Temperature now and Sensor check, went live on 1 January 2027.
 - **One has a perfect score so far.** The website certificate miner's 7-day average is **1.000**, Anjoman's Diamond badge ([picture](docs/earnings.md#a-perfect-7-day-average)).
-- **15 of them have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026). The newest three went live after that run.
+- **All 18 have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026 and 1 January 2027).
 - **96 paid requests from 7 wallets that are not ours,** in the 15 days to 31 December. One wallet asked the power and storm miners on four days in a row ([every wallet, with receipts](docs/usage.md)).
 - **First of 33 on its topic.** The Australian power price has the best average in Telegraph's last 12 scoring rounds, read on 31 December. The average is 0.35: this Intent is hard for everyone.
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.

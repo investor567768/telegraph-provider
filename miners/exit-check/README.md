@@ -27,6 +27,16 @@ Through Telegraph, call `telegraph_ask_miner` on its MCP server with miner `7861
 
 Three Intents are claimed, the three that passed. Swap routes and token holders did not go live and are not claimed.
 
+## Paid requests, with receipts
+
+Through Telegraph's MCP server on 1 January 2027, at $0.01 each ([all requests](../../docs/mcp-evidence.md)).
+
+| Question | Answer | Seconds | Receipt |
+|---|---|---|---|
+| What do I get back if I sell 50 ETH into the WETH/USDC pool on Base? | About 80,536 USDC for $80,790 of WETH, after the pool fee and slippage | 5.9 | [0x4a31…4b8d](https://devnode.telegraphprotocol.com/engine/v1/signal/0x4a314c8cb1eb54612934b838e4ea1b614208f035ef6a848ef649ff126a334b8d) |
+| What did this wallet hold at block 23,000,000? | 4.7796 ETH | 3.0 | [0x6c49…dfad](https://devnode.telegraphprotocol.com/engine/v1/signal/0x6c492496de4617f820d28044d1ebc333bec705d5de2d5c80b00f0ef7af1ddfad) |
+| Is this US routing number valid? | Yes, it belongs to JPMorgan Chase | 2.7 | [0x2481…7a58](https://devnode.telegraphprotocol.com/engine/v1/signal/0x24819d9a476b658698db52803b7603ec967dde28d4d96ed867289faea8f67a58) |
+
 ## What it will not do
 
 It does not say whether a token blocks selling, and cannot say whether a bank account is open. Never send it a full card number. In Part 1 we also gave Telegraph two truth sources for liquidity depth, before this miner existed.
