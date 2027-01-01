@@ -59,7 +59,7 @@ Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what
 <details>
 <summary><b>Telegraph Intent and test result for each miner</b></summary>
 
-Telegraph asks each new miner a few questions before letting it in. These are its own counts, read on 31 December 2026 from its public record of each miner (tap a number).
+Telegraph asks each new miner a few questions before letting it in. These are its own counts, read from its public record of each miner (tap a number) on 31 December 2026, and on 1 January 2027 for the newest two. They count only the answers it graded.
 
 | Miner | Intent | Answers that passed |
 |---|---|---|
@@ -75,8 +75,8 @@ Telegraph asks each new miner a few questions before letting it in. These are it
 | [#7351](https://devnode.telegraphprotocol.com/api/miners/7351) | `DNS_RECORD_LOOKUP_GENERAL` | Passed |
 | [#7119](https://devnode.telegraphprotocol.com/api/miners/7119) | `REGULATORY_FILING_MONITOR_GENERAL` | 3 of 3 |
 | [#7066](https://devnode.telegraphprotocol.com/api/miners/7066) | `STORM_ALERT_GENERAL` | 3 of 5 |
-| [#7937](https://devnode.telegraphprotocol.com/api/miners/7937) | `WEATHER_CHECK_TEMPERATURE` | Live since 1 January |
-| [#7938](https://devnode.telegraphprotocol.com/api/miners/7938) | `SENSOR_TELEMETRY_VERIFY_GENERAL` | Live since 1 January |
+| [#7937](https://devnode.telegraphprotocol.com/api/miners/7937) | `WEATHER_CHECK_TEMPERATURE` | 2 of 2 |
+| [#7938](https://devnode.telegraphprotocol.com/api/miners/7938) | `SENSOR_TELEMETRY_VERIFY_GENERAL` | 3 of 4 |
 | [#6895](https://devnode.telegraphprotocol.com/api/miners/6895) | `GRID_POWER_PRICE_GENERAL` | Not graded: the test timed out |
 
 </details>
