@@ -4,6 +4,8 @@
 
 **[Open the app](https://telegraph-provider.vercel.app)** · **[Watch the 2-minute demo](https://youtu.be/Vrdo2q0vnSo)** ([also on X](https://x.com/kingChrys494/status/2138697894240702635)) · **[Judges' guide](JUDGES.md)** · **[Paid requests, with receipts](docs/mcp-evidence.md)**
 
+**Updates in Telegraph's Discord:** [1 January, 18 miners live](https://discord.com/channels/1438396125609463881/1573045614634209341/1588494394875715627) · [30 December, 15 miners live](https://discord.com/channels/1438396125609463881/1573045614634209341/1587918184265158726)
+
 Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built by Chrysolite.
 
 ## At a glance

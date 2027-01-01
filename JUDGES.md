@@ -50,6 +50,8 @@ Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/seaso
 
 **Evaluation work on the same Intent.** In Part 1 we gave Telegraph two truth sources for liquidity depth, the Intent that Exit Check answers. They were added before the miner existed. We have added no evaluation material for any of our miners in Part 2.
 
+**Public updates.** Posts in Telegraph's Discord showcase on [30 December](https://discord.com/channels/1438396125609463881/1573045614634209341/1587918184265158726) and [1 January](https://discord.com/channels/1438396125609463881/1573045614634209341/1588494394875715627), and the [demo on X](https://x.com/kingChrys494/status/2138697894240702635).
+
 ## Checked against other people's figures
 
 | Miner | Compared with | Result |
