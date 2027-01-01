@@ -30,7 +30,7 @@ Everything runs on Telegraph's testnet, paid in test USDC.
 
 ## The 15 miners added in Part 2
 
-Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what-each-miner-will-not-answer).
+Tap a name to see it answer. Each miner also has [its own page](miners) with its test result, receipt, limits and code. [What each one will not answer](docs/part-2.md#what-each-miner-will-not-answer).
 
 **Tokens and wallets**
 
