@@ -21,6 +21,8 @@ Through Telegraph, call `telegraph_ask_miner` on its MCP server with miner `7066
 
 ## How good is it?
 
+It was the top earner in Climate & Weather on Anjoman from 26 December to 1 January ([picture](../../docs/earnings.md#top-of-its-category-for-a-week-twice)). That is Anjoman's estimate, and it includes test traffic.
+
 Another builder (Rita) compared one fire with the Rural Fire Service's own feed on 23 December: "917 ha, under control, it matches."
 
 ## A paid request, with its receipt

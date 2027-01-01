@@ -19,7 +19,7 @@ The three Part 2 miners make up $0.2396 of it.
 
 The picture is cut from phone screenshots and placed side by side. The figures are untouched.
 
-## Top of its category for a week
+## Top of its category for a week, twice
 
 From 24 to 30 December 2026, the Australian grid price miner (#6895) was the top earner in **Energy & Infrastructure** on Anjoman's Miners page: an estimated $0.37 of the category's $2.51, with 251 requests to all miners in it.
 
@@ -27,7 +27,11 @@ From 24 to 30 December 2026, the Australian grid price miner (#6895) was the top
 
 Anjoman calls this an estimate and says it includes free-trial and test traffic. The picture joins parts of two pages of the same table.
 
-On 31 December the storm miner (#7066) was a top earner in its category too, with an estimated $0.33 beside $0.53 for the power price.
+From 26 December 2026 to 1 January 2027, the storm and fire miner (#7066) was the top earner in **Climate & Weather**: an estimated $0.31 of the category's $3.51, with 351 requests to all miners in it. Another builder's miner led Energy & Infrastructure in that week.
+
+![Climate and Weather, last 7 days, on 1 January 2027](climate-weather-7-days.png)
+
+The picture joins parts of one table, which is wider than a phone screen. The rows are in the same order on both sides: the eighth is Climate & Weather, and its top earner is "Storm, Fire and Power Grid Risk", our miner's registered name.
 
 ## A perfect 7-day average
 

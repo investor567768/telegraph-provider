@@ -17,7 +17,7 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 - **96 paid requests from 7 wallets that are not ours,** in the 15 days to 31 December. One wallet asked the power and storm miners on four days in a row ([every wallet, with receipts](docs/usage.md)).
 - **First of 33 on its topic.** The Australian power price has the best average in Telegraph's last 12 scoring rounds, read on 31 December. The average is 0.35: this Intent is hard for everyone.
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
-- **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
+- **Two of them have led their category for a week.** The Australian power price miner was the top earner in Energy & Infrastructure from 24 to 30 December, and the storm and fire miner in Climate & Weather from 26 December to 1 January ([pictures](docs/earnings.md#top-of-its-category-for-a-week-twice)). These are Anjoman's estimates and include test traffic.
 - **Our miners work inside Telegraph Cascade,** and we helped build its community app ([what we did](#our-miners-in-telegraph-cascade)).
 
 Everything runs on Telegraph's testnet, paid in test USDC.

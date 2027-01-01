@@ -21,6 +21,8 @@ Through Telegraph, call `telegraph_ask_miner` on its MCP server with miner `6895
 
 ## How good is it?
 
+It was the top earner in Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](../../docs/earnings.md#top-of-its-category-for-a-week-twice)). That is Anjoman's estimate, and it includes test traffic.
+
 First of 33 on this Intent over Telegraph's last 12 scoring rounds, read on 31 December. The average is 0.35: this Intent is hard for everyone. Rita tested Victoria in her app on 23 December: "36 of 36 prices found".
 
 ## A paid request, with its receipt
