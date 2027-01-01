@@ -59,7 +59,7 @@ Our summary of the [official rules](https://anjoman.ai/dashboard/hackathon/seaso
 | Storm and fire | Rita compared one fire with the Rural Fire Service's own feed, 23 December | "917 ha, under control, it matches." |
 | Australian grid price | Rita tested Victoria in her app, 23 December | "36 of 36 prices found" |
 | Supply events | Go Hard Sensei ran five regions, week by week, 30 October to 23 December | Two real losses found. He reported two faults, both fixed |
-| Temperature now | Open-Meteo, nine cities, 1 January. It is not one of the miner's sources | 0.6°C apart on average, 1.4°C at most |
+| Temperature now | Open-Meteo, twice on 1 January. It is not one of the miner's sources | Nine cities at night: 0.6°C apart on average, 1.4°C at most. Twelve cities in the morning: 1.4°C on average, 4.4°C at most. The 4.4°C was New York, where the miner said that its own two sources disagreed |
 
 The first two and the last were run by us.
 
