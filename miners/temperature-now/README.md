@@ -10,6 +10,8 @@ Says how hot it is in a city right now: an airport thermometer checked against a
 | Telegraph's entry test, answers that passed | 2 of 2 ([its public record](https://devnode.telegraphprotocol.com/api/miners/7937)) |
 | Price | $0.01 for each answer, in test USDC |
 | Reads | Airport weather reports, MET Norway ([terms](../../docs/sources.md)) |
+| Cost to serve | No paid data source and no language model |
+| Version and licence | 1.0.0, [MIT](../../LICENSE) |
 | Uptime | [Asked every 30 minutes, failures included](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) |
 | Missions | Resources and Agriculture, Commodities, Consumer Automation, Personal Agent (our own view) |
 

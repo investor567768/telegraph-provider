@@ -10,6 +10,8 @@ Says what a transaction costs now on a network, in gwei and in US dollars.
 | Telegraph's entry test, answers that passed | Passed (the public record shows no count) ([its public record](https://devnode.telegraphprotocol.com/api/miners/7368)) |
 | Price | $0.01 for each answer, in test USDC |
 | Reads | Separate public servers, Chainlink ([terms](../../docs/sources.md)) |
+| Cost to serve | No paid data source and no language model |
+| Version and licence | 1.0.0, [MIT](../../LICENSE) |
 | Uptime | [Asked every 30 minutes, failures included](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) |
 | Missions | Exchange, Stablecoin, Web3 Native and DeFi (our own view) |
 

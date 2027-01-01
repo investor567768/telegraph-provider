@@ -10,6 +10,8 @@ Says whether a storm, cyclone, flood or fire is near a place: wind, rain, cyclon
 | Telegraph's entry test, answers that passed | 3 of 5 ([its public record](https://devnode.telegraphprotocol.com/api/miners/7066)) |
 | Price | $0.01 for each answer, in test USDC |
 | Reads | MET Norway, NOAA, GDACS ([terms](../../docs/sources.md)) |
+| Cost to serve | No paid data source and no language model |
+| Version and licence | 1.0.0, [MIT](../../LICENSE) |
 | Uptime | [Asked every 30 minutes, failures included](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) |
 | Missions | Resources and Agriculture, Mining and Power, Consumer Automation (our own view) |
 

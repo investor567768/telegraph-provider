@@ -1,6 +1,6 @@
 # Data sources and their terms
 
-What each Part 2 miner reads, and what the source's own terms say. Terms were read on 27 December 2026. This is our reading, not legal advice.
+What each Part 2 miner reads, and what the source's own terms say. Terms were read on 27 December 2026, and for the two newest miners on 1 January 2027. This is our reading, not legal advice.
 
 | Used by | Source | Terms |
 |---|---|---|
@@ -14,6 +14,9 @@ What each Part 2 miner reads, and what the source's own terms say. Terms were re
 | Last One Out | [RugCheck](https://rugcheck.xyz) | Public address, no key. **We found no published terms for it** |
 | Network fee, transactions, balances, supply, wash trading | Public blockchain servers: the networks' own, [PublicNode](https://www.publicnode.com), [dRPC](https://drpc.org), [1RPC](https://www.1rpc.io) | Public blockchain data. Free servers with their own rate limits |
 | Bitcoin fee, transactions, balances, hashprice | [mempool.space](https://mempool.space/docs/api), [Blockstream](https://blockstream.info) | Public blockchain data. Both limit free use, and Blockstream describes its free tier as meant for individual use and development |
+| Temperature now, sensor check | [Aviation Weather Center](https://aviationweather.gov/data/api/), airport reports | US National Weather Service. Its [terms](https://www.weather.gov/disclaimer) put its information in the public domain |
+| Temperature now | [MET Norway](https://api.met.no/) | CC BY 4.0. Commercial use allowed with credit |
+| Sensor check | [NOAA National Data Buoy Center](https://www.ndbc.noaa.gov), [USGS Water Services](https://waterservices.usgs.gov) | US government data. Only looked up when the question names a public station |
 | SEC filings | [SEC EDGAR](https://www.sec.gov) | US government public records |
 | Australian grid, storms, fires | Listed with licences in [cascade-grid.md](cascade-grid.md#sources-and-licence) | |
 

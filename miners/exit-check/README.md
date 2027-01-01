@@ -10,6 +10,8 @@ Says what you really get back if you sell this much: the money that reaches you 
 | Telegraph's entry test, answers that passed | 4 of 5 on liquidity depth, 3 of 4 on past balances, 3 of 5 on payment numbers ([its public record](https://devnode.telegraphprotocol.com/api/miners/7861)) |
 | Price | $0.01 for each answer, in test USDC |
 | Reads | The pool's contract, The exchange's quoter, Servers that keep old blocks, Checksum rules, Card issuer list ([terms](../../docs/sources.md)) |
+| Cost to serve | No paid data source and no language model |
+| Version and licence | 1.0.0, [MIT](../../LICENSE) |
 | Uptime | [Asked every 30 minutes, failures included](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) |
 | Missions | Exchange, Stablecoin, Institutional Markets, Asset Management, Web3 Native and DeFi (listed in the organisers' catalogue) |
 

@@ -10,6 +10,8 @@ Says what wholesale power cost in Australia in any five minutes, from the market
 | Telegraph's entry test, answers that passed | Not graded: the test timed out and it went live ([its public record](https://devnode.telegraphprotocol.com/api/miners/6895)) |
 | Price | $0.01 for each answer, in test USDC |
 | Reads | AEMO, European Central Bank ([terms](../../docs/sources.md)) |
+| Cost to serve | No paid data source and no language model |
+| Version and licence | 1.0.0, [MIT](../../LICENSE) |
 | Uptime | [Asked every 30 minutes, failures included](https://github.com/investor567768/telegraph-provider/tree/uptime#readme) |
 | Missions | Resources and Agriculture, Autonomous Systems, Mining and Power (listed in the organisers' catalogue) |
 
