@@ -82,7 +82,7 @@ function askScreen(text) {
   const send = t => { t = t.trim(); if (!t) return $('#q').focus(); const to = '#ask?q=' + encodeURIComponent(t); if (location.hash === to) route(); else location.hash = to; };
   const arm = () => screen.querySelector('form').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); send($('#q').value); });
   if (!text) {
-    screen.innerHTML = `<div class="in body">${top('Telegraph testnet')}<div class="hello"><h1>What do you need to know?</h1><p>Specialist intelligence, served through Telegraph. 16 miners, 13 of them new in Part&nbsp;2.</p></div>${askBox('Ask a question')}
+    screen.innerHTML = `<div class="in body">${top('Telegraph testnet')}<div class="hello"><h1>What do you need to know?</h1><p>Specialist intelligence, served through Telegraph. 18 miners, 15 of them new in Part&nbsp;2.</p></div>${askBox('Ask a question')}
       <p class="sub">Try one</p><ul class="list"><li><a href="#now"><span class="ic storm">${icon('bolt')}</span><span><b>Power and weather in Australia, right now</b><small>New prices every 5 minutes</small></span><em>#6895<br>#7066</em></a></li>${TRY.map(t => { const m = find(t)[0]; return `<li><a href="#ask?q=${encodeURIComponent(t)}">${tile(m)}<span><b>${esc(t)}</b><small>${esc(m.name)}</small></span><em>#${m.id}</em></a></li>`; }).join('')}<li><a class="trust" href="#receipts"><span class="ic night">${icon('proof')}</span><span><b>Paid through Telegraph</b><small>Open the receipts</small></span><em>15</em></a></li></ul></div>`;
     arm(); return;
   }
@@ -91,7 +91,7 @@ function askScreen(text) {
   const feed = $('#feed');
   if (params) { const said = askedLine(near, params), go = () => run(near, params, text === said ? text : text, feed, screen, go); go(); return; }
   feed.innerHTML = near ? box(`${head('One detail missing')}<p class="words">${esc(near.name)} can answer this. It needs: ${esc(near.label.toLowerCase())}.</p><div class="acts"><a class="act full" href="#miner/${near.path}">Open ${esc(near.name)}</a></div>`)
-    : box(`${head('Not one of ours')}<p class="words">None of these 16 miners covers that. Another builder's miner may, and Telegraph can choose one for you.</p><div class="acts"><a class="act full" href="#miners">See what ours answer</a><a class="act" href="https://anjoman.ai/dashboard/explore" target="_blank" rel="noopener">Explore Telegraph</a></div>`);
+    : box(`${head('Not one of ours')}<p class="words">None of these 18 miners covers that. Another builder's miner may, and Telegraph can choose one for you.</p><div class="acts"><a class="act full" href="#miners">See what ours answer</a><a class="act" href="https://anjoman.ai/dashboard/explore" target="_blank" rel="noopener">Explore Telegraph</a></div>`);
 }
 
 /* right now: two live miners asked about five cities at once */
@@ -123,7 +123,7 @@ function minersScreen() {
   screen.className = 'screen miners';
   const row = m => `<li><a href="#miner/${m.path}">${tile(m)}<span><b>${esc(m.q)}</b><small>${esc(m.does)}</small></span><em>${m.id ? '#' + m.id : 'free tool'}${m.test ? '<br>in testing' : ''}</em></a></li>`;
   const draw = () => { $('#list').innerHTML = MINERS.filter(m => kind < 0 || m.g === kind).map(row).join(''); screen.querySelectorAll('.kinds button').forEach((b, i) => b.setAttribute('aria-pressed', String(i - 1 === kind))); };
-  screen.innerHTML = `<div class="in">${top('All live on Telegraph')}<div class="pagehead"><h1>16 miners, one tap each</h1><p>Each one is a service on Telegraph that apps and AI agents can request.</p></div><div class="kinds" role="group" aria-label="Topic">${['All', ...GROUPS].map(g => `<button type="button">${g}</button>`).join('')}</div><ul class="list" id="list"></ul></div>`;
+  screen.innerHTML = `<div class="in">${top('All live on Telegraph')}<div class="pagehead"><h1>18 miners, one tap each</h1><p>Each one is a service on Telegraph that apps and AI agents can request.</p></div><div class="kinds" role="group" aria-label="Topic">${['All', ...GROUPS].map(g => `<button type="button">${g}</button>`).join('')}</div><ul class="list" id="list"></ul></div>`;
   screen.querySelectorAll('.kinds button').forEach((b, i) => b.addEventListener('click', () => { kind = i - 1; draw(); })); draw();
 }
 function minerScreen(m, given) {

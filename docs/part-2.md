@@ -47,6 +47,7 @@ The table above is what Telegraph's tests caught. These are faults we caught by 
 | Exit Check | Read "base fee" as the network called Base | Tells the two apart |
 | Payment numbers | Could read the digits of an IBAN as a card number | Takes the IBAN out first |
 | Wash trading | Read a different pool from one hour to the next when two had almost the same volume, so its answer changed | Reads the pool with the most money in it, and says how much of the volume that pool carries |
+| Sensor check | In our own tests, said "Yes" to a river gauge that had jumped from 1.1 to 3.42 metres, because it judged only the older readings. Found before it was registered | Compares the new reading with the ones before it, and says to treat it as a real alarm until someone checks |
 | Storm and fire | Could end with "disruption is unlikely" while a serious cyclone was near | Tells people to follow official instructions |
 
 ## What each miner will not answer
@@ -67,6 +68,8 @@ These are the limits of each miner. When it cannot answer, it says so and gives 
 | Network fee (#7368) | Guess the fee of a network it does not read | The list of networks it reads |
 | Transaction lookup (#7370) | Accept a cut-off transaction number | What is wrong with it |
 | Wallet balance (#7371) | Accept an address with a typing mistake | The reason |
+| Temperature now (#7937) | Give a forecast or a past temperature | The temperature now, and how far apart its two sources are |
+| Sensor check (#7938) | Read a private device, or say that a reading is true because its signature is right | What the figures show, and what is missing to be sure |
 | Token supply (#7378) | Give a figure for a contract that does not carry the token's name | No figure, and the reason |
 
 ## Work with other builders

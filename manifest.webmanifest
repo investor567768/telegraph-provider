@@ -1,7 +1,7 @@
 {
   "name": "Telegraph Provider",
   "short_name": "TG Provider",
-  "description": "16 miners serving specialist intelligence through Telegraph.",
+  "description": "18 miners serving specialist intelligence through Telegraph.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

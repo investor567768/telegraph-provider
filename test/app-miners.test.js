@@ -13,6 +13,8 @@ test('a typed question goes to the right miner with the right detail', () => {
   assert.deepEqual(ask('Did Tesla file anything recently?'), ['sec-brief', { entity: 'Tesla', period: 'latest 10-Q' }]);
   assert.deepEqual(ask('Nvidia latest 10-K'), ['sec-brief', { entity: 'Nvidia', period: 'latest 10-K' }]);
   assert.deepEqual(ask('How long from Lagos to Accra by truck?'), ['route-eta', { origin: 'Lagos', destination: 'Accra' }]);
+  assert.deepEqual(ask('What is the temperature in Abuja?'), ['temperature', { location: 'Abuja' }]);
+  assert.equal(ask('This cold room sensor has read exactly 4.0°C for 9 hours. Can I trust it?')[0], 'sensor-check');
   assert.deepEqual(ask('What does power cost in Sydney?'), ['power-price', { node_or_zone: 'NSW1' }]);
 });
 test('a question none of them covers is not forced onto one, and a missing detail is not made up', () => {
@@ -23,7 +25,7 @@ test('a question none of them covers is not forced onto one, and a missing detai
 test('every address in the app exists, and each registered miner has its own number', () => {
   const routes = new Set(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).rewrites.map(r => r.source));
   for (const m of MINERS) assert.ok(routes.has('/api/' + m.path) || readFileSync(new URL(`../api/${m.path}.js`, import.meta.url)), m.path);
-  assert.equal(new Set(MINERS.map(m => m.id).filter(Boolean)).size, 16);
+  assert.equal(new Set(MINERS.map(m => m.id).filter(Boolean)).size, 18);
 });
 test('the fifteen paid answers shown in the app are the ones in the evidence page', () => {
   const page = readFileSync(new URL('../docs/mcp-evidence.md', import.meta.url), 'utf8');

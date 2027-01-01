@@ -44,7 +44,7 @@ ${LIVE.map(line).join('\n')}
 - These go straight to the miners' own address, not through Telegraph.
 - The same question is asked every time, so some replies come from a short cache. The last column of the file says which.
 - The first two rounds were started by hand. A round can still start late, so the gaps are not always even.
-- Exit Check (#7861) went live on the evening of 31 December, so it has been asked fewer times.
+- Exit Check (#7861) went live on the evening of 31 December, and Temperature (#7937) and Sensor check (#7938) on the night of 1 January, so they have been asked fewer times.
 
 ## When something was not answered
 

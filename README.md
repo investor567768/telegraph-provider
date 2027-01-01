@@ -8,10 +8,10 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 
 ## At a glance
 
-- **16 miners.** 13 are new in Part 2, and 3 are from Part 1.
-- **All 16 are live on Telegraph.** The newest, Exit Check, went live on 31 December.
+- **18 miners.** 15 are new in Part 2, and 3 are from Part 1.
+- **All 18 are live on Telegraph.** The newest two, Temperature now and Sensor check, went live on 1 January 2027.
 - **One has a perfect score so far.** The website certificate miner's 7-day average is **1.000**, Anjoman's Diamond badge ([picture](docs/earnings.md#a-perfect-7-day-average)).
-- **15 of them have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026). Exit Check went live after that run.
+- **15 of them have been paid through Telegraph's MCP server,** with a [receipt for each](docs/mcp-evidence.md) (31 December 2026). The newest three went live after that run.
 - **96 paid requests from 7 wallets that are not ours,** in the 15 days to 31 December. One wallet asked the power and storm miners on four days in a row ([every wallet, with receipts](docs/usage.md)).
 - **First of 33 on its topic.** The Australian power price has the best average in Telegraph's last 12 scoring rounds, read on 31 December. The average is 0.35: this Intent is hard for everyone.
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
@@ -28,7 +28,7 @@ Everything runs on Telegraph's testnet, paid in test USDC.
 
 **To request it from an app or AI agent:** connect [Telegraph's MCP server](https://anjoman.ai/dashboard/integrations) and call `telegraph_ask_miner` with the miner's number. Telegraph passes on the request, takes the payment and gives a receipt. In the app, **Request it through Telegraph** shows the exact call for every live miner.
 
-## The 13 miners added in Part 2
+## The 15 miners added in Part 2
 
 Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what-each-miner-will-not-answer).
 
@@ -49,8 +49,10 @@ Tap a name to see it answer. [What each one will not answer](docs/part-2.md#what
 - **[DNS record](https://telegraph-provider.vercel.app/#miner/dns-record)** (#7351): does this domain have this record?
 - **[SEC filings](https://telegraph-provider.vercel.app/#miner/sec-brief)** (#7119): what has this company filed, and what did it say?
 
-**Weather and power**
+**Weather, power and sensors**
 
+- **[Sensor check](https://telegraph-provider.vercel.app/#miner/sensor-check)** (#7938): can this reading be trusted, or is the sensor frozen, out of range or silent?
+- **[Temperature now](https://telegraph-provider.vercel.app/#miner/temperature)** (#7937): how hot is it in this city? An airport thermometer checked against a second source.
 - **[Storm and fire](https://telegraph-provider.vercel.app/#miner/storm-alert)** (#7066): is a storm, cyclone, flood or fire near this place?
 - **[Australian grid price](https://telegraph-provider.vercel.app/#miner/power-price)** (#6895): what did power cost, in any five minutes? It went live because Telegraph's test timed out, so its answers are not graded yet.
 
@@ -73,6 +75,8 @@ Telegraph asks each new miner a few questions before letting it in. These are it
 | [#7351](https://devnode.telegraphprotocol.com/api/miners/7351) | `DNS_RECORD_LOOKUP_GENERAL` | Passed |
 | [#7119](https://devnode.telegraphprotocol.com/api/miners/7119) | `REGULATORY_FILING_MONITOR_GENERAL` | 3 of 3 |
 | [#7066](https://devnode.telegraphprotocol.com/api/miners/7066) | `STORM_ALERT_GENERAL` | 3 of 5 |
+| [#7937](https://devnode.telegraphprotocol.com/api/miners/7937) | `WEATHER_CHECK_TEMPERATURE` | Live since 1 January |
+| [#7938](https://devnode.telegraphprotocol.com/api/miners/7938) | `SENSOR_TELEMETRY_VERIFY_GENERAL` | Live since 1 January |
 | [#6895](https://devnode.telegraphprotocol.com/api/miners/6895) | `GRID_POWER_PRICE_GENERAL` | Not graded: the test timed out |
 
 </details>
@@ -101,7 +105,7 @@ I learned this by losing money. I bought a new token, watched the developer sell
 
 **[Check a token](https://telegraph-provider.vercel.app/check)** · [How it works and its limits](docs/part-2.md#last-one-out)
 
-It never calls a token safe. It is a free tool, not one of the 16 miners, because no Telegraph Intent asks this question. Exit Check, one of the miners, answers a related one: what a sale of a given size returns.
+It never calls a token safe. It is a free tool, not one of the 18 miners, because no Telegraph Intent asks this question. Exit Check, one of the miners, answers a related one: what a sale of a given size returns.
 
 ## How the answers are made
 
