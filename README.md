@@ -16,7 +16,7 @@ Entry for Telegraph Hackathon Season II, Part 2, Miners / Providers track. Built
 - **First of 33 on its topic.** The Australian power price has the best average in Telegraph's last 12 scoring rounds, read on 31 December. The average is 0.35: this Intent is hard for everyone.
 - **Another builder has paid for two of them.** On 27 December, Anthony's [Cascade Desk](https://countersign.ink/cascade.html) requested the [power price](https://devnode.telegraphprotocol.com/engine/v1/signal/0x9d776c11966914e447999f018b1c07aa8eba922474ea38540d3e82a39aa30c23) and the [storm risk](https://devnode.telegraphprotocol.com/engine/v1/signal/0x07dcc960801a96002fe9265688a33331d3b932e8805317e3aec34e8ec0d6237e) through Telegraph.
 - **Top earner in its category for a week.** The Australian power price miner led Energy & Infrastructure on Anjoman from 24 to 30 December ([picture](docs/earnings.md#top-of-its-category-for-a-week)). That figure is Anjoman's estimate and includes test traffic.
-- **Two of them run inside Telegraph Cascade.** The [community app](https://telegraph-cascade-community.vercel.app/) shows who else is affected when a company in Australia is hacked. The [code](https://github.com/ace-coderr/telegraph-cascade) is led by ace. We added the power grid route, the live power price and storm risk, "what to do next" for your own situation, and clearer loss figures.
+- **Our miners work inside Telegraph Cascade,** and we helped build its community app ([what we did](#our-miners-in-telegraph-cascade)).
 
 Everything runs on Telegraph's testnet, paid in test USDC.
 
@@ -80,6 +80,21 @@ Telegraph asks each new miner a few questions before letting it in. These are it
 | [#6895](https://devnode.telegraphprotocol.com/api/miners/6895) | `GRID_POWER_PRICE_GENERAL` | Not graded: the test timed out |
 
 </details>
+
+## Our miners in Telegraph Cascade
+
+[Telegraph Cascade](https://telegraph-cascade-community.vercel.app/) shows who else is affected when a company in Australia is hacked. It is a community app, led by ace ([code](https://github.com/ace-coderr/telegraph-cascade)).
+
+**Two of our miners run in it:**
+
+- **Australian grid price** (#6895) gives the live power price.
+- **Storm and fire** (#7066) gives the storm and fire risk.
+
+**What we helped build** ([our merged changes](https://github.com/ace-coderr/telegraph-cascade/commits/main/?author=investor567768)):
+
+- the power grid route: what happens when the lights go out
+- "what to do next" for your own situation
+- clearer loss figures
 
 ## Last One Out: could you really cash out?
 
