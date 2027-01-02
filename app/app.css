@@ -69,6 +69,7 @@ form.stack { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; } .gap 
 .ic.paper { background:var(--paper); color:var(--ink); } .ic.amb { background:var(--amb); color:var(--ink); } .ic.red { background:var(--red); color:#fff; } .ic.storm { background:var(--storm); color:#fff; } .ic.night { background:var(--night-2); color:var(--amb); box-shadow:inset 0 0 0 1px var(--line); }
 .back { display:inline-flex; align-items:center; gap:6px; text-decoration:none; font-weight:700; min-height:44px; } .back svg { width:20px; height:20px; }
 .about { padding:22px 0 34px; color:var(--muted); font-size:.94rem; display:grid; gap:8px; } .about b { color:var(--text); } .about code { font-size:.82rem; overflow-wrap:anywhere; }
+.files { display:flex; flex-wrap:wrap; gap:4px 24px; } .files a { display:inline-flex; align-items:center; min-height:44px; }
 
 /* last one out */
 .lbl { font-weight:600; font-size:.92rem; color:var(--muted); display:block; margin:6px 0; }

@@ -117,6 +117,8 @@ async function nowScreen() {
   }));
 }
 
+// The registration file and the code behind each miner, shown at the foot of its page.
+const FILES = { 7380: ['miner-wash-trading.yaml', 'lib/wash-facts.js'], 7360: ['miner-crypto-price.yaml', 'lib/chain-facts.js'], 7371: ['miner-wallet-balance.yaml', 'lib/chain-facts.js'], 7370: ['miner-transaction.yaml', 'lib/tx-detail.js'], 7378: ['miner-token-supply.yaml', 'lib/chain-facts.js'], 7368: ['miner-gas-price.yaml', 'lib/chain-facts.js'], 7861: ['miner-exit-check.yaml', 'lib/exit-facts.js'], 7350: ['miner-site-certificate.yaml', 'lib/web-facts.js'], 7379: ['miner-email-security.yaml', 'lib/email-facts.js'], 7351: ['miner-dns-record.yaml', 'lib/web-facts.js'], 7119: ['miner-sec-filings.yaml', 'api/sec-filings.js'], 7066: ['miner-storm-grid.yaml', 'api/storm-grid.js'], 7937: ['miner-temperature.yaml', 'lib/temperature.js'], 6895: ['miner-aemo.yaml', 'api/aemo-price.js'], 6129: ['miner.yaml', 'api/grid-price.js'], 6354: ['miner-hashprice.yaml', 'api/hashprice.js'], 7938: ['miner-sensor-check.yaml', 'lib/sensor.js'], 6224: ['miner-route-eta.yaml', 'api/route-eta.js'] };
 /* miners */
 let kind = -1;
 function minersScreen() {
@@ -131,7 +133,7 @@ function minerScreen(m, given) {
   const box = (id, label) => `<div class="box"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(label)}" placeholder="${esc(label)}" required>${id === (m.key2 ? 'b' : 'a') ? `<button class="go up" aria-label="Ask">${icon('up')}</button>` : ''}</div>`;
   screen.innerHTML = `<div class="in"><div class="top"><a class="back" href="#miners">${icon('back')}Miners</a><span>${m.test ? 'In testing' : m.id ? 'Live on Telegraph' : 'Free tool'}</span></div><div class="asking"><h1>${esc(m.q)}</h1></div>
     <form class="stack">${box('a', m.label)}${m.key2 ? box('b', m.label2) : ''}</form><div class="tries">${m.eg.map(e => `<button class="try" type="button">${esc(e[0])}</button>`).join('')}</div><div class="gap">${who(m)}</div><div id="feed" aria-live="polite"></div>
-    <div class="about">${m.not ? `<p><b>What it will not do.</b> ${esc(m.not)}</p>` : ''}${m.more ? `<p><a href="${m.more[1]}">${esc(m.more[0])}</a></p>` : ''}${m.intent ? `<p>Telegraph Intent <code>${m.intent}</code>, registration #${m.id}${m.part1 ? ', from Part 1' : ''}.</p>` : '<p>A free tool on this site. It is not a registered miner.</p>'}</div></div>`;
+    <div class="about">${m.not ? `<p><b>What it will not do.</b> ${esc(m.not)}</p>` : ''}${m.more ? `<p><a href="${m.more[1]}">${esc(m.more[0])}</a></p>` : ''}${m.intent ? `<p>Telegraph Intent <code>${m.intent}</code>, registration #${m.id}${m.part1 ? ', from Part 1' : ''}.</p>` : '<p>A free tool on this site. It is not a registered miner.</p>'}${FILES[m.id] ? `<p class="files"><a href="${REPO}${FILES[m.id][0]}">Miner YAML</a><a href="${REPO}${FILES[m.id][1]}">Source code</a></p>` : ''}</div></div>`;
   const a = $('#a'), b = $('#b'), feed = $('#feed'), chips = [...screen.querySelectorAll('.try')]; let extra = {};
   const go = params => { chips.forEach((c, i) => c.setAttribute('aria-pressed', String(same(m.eg[i][1], params)))); history.replaceState(null, '', link(m, params)); run(m, params, askedLine(m, params), feed, screen, () => go(params)); };
   const fill = p => { a.value = p[m.key] ?? p.question ?? ''; if (b) b.value = p[m.key2] ?? ''; extra = Object.fromEntries(Object.entries(p).filter(([k]) => ![m.key, m.key2, 'question'].includes(k))); };

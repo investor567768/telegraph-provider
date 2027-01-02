@@ -31,3 +31,9 @@ test('the eighteen paid answers shown in the app are the ones in the evidence pa
   const page = readFileSync(new URL('../docs/mcp-evidence.md', import.meta.url), 'utf8');
   assert.equal(PAID.length, 18); for (const p of PAID) assert.ok(page.includes(p.url), p.id);
 });
+test('every registered miner links to its own registration file and to code that exists', () => {
+  const src = readFileSync(new URL('../app/app.js', import.meta.url), 'utf8'), FILES = Function('return ' + src.match(/const FILES = (\{.*?\});/)[1])();
+  assert.deepEqual(Object.keys(FILES).sort(), [...new Set(MINERS.map(m => m.id).filter(Boolean))].sort());
+  assert.equal(new Set(Object.values(FILES).map(f => f[0])).size, 18);
+  for (const f of Object.values(FILES).flat()) assert.ok(readFileSync(new URL('../' + f, import.meta.url), 'utf8').length > 200, f);
+});

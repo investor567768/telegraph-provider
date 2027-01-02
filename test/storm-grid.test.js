@@ -187,7 +187,8 @@ test('MET Norway gets a real User-Agent and is asked once for repeat questions',
   const calls = seen.filter(s => s.url.includes(MET)); assert.equal(calls.length, 1); assert.match(calls[0].headers['user-agent'], /telegraph-provider/);
 });
 
-test('handler: an answer missing a source is not cached; errors are JSON', async () => {
+test('handler: an answer missing a source is not cached; errors are JSON', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: T0 }); // the saved forecast starts on 23 December 2026
   const run = async u => { const h = {}; let body; const res = { setHeader: (k, v) => { h[k] = v; }, end: b => { body = b; }, statusCode: 0 }; await handler({ url: u }, res); return { h, s: res.statusCode, j: JSON.parse(body) }; };
   web({ [MET]: met(), [RFS]: 503 }); assert.equal((await run('/api/storm-grid?location=Dubbo%20NSW')).h['cache-control'], 'no-store');
   web({ [MET]: met(), nomads: gusts(8), [RFS]: { features: [] } }); assert.match((await run('/api/storm-grid?location=Dubbo%20NSW')).h['cache-control'], /s-maxage/);
@@ -269,7 +270,8 @@ test('short answer: a state is answered as the state, with alerts from every tow
   web({ [MET]: met(), 'alerts/active': u => /point=25\.7/.test(u) ? 503 : { features: [] }, '/points/': 500 });
   assert.match(brief(await answer({ location: 'Florida' }, T0)).answer, /cannot be ruled out/);
 });
-test('/api/storm-alert and ?view=brief give the short answer; /api/storm-grid stays full', async () => {
+test('/api/storm-alert and ?view=brief give the short answer; /api/storm-grid stays full', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: T0 }); // the saved forecast starts on 23 December 2026
   const get = async url => { web({ [MET]: met(), nomads: gusts(8) }); let body; await handler({ url }, { setHeader() {}, end: b => { body = JSON.parse(b); } }); return body; };
   assert.ok((await get('/api/storm-alert?location=Adelaide')).answer); assert.ok((await get('/api/storm-grid?view=brief&location=Adelaide')).answer);
   const full = await get('/api/storm-grid?location=Adelaide'); assert.equal(full.answer, undefined); assert.ok(full.how_scored);
