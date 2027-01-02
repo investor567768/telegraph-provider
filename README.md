@@ -2,28 +2,28 @@
 
 Each of the 18 live miners is asked one real question every 30 minutes, by GitHub's servers. Nobody edits this page: [the check](https://github.com/investor567768/telegraph-provider/blob/main/tools/uptime.mjs) writes it, and every result is in [uptime.csv](uptime.csv).
 
-**99.2% answered:** 989 of 996 questions, in 59 rounds, from 2026-12-31 17:30 UTC to 2027-01-02 01:24 UTC.
+**99.3% answered:** 1007 of 1014 questions, in 60 rounds, from 2026-12-31 17:30 UTC to 2027-01-02 01:54 UTC.
 
 | Miner | Number | Asked | Answered | Said "unknown" | Failed | Usual time | Slowest |
 |---|---|---|---|---|---|---|---|
-| Wash trading check | #7380 | 59 | 98.3% | 1 | 0 | 1.3 s | 2.5 s |
-| Crypto price | #7360 | 59 | 100% | 0 | 0 | 0.2 s | 0.5 s |
-| Wallet balance | #7371 | 59 | 100% | 0 | 0 | 0.3 s | 0.7 s |
-| Transaction lookup | #7370 | 59 | 94.9% | 3 | 0 | 1.5 s | 5.3 s |
-| Token supply | #7378 | 59 | 100% | 0 | 0 | 0.2 s | 0.5 s |
-| Network fee | #7368 | 59 | 100% | 0 | 0 | 0.2 s | 1.5 s |
-| Exit check | #7861 | 57 | 100% | 0 | 0 | 0.4 s | 1.6 s |
-| Website certificate | #7350 | 59 | 94.9% | 3 | 0 | 0.4 s | 6.4 s |
-| Email security | #7379 | 59 | 100% | 0 | 0 | 0.1 s | 0.4 s |
-| DNS record | #7351 | 59 | 100% | 0 | 0 | 0.1 s | 0.2 s |
-| SEC filings | #7119 | 59 | 100% | 0 | 0 | 1.0 s | 2.3 s |
-| Storm and fire | #7066 | 59 | 100% | 0 | 0 | 2.8 s | 4.3 s |
-| Temperature now | #7937 | 27 | 100% | 0 | 0 | 1.3 s | 5.5 s |
-| Australian grid price | #6895 | 59 | 100% | 0 | 0 | 3.5 s | 6.1 s |
-| US grid price | #6129 | 59 | 100% | 0 | 0 | 0.7 s | 0.8 s |
-| Bitcoin hashprice | #6354 | 59 | 100% | 0 | 0 | 2.3 s | 9.4 s |
-| Sensor check | #7938 | 27 | 100% | 0 | 0 | 0.5 s | 1.1 s |
-| Freight route | #6224 | 59 | 100% | 0 | 0 | 3.2 s | 4.0 s |
+| Wash trading check | #7380 | 60 | 98.3% | 1 | 0 | 1.3 s | 2.5 s |
+| Crypto price | #7360 | 60 | 100% | 0 | 0 | 0.2 s | 0.5 s |
+| Wallet balance | #7371 | 60 | 100% | 0 | 0 | 0.3 s | 0.7 s |
+| Transaction lookup | #7370 | 60 | 95% | 3 | 0 | 1.5 s | 5.3 s |
+| Token supply | #7378 | 60 | 100% | 0 | 0 | 0.2 s | 0.5 s |
+| Network fee | #7368 | 60 | 100% | 0 | 0 | 0.2 s | 1.5 s |
+| Exit check | #7861 | 58 | 100% | 0 | 0 | 0.4 s | 1.6 s |
+| Website certificate | #7350 | 60 | 95% | 3 | 0 | 0.4 s | 6.4 s |
+| Email security | #7379 | 60 | 100% | 0 | 0 | 0.1 s | 0.4 s |
+| DNS record | #7351 | 60 | 100% | 0 | 0 | 0.1 s | 0.2 s |
+| SEC filings | #7119 | 60 | 100% | 0 | 0 | 1.0 s | 2.3 s |
+| Storm and fire | #7066 | 60 | 100% | 0 | 0 | 2.8 s | 4.3 s |
+| Temperature now | #7937 | 28 | 100% | 0 | 0 | 1.3 s | 5.5 s |
+| Australian grid price | #6895 | 60 | 100% | 0 | 0 | 3.6 s | 6.1 s |
+| US grid price | #6129 | 60 | 100% | 0 | 0 | 0.7 s | 0.8 s |
+| Bitcoin hashprice | #6354 | 60 | 100% | 0 | 0 | 2.3 s | 9.4 s |
+| Sensor check | #7938 | 28 | 100% | 0 | 0 | 0.5 s | 1.1 s |
+| Freight route | #6224 | 60 | 100% | 0 | 0 | 3.2 s | 4.0 s |
 
 "Usual time" is the middle one. A miner is asked once each round and is not given a second try. It has 30 seconds.
 
